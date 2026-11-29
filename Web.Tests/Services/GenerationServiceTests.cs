@@ -514,6 +514,14 @@ public class GenerationServiceTests
         var narrator = fakeClient.Requests.Where(r => AgentOf(r) == AgentType.Narrator).ToList();
         narrator.Should().ContainSingle();
         narrator[0].Metadata["llm.model"].Should().Be(writer);
+
+        // The player's choice closes the narrator's prompt, as an order (it was ignored when buried
+        // at the top), after the bible and the summary.
+        var prompt = narrator[0].UserPrompt;
+        prompt.Should().Contain("CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« Souffler »");
+        prompt.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal)
+            .Should().BeGreaterThan(prompt.IndexOf("RÉSUMÉ DU CONTEXTE", StringComparison.Ordinal));
+
         var analysis = fakeClient.Requests.Where(r => AgentOf(r) != AgentType.Narrator).ToList();
         analysis.Should().NotBeEmpty();
         analysis.Select(r => (string)r.Metadata["llm.model"]).Should().AllBe(analyst);

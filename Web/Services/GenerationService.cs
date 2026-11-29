@@ -41,6 +41,9 @@ public class GenerationService : IGenerationService
     /// </summary>
     private const string FrenchOnly = AnalystPrompts.FrenchOnly;
 
+    /// <summary>The most secrets a page keeps, as its prompt asks.</summary>
+    private const int MaxSecretsPerPage = 3;
+
     public GenerationService(
         FullOrchestrationService orchestrator,
         IStoryRepository storyRepository,
@@ -364,6 +367,7 @@ public class GenerationService : IGenerationService
             + worldSection
             + $"\n\nRÉSUMÉ DU CONTEXTE (référence, ne pas recopier) :\n{summaryText ?? "(indisponible)"}"
             + hiddenSecretsSection
+            + PlayerActionSection(intentDescription)
             + "\n\n" + FrenchOnly;
 
         var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
@@ -396,7 +400,8 @@ public class GenerationService : IGenerationService
         }
         narratorTimer.Stop();
 
-        var fullText = loopGuard.LoopDetected ? loopGuard.KeptText() : builder.ToString();
+        var fullText = NarrativeCleanup.StripLeadingHeadings(
+            loopGuard.LoopDetected ? loopGuard.KeptText() : builder.ToString());
         if (string.IsNullOrWhiteSpace(fullText))
             throw new InvalidOperationException("La génération n'a produit aucun texte");
 
@@ -592,6 +597,18 @@ public class GenerationService : IGenerationService
         return new AgentTraceInfo(
             displayName, role, output, timer.Elapsed.TotalMilliseconds, model, Tokens(usage).Prompt, Tokens(usage).Completion);
     }
+
+    /// <summary>
+    /// What the player chose, last in the narrator's prompt and as an order. Seen live on
+    /// 29/11/2026: given only as one « Intention » line at the top, under the end of the previous
+    /// page, the bible and the summary, it was ignored — asked to accept and leave, the heroine
+    /// hesitated in the workshop for two pages.
+    /// </summary>
+    internal static string PlayerActionSection(string intentDescription)
+        => "\n\nCE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« " + intentDescription.Trim() + " »\n"
+           + "Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, "
+           + "dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le "
+           + "repousse pas et ne reviens pas sur ce qui précède.";
 
     /// <summary>A usage as trace fields: nulls when the server gave no count.</summary>
     private static (int? Prompt, int? Completion) Tokens(LlmUsage usage)
@@ -983,7 +1000,9 @@ public class GenerationService : IGenerationService
         {
             var result = await _llmClient.GenerateStructuredAsync<SecretSet>(request, ct);
             if (result is Result<SecretSet>.Success success)
-                return StorySecrets.Clean(success.Value.Secrets);
+                // The prompt asks for 0 to 3; seen live, a model can return 6. Hidden ones are fed
+                // back to the narrator on every later page, so they must not pile up.
+                return [.. StorySecrets.Clean(success.Value.Secrets).Take(MaxSecretsPerPage)];
 
             _logger.LogWarning("Secret agent produced no valid structured output");
         }

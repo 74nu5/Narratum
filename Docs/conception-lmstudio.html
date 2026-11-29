@@ -629,6 +629,21 @@ lms load &lt;analyste&gt; --gpu off --context-length 16384</pre>
     <div class="callout danger"><b class="t">Ne pas discuter avec le même modèle pendant une génération</b>
       Les 8 192 tokens de contexte d'un modèle chargé forment une seule réserve pour tous ses emplacements, interface de LM Studio comprise. Le 29/11, une conversation de 6 359 tokens dans LM Studio et une requête de test de 2 100 tokens ont échoué ensemble (« Context size has been exceeded »). Narratum enchaîne ses appels un par un : il ne se gêne pas lui-même. L'erreur sera traduite en message clair (1.B).</div>
 
+    <h3><span class="h3n">2.H</span>Mesures en vrai (29/11) : l'analyste sur CPU est trop lent</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Configuration</th><th>Texte lisible</th><th>Page complète</th><th>Vitesse d'écriture</th></tr></thead>
+      <tbody>
+        <tr><td>Écrivain Cydonia IQ3_XXS (GPU) · analyste Huihui 27B (CPU)</td><td>46 s</td><td><b>4 min 40</b></td><td>narrateur ~43 tokens/s · analyste ~3,3 tokens/s</td></tr>
+        <tr><td>Cydonia IQ3_XXS pour les deux rôles (GPU)</td><td>~13 s</td><td><b>47 à 58 s</b></td><td>narrateur ~43 tokens/s · analyse 34-38 tokens/s</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="list">
+      <li>Le cache du préfixe joue sur Huihui (lecture 3 à 5 s par agent, f_keep 0,30 à 0,84) : le goulot est l'écriture, ~3 tokens/s sur CPU, pour des JSON de 200 à 320 tokens.</li>
+      <li>Avec Huihui, le reste de la page arrive bien après la fin de la lecture (~1 min pour 220 mots) : critère non tenu. Avec Cydonia pour tout, il arrive pendant la lecture.</li>
+      <li>Le raisonnement de Huihui (actif par défaut) coûtait 324 tokens pour un résumé d'une phrase : Narratum envoie désormais <code>reasoning_effort: "none"</code>, seul champ que LM Studio prend en compte (testé : <code>reasoning</code>, <code>enable_thinking</code>, <code>/no_think</code> ignorés).</li>
+      <li>D5 est donc à reprendre : Cydonia comme analyste est 5 fois plus rapide et ses JSON sont valides ; Huihui garde l'avantage de ne pas refuser une scène sombre, sans que ce test l'ait départagé. La température du profil ne vaut plus que pour le narrateur : les agents d'analyse gardent la leur même sur le modèle de l'écrivain.</li>
+    </ul>
+
     <h3><span class="h3n">2.G</span>La fiche de l'écrivain (tes tests du 29/11)</h3>
     <p>Validée à la main dans LM Studio ; elle ne couvre que le modèle et ses paramètres, les prompts restant ceux de Narratum.</p>
     <div class="tbl"><table>
@@ -648,7 +663,8 @@ lms load &lt;analyste&gt; --gpu off --context-length 16384</pre>
     <ul class="list">
       <li><b>Pas d'alias</b> (<code>--identifier cydonia-writer</code>) : Narratum envoie la clé du modèle lue dans le catalogue, et LM Studio pourrait charger une seconde copie pour y répondre. Le composer signale un modèle chargé sous un alias.</li>
       <li><b>Règle d'or</b> : <code>llama-server.exe</code> à ~0 en mémoire GPU partagée (Gestionnaire des tâches, onglet Détails). Contrôle à faire pendant 2.6.</li>
-      <li>Le contexte de 8 192 tokens est réservé dès le chargement ; un contexte de 131 k ferait déborder. Le dépassement en cours de requête reste à la charge de Narratum (étape 3) : le réglage « Truncate Middle » ne vaut que pour l'interface de chat.</li>
+      <li>Le contexte de 8 192 tokens est réservé dès le chargement ; un contexte de 131 k ferait déborder.</li>
+      <li><b>Vérifié le 29/11</b> : <code>lms load</code> reprend la flash attention des réglages du modèle (<code>flash_attention: true</code>) ; la quantification du cache KV n'est pas exposée par le catalogue. <code>min_p</code> arrive dans chaque requête sans être refusé. Écrivain à 9,9 Go dédiés et 0,05 Go partagés. Le dépassement en cours de requête reste à la charge de Narratum (étape 3) : le réglage « Truncate Middle » ne vaut que pour l'interface de chat.</li>
     </ul>
 
     <h3>Critères d'acceptation</h3>
@@ -947,8 +963,10 @@ const TASKS = [
   { id: '2.3', step: 2, who: 'Claude', status: 'done', title: 'Vérifier les modèles chargés (loaded_instances) selon D6', note: 'Modèle manquant : commande lms load à copier, bouton « Revérifier ». Raisonnement actif par défaut signalé.' },
   { id: '2.4', step: 2, who: 'Claude', status: 'done', title: 'Réécrire les prompts en français, avec un préfixe commun aux agents d\'analyse (2.E)', note: 'Système commun, puis bible › résumé › intention › page, puis la consigne de l\'agent. Personnages : les fiches de la page précédente sont mises à jour, au lieu de relire l\'histoire entière. Le narrateur voit 1 200 caractères de la page précédente au lieu de 200.' },
   { id: '2.5', step: 2, who: 'Claude', status: 'done', title: 'Robustesse JSON : schéma imposé, repli conservé', note: 'Déjà en place ; le passage au repli (qui casse le cache du préfixe) est désormais journalisé.' },
-  { id: '2.6', step: 2, who: 'Claude', status: 'doing', title: 'Mesure : cache du préfixe et vitesse de l\'analyste', note: 'Cache confirmé sur Cydonia le 29/11 (16,5 s → 2,4 s). Reste : le confirmer sur l\'analyste, vérifier que la page complète arrive pendant la lecture, et contrôler avec lms log stream que min_p et repeat_penalty arrivent, que le raisonnement de l\'analyste est coupé et que la mémoire GPU partagée reste à ~0 (2.G).' },
-  { id: '2.7', step: 2, who: 'Claude', status: 'todo', title: 'Vérification en vrai sur 5 pages' },
+  { id: '2.6', step: 2, who: 'Claude', status: 'done', title: 'Mesure : cache du préfixe et vitesse de l\'analyste', note: 'Huihui 27B sur CPU : préfixe réutilisé (lecture 3 à 5 s par agent), mais écriture à ~3,3 tokens/s : page complète en 4 min 40, texte lisible à 46 s. Cydonia IQ3_XXS pour les deux rôles : page complète en 47 à 58 s, texte lisible à ~13 s, narrateur à ~43 tokens/s, agents d\'analyse à 34-38 tokens/s. min_p, top_k, repeat_penalty et reasoning_effort arrivent bien ; écrivain à 0,05 Go de mémoire GPU partagée.' },
+  { id: '2.7', step: 2, who: 'Claude', status: 'done', title: 'Vérification en vrai sur 5 pages', note: 'Pages 3 à 7 de « Le Pont des Verriers — partie 3 », Cydonia IQ3_XXS pour les deux rôles : JSON valide partout, aucun repli, casting tenu (nouveaux personnages ajoutés). Corrigé en route : choix du joueur ignoré, titre Markdown en tête de page, secrets au-delà de 3, page 1 lancée plusieurs fois.' },
+  { id: '2.8', step: 2, who: 'Claude', status: 'todo', title: 'Fiches de personnages : ne plus perdre de faits d\'une page à l\'autre', note: 'Vu le 29/11 : 10 puis 5 faits pour Livia, 13 puis 4 pour l\'homme, malgré la consigne de compléter.' },
+  { id: '2.9', step: 2, who: 'Claude', status: 'todo', title: 'Cohérence : relever les contradictions concrètes', note: 'Vu le 29/11 : Livia pieds nus, puis en bottes, sans alerte de l\'agent.' },
 
   { id: '3.1', step: 3, who: 'Claude', status: 'todo', title: 'Évaluer le module Memory : réutiliser ou non' },
   { id: '3.2', step: 3, who: 'Claude', status: 'todo', title: 'Résumé de page à l\'enregistrement (colonne + migration)' },
@@ -1119,6 +1137,7 @@ const LOG = [
   { date: '29/11/2026', text: 'Vérification en vrai (1.8) sur Cydonia 24B, chargé sur GPU avec 8 192 tokens de contexte. Migration appliquée sans toucher aux données ; catalogue lu au bon format (modèle chargé en tête du menu, embedding exclu) ; panneau expert affiché avec les valeurs par défaut ; repeat_penalty 1,1 reçu par LM Studio. Page 5 : texte propre, sans boucle, lisible au bout de 1 min 53 (résumé 52 s, puis narrateur en flux) ; page complète en 6 min 14 (cohérence 75 s, personnages 102 s, choix 39 s, secrets 47 s), JSON valide pour tous les agents et aucune erreur côté serveur. Pour comparaison, phi-4-mini sur CPU : près de 7 minutes, boucle et JSON invalides. Les agents de cohérence et de personnages, les plus lents, sont la cible de l\'étape 2. Étape 1 close.' },
   { date: '29/11/2026', text: 'Étape 2 codée sur la branche feat/writer-analyst, sans lancer l\'application ni appeler de modèle. Le narrateur tourne sur l\'écrivain, les six autres agents sur l\'analyste, choisi en mode expert et mémorisé (D7). Les agents d\'analyse partagent un prompt système et un contexte commun (bible › résumé › intention › page), leur consigne propre en dernier (2.E). L\'agent Personnages met à jour les fiches de la page précédente au lieu de relire toute l\'histoire. Le composer signale un modèle non chargé avec la commande lms load (D6), et un raisonnement actif par défaut. Derniers prompts anglais traduits ; le narrateur voit 1 200 caractères de la page précédente au lieu de 200. La documentation de LM Studio ne permet pas de couper le raisonnement par l\'API compatible OpenAI : réglage du modèle dans LM Studio, à vérifier en vrai. Build à 0 avertissement, 1 088 tests verts (21 nouveaux). Restent 2.6 et 2.7, en vrai.' },
   { date: '29/11/2026', text: 'Fiche de l'écrivain reçue (tes tests dans LM Studio), consignée en 2.G : Cydonia 24B en IQ3_XXS (9,28 Go, ~40 tokens/s, tout en VRAM ; Q4_K_M et IQ3_M débordent en mémoire partagée), contexte 8 192, flash attention et cache KV en q8_0 dans les réglages du modèle, température 0,8, top-k 40, top-p 1, min-p 0,08, pénalité de répétition 1,05. Dans Narratum : min-p ajouté au profil de modèle et envoyé en min_p (migration AddModelProfileMinP), pénalité de répétition par défaut ramenée à 1,05, modèle chargé sous un alias signalé dans le composer. 1 093 tests verts.' },
+  { date: '29/11/2026', text: 'Vérification en vrai de l\'étape 2 (2.6, 2.7). Huihui 27B sur CPU : raisonnement actif par défaut (324 tokens pour un résumé d\'une phrase) ; seul reasoning_effort "none" le coupe via l\'API, désormais envoyé par défaut. Même sans raisonnement, l\'analyste écrit à ~3,3 tokens/s : page complète en 4 min 40. Cydonia IQ3_XXS pour les deux rôles : 47 à 58 s par page, texte lisible à ~13 s, 5 pages consécutives sans erreur ni repli JSON. Ajouts : temps, tokens et tokens/s par agent en mode expert ; température du profil réservée au narrateur. Corrigés : choix du joueur ignoré par le narrateur (placé en fin de prompt, comme une consigne), titre Markdown en tête de page, plus de 3 secrets, écrivain et analyste mémorisés dès leur choix, page 1 relancée à chaque rechargement. Ouverts : D5 à reprendre (2.H), fiches qui perdent des faits (2.8), contradictions non relevées (2.9). 1 105 tests verts.' },
 ];
 
 /* ==========================================================================

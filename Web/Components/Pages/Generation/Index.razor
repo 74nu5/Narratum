@@ -1363,6 +1363,10 @@
             await LoadSecrets(_currentPageIndex);    // Revealed/hidden secrets for the new page
             await LoadImage(_currentPageIndex);      // Generated image for the new page
 
+            // Show the page as saved: a heading the narrator added is stripped before saving.
+            if (await GenService.LoadPageAsync(SlotName, _currentPageIndex) is Narratum.Core.Result<PageInfo>.Success saved)
+                _currentNarrative = saved.Value.NarrativeText;
+
             // Reflect the new page count in the sidebar.
             _library = await LibraryService.ListStoriesAsync();
         }

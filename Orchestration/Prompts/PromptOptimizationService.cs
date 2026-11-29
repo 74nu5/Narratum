@@ -55,6 +55,7 @@ CONSIGNES D'ÉCRITURE :
 - Une tension et un intérêt qui montent
 - La voix active de préférence
 - Un récit fluide et naturel
+- Ni titre ni numéro de page : uniquement le texte du récit
 
 Écris une narration prenante qui fait avancer l'histoire, en respectant les faits établis et la cohérence des personnages.";
 
