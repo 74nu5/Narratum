@@ -252,6 +252,62 @@ public static class CharacterRegister
         return new RegisterOutcome(register, scene, applied, rejected);
     }
 
+    /// <summary>
+    /// The characters the narrator is told about for the next page (lot 5): those present at the end
+    /// of the previous page, and those the player's action or the hidden directive names.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> ForNarrator(
+        IReadOnlyList<CharacterProfile> register, SceneState sceneBefore, string? requestText)
+    {
+        var present = new HashSet<string>(sceneBefore.Present ?? [], StringComparer.Ordinal);
+        var named = string.IsNullOrWhiteSpace(requestText) ? [] : InScene(register, requestText);
+        return [.. register.Where(c => present.Contains(c.Name) || named.Contains(c))];
+    }
+
+    /// <summary>
+    /// The state of the characters in the scene, for the end of the narrator's prompt (lot 5): what
+    /// they wear, their marked personality, where they stand, their recent facts and their secret.
+    /// Seen live on 29/11/2026: not knowing what Ilse wore, the narrator wrote « ses doigts gantés »
+    /// two sentences after she had taken her gloves off.
+    /// </summary>
+    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters)
+    {
+        if (characters.Count == 0)
+            return null;
+
+        var sb = new StringBuilder();
+        foreach (var c in characters)
+        {
+            sb.Append("\n- ").Append(c.Name);
+            if (!c.Met)
+                sb.Append(" (pas encore rencontré)");
+            sb.Append(" : porte ");
+            sb.Append(c.Appearance is { Count: > 0 } appearance
+                ? string.Join(" ; ", appearance.Select(a => $"{a.Key} = {a.Value}"))
+                : "(rien de noté)");
+            if (c.Personality is { Count: > 0 } personality)
+                sb.Append(" | personnalité (0 = pas du tout, 100 = extrêmement) : ")
+                  .Append(string.Join(", ", personality.Select(t => $"{t.Key} {t.Value}")));
+            if (!string.IsNullOrWhiteSpace(c.Evolution))
+                sb.Append(" | où il en est : ").Append(c.Evolution.Trim());
+            if (c.KeyFacts.Count > 0)
+                sb.Append(" | récemment : ").Append(string.Join(" ; ", c.KeyFacts.TakeLast(NarratorFacts)));
+            if (!string.IsNullOrWhiteSpace(c.Secret))
+                sb.Append(" | en secret, à ne pas révéler : ").Append(c.Secret.Trim());
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>The recent facts of a character the narrator is reminded of.</summary>
+    public const int NarratorFacts = 3;
+
+    /// <summary>What the characters of the scene wear, as facts for the consistency agent (lot 5).</summary>
+    public static IEnumerable<string> AppearanceFacts(IReadOnlyList<CharacterProfile> characters)
+        => characters
+            .Where(c => c.Appearance is { Count: > 0 })
+            .Select(c => $"Au début de la page, {c.Name} porte : {string.Join(" ; ", c.Appearance!.Select(a => $"{a.Key} = {a.Value}"))}");
+
     /// <summary>The narrator's view of the scene: « Jour 3, soir · lieu : la Halle · présents : Ilse, le Maître ».</summary>
     public static string? DescribeScene(SceneSettings settings, SceneState? scene)
     {

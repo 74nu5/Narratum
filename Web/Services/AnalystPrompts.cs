@@ -218,13 +218,16 @@ public static class AnalystPrompts
           // Seen live on 29/11/2026: asked what « changes », the agent let « Ilse retire ses gants » go by; asked the
           // state of a whole field, it mixed up worn, held and taken off. It now lists gestures, and the code keeps the
           // inventory.
-          .Append("- « Gestures » : chaque geste ou constat de la page sur ce qu'il porte ou sur son apparence, dans l'ordre ")
-          .Append("de la page, même un détail : « Field » (un champ permis ; gants, lunettes, sac, chapeau, ceinture vont dans ")
-          .Append("« accessoires » s'il existe ; un objet seulement tenu à la main n'est pas porté), « Item » (l'objet, court : ")
-          .Append("« gants de laine »), « Action » : « met » (il le porte, l'enfile, ou la page le montre porté), « retire » (il ")
-          .Append("l'enlève, le pose, le perd) ou « change » (pour cheveux, maquillage, style… : la nouvelle valeur remplace ")
-          .Append("l'ancienne) — UN seul de ces mots ; retirer puis remettre, ce sont deux gestes —, et « Proof » : le passage ")
-          .Append("EXACT de la page qui le montre et qui nomme l'objet ;\n")
+          // Seen on page 4: the agent also listed the inkwell it used, the candle that went out, and items already
+          // noted (866 tokens, 28 s). Only what is new or different from the sheet, and only what is worn.
+          .Append("- « Gestures » : chaque geste ou constat de la page sur ce qu'il PORTE ou sur son apparence qui est NOUVEAU ")
+          .Append("ou DIFFÉRENT de la fiche ci-dessus, dans l'ordre de la page, même un détail (un objet déjà noté et toujours ")
+          .Append("porté ne se répète pas ; un objet tenu, utilisé ou posé à côté de lui n'est pas porté) : « Field » (un champ ")
+          .Append("permis ; gants, lunettes, sac, chapeau, ceinture vont dans « accessoires » s'il existe), « Item » (l'objet, ")
+          .Append("court : « gants de laine »), « Action » : « met » (il le porte, l'enfile, ou la page le montre porté), ")
+          .Append("« retire » (il l'enlève, le range, le perd) ou « change » (pour cheveux, maquillage, style… : la nouvelle ")
+          .Append("valeur remplace l'ancienne) — UN seul de ces trois mots, jamais un autre verbe ; retirer puis remettre, ce ")
+          .Append("sont deux gestes —, et « Proof » : le passage EXACT de la page qui le montre et qui nomme l'objet ;\n")
           .Append("- « TraitShifts » : pour un trait déjà noté, un écart de -5 à +5, seulement si la page le montre vraiment, ")
           .Append("avec « Reason » et « Proof » (passage exact) ;\n")
           .Append("- « InitialTraits » : pour un personnage pas encore rencontré ou un trait sans note, sa note de 0 à 100, ")

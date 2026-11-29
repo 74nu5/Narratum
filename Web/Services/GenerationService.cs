@@ -427,7 +427,11 @@ public class GenerationService : IGenerationService
         // first thing, that the story has just begun. Seen live on 29/11/2026: asked to go on alone
         // at page 23, it wrote the opening scene again.
         var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false, includeState: false) + worldSection;
+        // The characters in the scene and their state (lot 5), right after the scene: the last thing
+        // the narrator reads before the player's action, and the part that changes from page to page.
+        var sceneCharacters = CharacterRegister.ForNarrator(register, sceneBefore, $"{intentDescription} {authorDirective}");
         var narratorTail = SceneSection(sceneLine)
+            + SceneCharactersSection(CharacterRegister.DescribeForNarrator(sceneCharacters))
             + NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)
             + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly;
         var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
@@ -580,7 +584,9 @@ public class GenerationService : IGenerationService
         traces.Add(await RunAgentAsync(
             AgentType.Consistency, "Cohérence", "Vérifie le texte contre les faits établis",
             AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(
-                SceneFacts(sceneLine).Concat(EstablishedFacts(register, storyState)))),
+                SceneFacts(sceneLine)
+                    .Concat(CharacterRegister.AppearanceFacts(sceneCharacters))
+                    .Concat(EstablishedFacts(register, storyState)))),
             analyst, ct));
         Ended(GenerationTimeline.Consistency, traces[^1]);
 
@@ -1431,6 +1437,16 @@ public class GenerationService : IGenerationService
         => sceneLine is null
             ? string.Empty
             : "\n\nÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : " + sceneLine + ".";
+
+    /// <summary>
+    /// The state of the characters in the scene, for the narrator (lot 5): what they wear, their
+    /// personality, their secret. Nothing when nobody is in the scene.
+    /// </summary>
+    internal static string SceneCharactersSection(string? description)
+        => description is null
+            ? string.Empty
+            : "\n\nPERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un "
+              + "changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :" + description;
 
     /// <summary>The scene at the start of the page, as one fact for the consistency agent.</summary>
     private static IEnumerable<string> SceneFacts(string? sceneLine)

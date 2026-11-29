@@ -73,8 +73,9 @@ public record StoryWorld(
         var characters = (this.Characters ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Name)).ToList();
         if (characters.Count > 0)
         {
-            // Name, other names, summary and description. The rest of the sheet (playable, place,
-            // secret, personality, appearance) reaches the prompts with lots 4 and 5.
+            // Name, other names, summary, description and where to find them: the stable part. The state
+            // of the characters in the scene (appearance, personality, secret) comes at the end of the
+            // narrator's prompt, page by page (lot 5).
             sb.Append("\nPersonnages :");
             foreach (var c in characters)
             {
@@ -83,6 +84,9 @@ public record StoryWorld(
                     sb.Append(" (aussi appelé : ").Append(string.Join(", ", aliases)).Append(')');
                 if (c.Portrait() is { Length: > 0 } portrait)
                     sb.Append(" — ").Append(portrait);
+                if (!string.IsNullOrWhiteSpace(c.Place))
+                    sb.Append(" (se trouve : ").Append(c.Place.Trim())
+                      .Append(string.IsNullOrWhiteSpace(c.PlaceDetail) ? string.Empty : $", {c.PlaceDetail.Trim()}").Append(')');
             }
         }
 
