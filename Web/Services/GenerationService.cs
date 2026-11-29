@@ -437,22 +437,25 @@ public class GenerationService : IGenerationService
 
         // From here on, every agent runs on the analyst and opens its message with the same context
         // (bible › summary › intent › page): the model reads it once, then reuses it (design 2.E).
-        var pageContext = AnalystPrompts.PageContext(world, summaryText, intentDescription, fullText);
+        var pageContext = AnalystPrompts.PageContext(
+            world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
 
-        // 3. Consistency agent — checks the page against the bible (in the context) and what the
-        // characters have learned along the way.
-        var learnedFacts = storyState.Characters.Values.SelectMany(c => c.KnownFacts);
+        // 3. Consistency agent — checks the page against the bible and the previous page (in the
+        // context), and against the facts the characters' sheets have gathered so far.
+        var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
         traces.Add(await RunAgentAsync(
             AgentType.Consistency, "Cohérence", "Vérifie le texte contre les faits établis",
-            AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(learnedFacts)), analyst, ct));
+            AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(EstablishedFacts(previousRoster, storyState))),
+            analyst, ct));
 
         // 4. Character agent — maintains an evolving roster (role, description, arc, key facts per
         // character): the previous page's roster, updated with this page, persisted for the UI.
         var knownNames = storyState.Characters.Values.Select(c => c.Name).ToList();
-        var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
         var characterTimer = Stopwatch.StartNew();
         var characterUsage = new LlmUsage();
-        var roster = await GenerateCharactersAsync(pageContext, previousRoster, knownNames, analyst, characterUsage, ct);
+        var roster = StoryCharacters.Merge(
+            previousRoster,
+            await GenerateCharactersAsync(pageContext, previousRoster, knownNames, analyst, characterUsage, ct));
         characterTimer.Stop();
         try
         {
@@ -610,6 +613,14 @@ public class GenerationService : IGenerationService
            + "dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le "
            + "repousse pas et ne reviens pas sur ce qui précède.";
 
+    /// <summary>
+    /// What the story has established about its characters: the facts of their sheets
+    /// (« Livia : marche pieds nus… »), then those of the story state.
+    /// </summary>
+    private static IEnumerable<string> EstablishedFacts(IReadOnlyList<CharacterProfile> roster, StoryState state)
+        => roster.SelectMany(c => c.KeyFacts.Select(f => $"{c.Name} : {f}"))
+            .Concat(state.Characters.Values.SelectMany(c => c.KnownFacts));
+
     /// <summary>A usage as trace fields: nulls when the server gave no count.</summary>
     private static (int? Prompt, int? Completion) Tokens(LlmUsage usage)
         => usage.HasData ? (usage.PromptTokens, usage.CompletionTokens) : (null, null);
@@ -655,7 +666,11 @@ public class GenerationService : IGenerationService
         var world = await GetStoryWorldAsync(slotName, ct);
         var traces = await GetAgentTraceAsync(slotName, page.PageIndex, ct);
         var summary = UsableOutput(traces.FirstOrDefault(t => t.Agent == "Résumé")?.Output);
-        return AnalystPrompts.PageContext(world, summary, page.IntentDescription, page.NarrativeText);
+        var previous = page.PageIndex > 0 && await _storyRepository.LoadPageAsync(slotName, page.PageIndex - 1, ct)
+            is Result<Core.PageSnapshot>.Success p
+            ? p.Value.NarrativeText
+            : null;
+        return AnalystPrompts.PageContext(world, summary, page.IntentDescription, page.NarrativeText, previous);
     }
 
     /// <summary>

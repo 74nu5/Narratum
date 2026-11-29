@@ -492,6 +492,21 @@ public class GenerationServiceTests
             .Callback<string, int, string, CancellationToken>((_, _, json, _) => capturedExpertJson = json)
             .Returns(Task.CompletedTask);
 
+        // The previous page's roster: its facts must reach the consistency agent (2.9) and survive
+        // an agent that answers nothing usable (2.8 — the fake client never returns JSON).
+        _mockRepository
+            .Setup(r => r.GetPageCharactersAsync(slotName, 0, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(System.Text.Json.JsonSerializer.Serialize(new[]
+            {
+                new Narratum.Orchestration.Models.CharacterProfile(
+                    "Livia Sombreverre", "Protagoniste", "Souffleuse", "", ["Marche pieds nus dans la cendre"]),
+            }));
+        string? savedRoster = null;
+        _mockRepository
+            .Setup(r => r.SavePageCharactersAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, json, _) => savedRoster = json)
+            .Returns(Task.CompletedTask);
+
         var fakeClient = new FakeStreamingLlmClient("Il ", "était ", "une fois.");
         var service = new GenerationService(
             new FullOrchestrationService(new Mock<ILlmClient>().Object),
@@ -538,6 +553,14 @@ public class GenerationServiceTests
         var sharedPrefix = afterPage[0][..afterPage[0].IndexOf("=== CONSIGNE", StringComparison.Ordinal)];
         sharedPrefix.Should().Contain("DERNIÈRE PAGE :\nIl était une fois.");
         afterPage.Should().OnlyContain(p => p.StartsWith(sharedPrefix, StringComparison.Ordinal));
+
+        // The consistency agent checks against the characters' facts and the previous page.
+        var consistency = fakeClient.Requests.Single(r => AgentOf(r) == AgentType.Consistency).UserPrompt;
+        consistency.Should().Contain("Livia Sombreverre : Marche pieds nus dans la cendre");
+        consistency.Should().Contain("FIN DE LA PAGE PRÉCÉDENTE :\nPrevious page");
+
+        // A character agent that returns nothing usable keeps the previous sheets.
+        savedRoster.Should().Contain("Marche pieds nus dans la cendre");
 
         // Every call carries a token counter, for the Expert speed display.
         fakeClient.Requests.Should().OnlyContain(r => r.Metadata.ContainsKey(LlmUsage.MetadataKey));

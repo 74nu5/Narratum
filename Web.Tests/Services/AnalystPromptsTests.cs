@@ -55,6 +55,21 @@ public sealed class AnalystPromptsTests
     }
 
     [Fact]
+    public void PageContext_PutsTheEndOfThePreviousPageBetweenSummaryAndIntent()
+    {
+        var previous = new string('x', 2000) + " Livia marche pieds nus dans la cendre.";
+
+        var context = AnalystPrompts.PageContext(World, "Le résumé.", "L'intention.", Page, previous);
+
+        var summary = context.IndexOf("RÉSUMÉ DE L'HISTOIRE", StringComparison.Ordinal);
+        var previousPage = context.IndexOf("FIN DE LA PAGE PRÉCÉDENTE", StringComparison.Ordinal);
+        var intent = context.IndexOf("INTENTION DU JOUEUR", StringComparison.Ordinal);
+        previousPage.Should().BeGreaterThan(summary).And.BeLessThan(intent);
+        context.Should().Contain("Livia marche pieds nus dans la cendre.");
+        context.Should().NotContain(new string('x', AnalystPrompts.PreviousPageChars + 1), "only the end of a long page is kept");
+    }
+
+    [Fact]
     public void PageContext_WithoutBibleSummaryOrIntent_StillReadsWell()
     {
         var context = AnalystPrompts.PageContext(null, null, null, Page);
@@ -107,9 +122,16 @@ public sealed class AnalystPromptsTests
     {
         AnalystPrompts.Consistency([]).Should().Contain("(aucun fait établi en dehors de la bible)");
 
-        var many = AnalystPrompts.Consistency(Enumerable.Range(1, 20).Select(i => $"Fait {i}").Append("Fait 1"));
-        many.Should().Contain("15. Fait 15").And.NotContain("Fait 16");
+        var many = AnalystPrompts.Consistency(Enumerable.Range(1, 50).Select(i => $"Fait {i}").Append("Fait 1"));
+        many.Should().Contain("40. Fait 40").And.NotContain("Fait 41");
     }
+
+    [Fact]
+    public void Consistency_PointsAtConcreteDetails()
+        => AnalystPrompts.Consistency(["Livia Sombreverre : Marche pieds nus dans la cendre"])
+            .Should().Contain("1. Livia Sombreverre : Marche pieds nus dans la cendre")
+            .And.Contain("chaussures")
+            .And.Contain("fin de la page précédente");
 
     [Fact]
     public void System_IsInFrenchAndKeepsTheSafetyNet()

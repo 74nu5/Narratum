@@ -7,7 +7,8 @@ namespace Narratum.Web.Services;
 /// <summary>
 /// The prompts of the analysis agents (step 2 of the LM Studio design). Every analysis call of a
 /// page sends the same system prompt and opens its message with the same context, in a fixed
-/// order — bible › summary › intent › page — so llama.cpp reads that prefix once and reuses it
+/// order — bible › summary › end of the previous page › intent › page — so llama.cpp reads that
+/// prefix once and reuses it
 /// from the second agent on (design 2.E: 16.5 s → 2.4 s measured on Cydonia). What tells the
 /// agents apart comes last: their own instruction. Temperatures stay per agent: they don't enter
 /// the cache.
@@ -30,14 +31,21 @@ public static class AnalystPrompts
     private const string NotStarted = "(histoire à peine commencée)";
 
     /// <summary>
+    /// How much of the previous page the analysts see: enough to check what the page continues
+    /// (a heroine barefoot on one page must not run in boots on the next).
+    /// </summary>
+    public const int PreviousPageChars = 1200;
+
+    /// <summary>
     /// The context shared by every analysis agent of a page: the bible, the summary of the story
-    /// before the page, the player's intent and the page itself.
+    /// before the page, the end of the previous page, the player's intent and the page itself.
     /// </summary>
     /// <param name="world">The world bible, or null for stories created without one.</param>
     /// <param name="summary">The summary of the story before this page, or null.</param>
     /// <param name="intent">What the player asked for this page, or null.</param>
     /// <param name="page">The page to analyse.</param>
-    public static string PageContext(StoryWorld? world, string? summary, string? intent, string page)
+    /// <param name="previousPage">The page before it, or null on the first page.</param>
+    public static string PageContext(StoryWorld? world, string? summary, string? intent, string page, string? previousPage = null)
     {
         var sb = new StringBuilder();
         AppendBible(sb, world);
@@ -45,6 +53,14 @@ public static class AnalystPrompts
         sb.Append("RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :\n")
           .Append(string.IsNullOrWhiteSpace(summary) ? NotStarted : summary.Trim())
           .Append("\n\n");
+
+        if (!string.IsNullOrWhiteSpace(previousPage))
+        {
+            var end = previousPage.Trim();
+            if (end.Length > PreviousPageChars)
+                end = "..." + end[^PreviousPageChars..];
+            sb.Append("FIN DE LA PAGE PRÉCÉDENTE :\n").Append(end).Append("\n\n");
+        }
 
         if (!string.IsNullOrWhiteSpace(intent))
             sb.Append("INTENTION DU JOUEUR POUR CETTE PAGE :\n").Append(intent.Trim()).Append("\n\n");
@@ -78,15 +94,23 @@ public static class AnalystPrompts
             + "qui sont les personnages, ce qui s'est passé, où en est l'intrigue.");
     }
 
-    /// <summary>The consistency agent: the page against the bible and what was learned since.</summary>
-    /// <param name="learnedFacts">Facts established along the story, beyond the bible.</param>
-    public static string Consistency(IEnumerable<string> learnedFacts)
+    /// <summary>The most established facts the consistency agent gets.</summary>
+    public const int MaxConsistencyFacts = 40;
+
+    /// <summary>
+    /// The consistency agent: the page against the bible, the previous page and the facts the
+    /// story has established. Seen live on 29/11/2026: given no facts, it let a barefoot heroine
+    /// run in boots — so it now gets the characters' facts (« Livia : marche pieds nus… ») and is
+    /// pointed at the concrete details a page tends to contradict.
+    /// </summary>
+    /// <param name="establishedFacts">Facts established along the story, beyond the bible.</param>
+    public static string Consistency(IEnumerable<string> establishedFacts)
     {
-        var facts = learnedFacts
+        var facts = establishedFacts
             .Where(f => !string.IsNullOrWhiteSpace(f))
             .Select(f => f.Trim())
             .Distinct(StringComparer.Ordinal)
-            .Take(15)
+            .Take(MaxConsistencyFacts)
             .ToList();
 
         var factList = facts.Count == 0
@@ -94,10 +118,14 @@ public static class AnalystPrompts
             : string.Join("\n", facts.Select((f, i) => $"{i + 1}. {f}"));
 
         return
-            "Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni les faits établis suivants :\n"
+            "Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page "
+            + "précédente, ni les faits établis suivants :\n"
             + factList + "\n\n"
-            + "Points à vérifier : les comportements des personnages, les lieux et les objets, la chronologie.\n"
-            + "Réponds brièvement : liste les incohérences trouvées, une par ligne, ou écris « Aucune incohérence ».";
+            + "Compare surtout les détails concrets, phrase par phrase : tenue et chaussures, objets portés ou tenus, "
+            + "blessures, lieux, moment de la journée, qui est présent, ce que chacun sait. Un détail qui change sans "
+            + "explication est une incohérence (ex. : pieds nus à une page, en bottes à la suivante).\n"
+            + "Réponds brièvement : une incohérence par ligne, en citant la page et le fait contredit, "
+            + "ou écris « Aucune incohérence ».";
     }
 
     /// <summary>

@@ -366,7 +366,7 @@
         <div class="mnodes"><span class="node writer">Narrateur<small>prose en flux · T° 0,7</small></span></div>
       </div>
       <div class="mgroup analyst">
-        <div class="mhead">Analyste · CPU · décision D5</div>
+        <div class="mhead">Analyste · même modèle que l'écrivain · décision D5</div>
         <div class="mnodes"><span class="node analyst">Résumé<small>avant le narrateur · T° 0,3</small></span></div>
         <div class="prefix">Après l'enregistrement, préfixe commun — consigne système + contexte + page — lu une fois, puis réutilisé par chaque agent (2.E)</div>
         <div class="mnodes">
@@ -641,7 +641,7 @@ lms load &lt;analyste&gt; --gpu off --context-length 16384</pre>
       <li>Le cache du préfixe joue sur Huihui (lecture 3 à 5 s par agent, f_keep 0,30 à 0,84) : le goulot est l'écriture, ~3 tokens/s sur CPU, pour des JSON de 200 à 320 tokens.</li>
       <li>Avec Huihui, le reste de la page arrive bien après la fin de la lecture (~1 min pour 220 mots) : critère non tenu. Avec Cydonia pour tout, il arrive pendant la lecture.</li>
       <li>Le raisonnement de Huihui (actif par défaut) coûtait 324 tokens pour un résumé d'une phrase : Narratum envoie désormais <code>reasoning_effort: "none"</code>, seul champ que LM Studio prend en compte (testé : <code>reasoning</code>, <code>enable_thinking</code>, <code>/no_think</code> ignorés).</li>
-      <li>D5 est donc à reprendre : Cydonia comme analyste est 5 fois plus rapide et ses JSON sont valides ; Huihui garde l'avantage de ne pas refuser une scène sombre, sans que ce test l'ait départagé. La température du profil ne vaut plus que pour le narrateur : les agents d'analyse gardent la leur même sur le modèle de l'écrivain.</li>
+      <li><b>D5 tranché le 29/11 : Cydonia pour tout</b> (option C). Comme analyste, il est 5 fois plus rapide et ses JSON sont valides ; Huihui gardait l'avantage de ne pas refuser une scène sombre, sans que ce test l'ait départagé. Dans le composer, l'analyste reste « = L'écrivain ». La température du profil ne vaut plus que pour le narrateur : les agents d'analyse gardent la leur même sur le modèle de l'écrivain.</li>
     </ul>
 
     <h3><span class="h3n">2.G</span>La fiche de l'écrivain (tes tests du 29/11)</h3>
@@ -965,8 +965,8 @@ const TASKS = [
   { id: '2.5', step: 2, who: 'Claude', status: 'done', title: 'Robustesse JSON : schéma imposé, repli conservé', note: 'Déjà en place ; le passage au repli (qui casse le cache du préfixe) est désormais journalisé.' },
   { id: '2.6', step: 2, who: 'Claude', status: 'done', title: 'Mesure : cache du préfixe et vitesse de l\'analyste', note: 'Huihui 27B sur CPU : préfixe réutilisé (lecture 3 à 5 s par agent), mais écriture à ~3,3 tokens/s : page complète en 4 min 40, texte lisible à 46 s. Cydonia IQ3_XXS pour les deux rôles : page complète en 47 à 58 s, texte lisible à ~13 s, narrateur à ~43 tokens/s, agents d\'analyse à 34-38 tokens/s. min_p, top_k, repeat_penalty et reasoning_effort arrivent bien ; écrivain à 0,05 Go de mémoire GPU partagée.' },
   { id: '2.7', step: 2, who: 'Claude', status: 'done', title: 'Vérification en vrai sur 5 pages', note: 'Pages 3 à 7 de « Le Pont des Verriers — partie 3 », Cydonia IQ3_XXS pour les deux rôles : JSON valide partout, aucun repli, casting tenu (nouveaux personnages ajoutés). Corrigé en route : choix du joueur ignoré, titre Markdown en tête de page, secrets au-delà de 3, page 1 lancée plusieurs fois.' },
-  { id: '2.8', step: 2, who: 'Claude', status: 'todo', title: 'Fiches de personnages : ne plus perdre de faits d\'une page à l\'autre', note: 'Vu le 29/11 : 10 puis 5 faits pour Livia, 13 puis 4 pour l\'homme, malgré la consigne de compléter.' },
-  { id: '2.9', step: 2, who: 'Claude', status: 'todo', title: 'Cohérence : relever les contradictions concrètes', note: 'Vu le 29/11 : Livia pieds nus, puis en bottes, sans alerte de l\'agent.' },
+  { id: '2.8', step: 2, who: 'Claude', status: 'done', title: 'Fiches de personnages : ne plus perdre de faits d\'une page à l\'autre', note: 'Vu le 29/11 : 10 puis 5 faits pour Livia, malgré la consigne de compléter. Les fiches sont désormais fusionnées par le code : faits ajoutés sans doublon, personnage oublié gardé, champ vide qui garde l\'ancienne valeur, 20 faits au plus (les 5 premiers toujours gardés).' },
+  { id: '2.9', step: 2, who: 'Claude', status: 'done', title: 'Cohérence : relever les contradictions concrètes', note: 'Vu le 29/11 : Livia pieds nus, puis en bottes, sans alerte. Cause : l\'agent ne recevait aucun fait (« pieds nus » était pourtant dans la fiche). Il reçoit maintenant les faits des fiches et la fin de la page précédente (ajoutée au contexte commun), avec une consigne centrée sur les détails concrets.' },
 
   { id: '3.1', step: 3, who: 'Claude', status: 'todo', title: 'Évaluer le module Memory : réutiliser ou non' },
   { id: '3.2', step: 3, who: 'Claude', status: 'todo', title: 'Résumé de page à l\'enregistrement (colonne + migration)' },
@@ -1107,7 +1107,7 @@ const CONSIGNED = {
   D2: { key: 'A' },
   D3: { key: 'A' },
   D4: { key: 'A' },
-  D5: { key: 'B' },
+  D5: { key: 'C', note: 'Tranché le 29/11 après mesure (2.H) : Cydonia IQ3_XXS pour l\'écrivain et l\'analyste. Huihui sur CPU écrivait à ~3 tokens/s (4 min 40 par page), Cydonia rend la page en moins d\'une minute.' },
   D6: { key: 'A', note: 'Manuellement dans un premier temps. Prévoir plus tard le chargement par l\'application, et une page Connexions : LM Studio, Ollama, OpenRouter, cloud ; voir si les serveurs sont détectés, choisir un chemin si besoin.' },
   D7: { key: 'A' },
   D8: { key: 'A', note: 'Premier chapitre : pages 1 à 8 (mise en place, en gardant ses moments marquants), puis un chapitre toutes les 6 pages. Les deux valeurs réglables depuis une page de paramétrage global de l\'application.' },
@@ -1138,6 +1138,7 @@ const LOG = [
   { date: '29/11/2026', text: 'Étape 2 codée sur la branche feat/writer-analyst, sans lancer l\'application ni appeler de modèle. Le narrateur tourne sur l\'écrivain, les six autres agents sur l\'analyste, choisi en mode expert et mémorisé (D7). Les agents d\'analyse partagent un prompt système et un contexte commun (bible › résumé › intention › page), leur consigne propre en dernier (2.E). L\'agent Personnages met à jour les fiches de la page précédente au lieu de relire toute l\'histoire. Le composer signale un modèle non chargé avec la commande lms load (D6), et un raisonnement actif par défaut. Derniers prompts anglais traduits ; le narrateur voit 1 200 caractères de la page précédente au lieu de 200. La documentation de LM Studio ne permet pas de couper le raisonnement par l\'API compatible OpenAI : réglage du modèle dans LM Studio, à vérifier en vrai. Build à 0 avertissement, 1 088 tests verts (21 nouveaux). Restent 2.6 et 2.7, en vrai.' },
   { date: '29/11/2026', text: 'Fiche de l'écrivain reçue (tes tests dans LM Studio), consignée en 2.G : Cydonia 24B en IQ3_XXS (9,28 Go, ~40 tokens/s, tout en VRAM ; Q4_K_M et IQ3_M débordent en mémoire partagée), contexte 8 192, flash attention et cache KV en q8_0 dans les réglages du modèle, température 0,8, top-k 40, top-p 1, min-p 0,08, pénalité de répétition 1,05. Dans Narratum : min-p ajouté au profil de modèle et envoyé en min_p (migration AddModelProfileMinP), pénalité de répétition par défaut ramenée à 1,05, modèle chargé sous un alias signalé dans le composer. 1 093 tests verts.' },
   { date: '29/11/2026', text: 'Vérification en vrai de l\'étape 2 (2.6, 2.7). Huihui 27B sur CPU : raisonnement actif par défaut (324 tokens pour un résumé d\'une phrase) ; seul reasoning_effort "none" le coupe via l\'API, désormais envoyé par défaut. Même sans raisonnement, l\'analyste écrit à ~3,3 tokens/s : page complète en 4 min 40. Cydonia IQ3_XXS pour les deux rôles : 47 à 58 s par page, texte lisible à ~13 s, 5 pages consécutives sans erreur ni repli JSON. Ajouts : temps, tokens et tokens/s par agent en mode expert ; température du profil réservée au narrateur. Corrigés : choix du joueur ignoré par le narrateur (placé en fin de prompt, comme une consigne), titre Markdown en tête de page, plus de 3 secrets, écrivain et analyste mémorisés dès leur choix, page 1 relancée à chaque rechargement. Ouverts : D5 à reprendre (2.H), fiches qui perdent des faits (2.8), contradictions non relevées (2.9). 1 105 tests verts.' },
+  { date: '29/11/2026', text: 'D5 tranché : Cydonia pour tout (C). 2.8 : les fiches de personnages sont fusionnées par le code et ne perdent plus de faits. 2.9 : l\'agent de cohérence reçoit les faits des fiches et la fin de la page précédente, désormais dans le contexte commun des agents d\'analyse, avec une consigne sur les détails concrets ; son efficacité réelle reste à constater sur une génération. 1 113 tests verts.' },
 ];
 
 /* ==========================================================================
