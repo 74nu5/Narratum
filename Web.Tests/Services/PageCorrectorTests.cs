@@ -46,6 +46,7 @@ public sealed class PageCorrectorTests
     [InlineData("Elle danse sur la lune.", "Elle danse sur le soleil.", "phrase introuvable")]
     [InlineData("Il ajuste ses lunettes.", "Il ajuste ses lunettes.", "ne change rien")]
     [InlineData("Il ajuste ses lunettes.", "", "pas de correction")]
+    [InlineData("Il ajuste ses lunettes.", "Il ajuste ses lunettes, ses gants toujours aux mains.", "sans rien y corriger")]
     [InlineData("Il ajuste ses lunettes.", "Le vieil homme se lève brusquement, renverse sa chaise et quitte la salle en claquant la porte derrière lui.", "réécrit")]
     [InlineData("Ilse retire ses gants et les pose sur la table.", "Quelqu'un frappe trois coups secs contre le bois.", "réécrit")]
     public void ACorrectionThatIsNoFix_IsRefused_AndThePageKept(string sentence, string correction, string why)

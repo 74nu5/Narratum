@@ -152,7 +152,8 @@ public static class AnalystPrompts
             + "Pour chaque incohérence (" + PageCorrector.MaxCorrections + " au plus), dans « Issues » :\n"
             + "- « Sentence » : la phrase fautive de la DERNIÈRE PAGE, recopiée mot pour mot ;\n"
             + "- « Contradicts » : le fait contredit, et d'où il vient ;\n"
-            + "- « Correction » : la même phrase corrigée, en changeant le moins de mots possible, même style, même personne.\n"
+            + "- « Correction » : la même phrase corrigée, en changeant le moins de mots possible, même style, même personne ; "
+            + "remplace le détail fautif, n'en ajoute pas un à côté.\n"
             + "« Issues » vide quand la page est cohérente.";
     }
 

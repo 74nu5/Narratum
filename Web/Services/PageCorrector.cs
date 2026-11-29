@@ -75,6 +75,10 @@ public static class PageCorrector
             return "pas de correction proposée";
         if (Key(correction) == Key(sentence))
             return "la correction ne change rien";
+        // Seen live on 29/11/2026: « Je suis pieds nus… » became « Je suis pieds nus…, mes gants aux
+        // mains » — the faulty detail stays, a detail is added: no fix.
+        if (Key(correction).StartsWith(Key(sentence).TrimEnd('.', '!', '?', '…', ' '), StringComparison.Ordinal))
+            return "la correction ajoute à la phrase sans rien y corriger";
         if (correction.Contains('\n'))
             return "la correction déborde sur plusieurs paragraphes";
         if (correction.Length > sentence.Length * 2 + 20 || correction.Length * 5 < sentence.Length * 2)
