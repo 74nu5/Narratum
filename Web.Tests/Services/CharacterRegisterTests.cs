@@ -164,6 +164,25 @@ public sealed class CharacterRegisterTests
     }
 
     [Fact]
+    public void AnUnchangedValueReportedAgain_IsNotAChange_ButGlovesTakenOffAre()
+    {
+        var gloved = Ilse with { Appearance = new Dictionary<string, string> { ["haut"] = "Chemisier blanc.", ["chaussures"] = "gants de laine" } };
+        var outcome = CharacterRegister.Apply(Input(gloved), Report(
+        [
+            Update("Ilse Varn", appearance:
+            [
+                new AppearanceChange("haut", "chemisier blanc", "Ilse enfile un pull de laine gris."),
+                new AppearanceChange("chaussures", "gants de laine retirés", "Ilse enfile un pull de laine gris."),
+            ]),
+        ]));
+
+        var ilse = outcome.Register.Single();
+        ilse.Appearance!["haut"].Should().Be("Chemisier blanc.", "the same value, case and punctuation aside, changes nothing");
+        ilse.Appearance["chaussures"].Should().Be("gants de laine retirés");
+        ilse.History.Should().ContainSingle(h => h.Kind == "apparence");
+    }
+
+    [Fact]
     public void Facts_AreCappedAtThreeAPage_AndNeverRepeated()
     {
         var outcome = CharacterRegister.Apply(Input(Ilse), Report(

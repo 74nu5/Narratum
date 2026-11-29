@@ -111,11 +111,12 @@ public sealed class AnalystPromptsTests
             "moment : Jour 2, soir · lieu : la Halle", "temps compté en jours", [livia], ["le Maître"], ["haut", "bas"], ["pudeur", "volonté"]);
 
         instruction.Should().Contain("SCÈNE AU DÉBUT DE LA PAGE : moment : Jour 2, soir · lieu : la Halle (temps compté en jours).")
-            .And.Contain("- Livia (aussi : la Souffleuse) — Apprentie souffleuse | apparence : haut = tablier de cuir | personnalité : pudeur 80 | faits récents : Fait 08 ; Fait 09 ; Fait 10")
+            .And.Contain("- Livia (aussi : la Souffleuse) — Apprentie souffleuse | apparence : haut = tablier de cuir ; bas = ? | personnalité : pudeur 80 | faits récents : Fait 08 ; Fait 09 ; Fait 10")
             .And.Contain("AUTRES PERSONNAGES CONNUS, ABSENTS DE LA PAGE : le Maître.")
             .And.Contain("CHAMPS D'APPARENCE PERMIS : haut, bas.")
             .And.Contain("TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : pudeur, volonté.")
             .And.Contain("passage EXACT")
+            .And.Contain("même un détail, même inchangé").And.Contain("accessoires")
             .And.NotContain("Fait 07", "only the latest facts are shown");
     }
 

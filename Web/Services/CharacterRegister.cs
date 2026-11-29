@@ -365,7 +365,9 @@ public static class CharacterRegister
 
             var value = Clip(change.Value.Trim(), MaxValueLength);
             appearance.TryGetValue(field, out var before);
-            if (string.Equals(before, value, StringComparison.OrdinalIgnoreCase))
+            // The agent reports what the page shows, unchanged values included: the same value, case and
+            // punctuation aside, is not a change.
+            if (before is not null && string.Equals(Normalize(before).TrimEnd('.'), Normalize(value).TrimEnd('.'), StringComparison.Ordinal))
                 continue;
             if (!string.IsNullOrWhiteSpace(before) && !ProofHolds(change.Proof, text))
             {

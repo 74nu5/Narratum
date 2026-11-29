@@ -190,8 +190,9 @@ public static class AnalystPrompts
                 sb.Append(" — ").Append(c.Summary.Trim());
             if (!c.Met)
                 sb.Append(" [pas encore rencontré]");
-            if (c.Appearance is { Count: > 0 } appearance)
-                sb.Append(" | apparence : ").Append(string.Join(" ; ", appearance.Select(a => $"{a.Key} = {a.Value}")));
+            // Every field, an unknown one as « ? »: the agent sees what is missing as well as what is known.
+            if (appearanceFields.Count > 0)
+                sb.Append(" | apparence : ").Append(string.Join(" ; ", appearanceFields.Select(f => $"{f} = {AppearanceOf(c, f)}")));
             if (c.Personality is { Count: > 0 } personality)
                 sb.Append(" | personnalité : ").Append(string.Join(", ", personality.Select(t => $"{t.Key} {t.Value}")));
             if (c.KeyFacts.Count > 0)
@@ -202,8 +203,8 @@ public static class AnalystPrompts
           .Append(otherNames.Count > 0 ? string.Join(", ", otherNames) : "aucun").Append(".\n")
           .Append("CHAMPS D'APPARENCE PERMIS : ").Append(string.Join(", ", appearanceFields)).Append(".\n")
           .Append("TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : ").Append(string.Join(", ", personalityTraits)).Append(".\n\n")
-          .Append("Rends SEULEMENT ce que la DERNIÈRE PAGE change. Le code vérifie tout : une proposition dont le passage ")
-          .Append("cité ne figure pas mot pour mot dans la page est rejetée.\n")
+          .Append("Rends ce que la DERNIÈRE PAGE montre ou change. Le code compare avec les fiches et vérifie tout : une ")
+          .Append("proposition dont le passage cité ne figure pas mot pour mot dans la page est rejetée.\n")
           .Append("« Scene » :\n")
           .Append("- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page ")
           .Append("depuis la fin de la précédente ; 0 si elle enchaîne sans pause ; un saut annoncé (« trois semaines plus tard ») se compte en entier ;\n")
@@ -214,7 +215,14 @@ public static class AnalystPrompts
           .Append("- « Evolution » : une phrase sur où il en est, vide si rien ne change ;\n")
           .Append("- « NewFacts » : 0 à 3 faits nouveaux et marquants, jamais un fait déjà listé ;\n")
           .Append("- « NewAliases » : un nom que la page lui donne pour la première fois ;\n")
-          .Append("- « Appearance » : chaque champ d'apparence qui change, avec « Proof » : le passage EXACT de la page qui le montre ;\n")
+          // Seen live on 29/11/2026: asked for what « changes », the agent let « Ilse retire ses gants » go by. It now
+          // reports what the page shows, and the code decides what changed.
+          .Append("- « Appearance » : TOUT ce que la page montre de ce qu'il porte et de son apparence, tel que c'est à la FIN de ")
+          .Append("la page, même un détail, même inchangé : un vêtement mis, retiré ou posé, des lunettes, une coiffure défaite. ")
+          .Append("Un « Field » par champ (range chaque élément dans le champ le plus proche : gants, lunettes, sac, chapeau, ")
+          .Append("ceinture vont dans « accessoires » s'il existe), avec la valeur COMPLÈTE du champ à la fin de la page (garde ce ")
+          .Append("que la fiche contient et que la page ne contredit pas ; un élément retiré s'écrit, par exemple « gants de laine ")
+          .Append("retirés, posés sur la table ») et « Proof » : le passage EXACT de la page qui le montre ;\n")
           .Append("- « TraitShifts » : pour un trait déjà noté, un écart de -5 à +5, seulement si la page le montre vraiment, ")
           .Append("avec « Reason » et « Proof » (passage exact) ;\n")
           .Append("- « InitialTraits » : pour un personnage pas encore rencontré ou un trait sans note, sa note de 0 à 100, ")
@@ -222,10 +230,16 @@ public static class AnalystPrompts
           .Append("« Newcomers » : les personnes ou créatures qui apparaissent pour la première fois (jamais un objet, jamais un ")
           .Append("personnage connu sous un autre nom) : « Name », « Role », « Summary » (une phrase), « Proof » (le passage exact ")
           .Append("où il apparaît), « Appearance » et « InitialTraits » d'après la page.\n")
-          .Append("Laisse les listes vides quand rien ne change. N'invente rien que la page ne montre pas.");
+          .Append("Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne montre pas.");
 
         return sb.ToString();
     }
+
+    private static string AppearanceOf(CharacterProfile c, string field)
+        => c.Appearance is { } appearance
+           && appearance.FirstOrDefault(a => string.Equals(a.Key, field, StringComparison.OrdinalIgnoreCase)) is { Value: { Length: > 0 } value }
+            ? value
+            : "?";
 
     /// <summary>The choice agent: exactly three ways forward from the page.</summary>
     public static string Choices() =>
