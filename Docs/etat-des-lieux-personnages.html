@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Personnages : état des lieux</title>
+<title>Univers et personnages</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
@@ -31,15 +31,16 @@
     --ok: #7fbf8d; --ok-soft: #1f3324; --warn: #e0b45a; --warn-soft: #3a2f17; --ko: #e88a73; --ko-soft: #3d221b;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; padding-bottom: 96px; }
   main { max-width: 980px; margin: 0 auto; padding: 48px 16px 96px; }
   header .kicker { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
   h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(32px, 5vw, 46px); line-height: 1.1; margin: 8px 0 12px; }
   h2 { font-family: var(--serif); font-weight: 500; font-size: 28px; margin: 56px 0 6px; }
-  h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin: 28px 0 10px; }
-  .lede { color: var(--text-2); font-size: 18px; max-width: 760px; }
+  h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin: 32px 0 10px; }
+  .lede { color: var(--text-2); font-size: 18px; max-width: 780px; }
   .sec-lede { color: var(--text-2); margin: 0 0 18px; }
   code { font-family: var(--mono); font-size: .86em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  pre { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); padding: 10px 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0; line-height: 1.45; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin: 12px 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
   .card h4 { margin: 0 0 6px; font-size: 16px; }
@@ -55,18 +56,17 @@
   .ok { background: var(--ok-soft); color: var(--ok); }
   .warn { background: var(--warn-soft); color: var(--warn); }
   .ko { background: var(--ko-soft); color: var(--ko); }
+  .new { background: var(--accent-soft); color: var(--accent); }
   .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
   .flow span.box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
   .flow span.arrow { color: var(--text-3); }
-  ol.lots { padding-left: 20px; }
-  ol.lots li { margin: 10px 0; }
   .q { border-left: 3px solid var(--accent); }
   footer { margin-top: 64px; color: var(--text-3); font-size: 13px; }
 
   /* Réponses */
-  body { padding-bottom: 96px; }
   .howto { background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; font-size: 15px; margin-top: 18px; }
   .answer { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+  .answer.first { margin-top: 0; padding-top: 0; border-top: 0; }
   .answer .label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
   .opts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
   .opts label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: var(--bg); font-size: 15px; }
@@ -93,41 +93,59 @@
 <main>
 
 <header>
-  <div class="kicker">Narratum · chantier Personnages</div>
-  <h1>Personnages : état des lieux</h1>
-  <p class="lede">Ce que l'application sait aujourd'hui des personnages, où chaque information vit et qui la lit ; puis l'écart avec la gestion voulue : personnage incarné, personnages secondaires, traits fixes, apparence, localisation, secrets et noms multiples.</p>
-  <p class="muted">Rédigé le 29/11/2026, après la page 23 du Pont des Verriers (partie 3). Rien n'est encore modifié dans le code.</p>
-  <div class="howto"><b>Pour répondre :</b> coche et écris directement dans les encadrés « Ta réponse » (vision, écart, questions, lots). Tout est gardé dans ce navigateur. Quand tu as fini, clique <b>Copier mes réponses</b> en bas, puis colle le texte dans la conversation.</div>
+  <div class="kicker">Narratum · chantier Univers et personnages</div>
+  <h1>Univers, parties et personnages</h1>
+  <p class="lede">L'état des lieux des personnages, fusionné avec ce que tu as retenu d'Infinite Worlds : un univers plus riche (prologue, objectif, règles), des personnages jouables choisis à chaque partie, et pour chaque personnage une apparence et une personnalité chiffrée suivies au fil de l'histoire.</p>
+  <p class="muted">Version 2, 29/11/2026. Remplace la première version de ce document : les questions ont changé, la page de réponses repart à zéro. Tes réponses à <code>Docs/inspiration-infinite-worlds.html</code> y sont reportées (section 4). Rien n'est encore modifié dans le code.</p>
+  <div class="howto"><b>Pour répondre :</b> coche et écris dans les encadrés « Ta réponse ». Tout est gardé dans ce navigateur. Quand tu as fini, clique <b>Copier mes réponses</b> en bas, puis colle le texte dans la conversation.</div>
 </header>
 
 <!-- ======================================================================= -->
 <h2>1. La gestion voulue</h2>
-<p class="sec-lede">Reformulée à partir de ta demande, pour vérifier qu'on parle de la même chose.</p>
+<p class="sec-lede">Ta demande de départ, complétée par tes choix sur Infinite Worlds.</p>
 
 <div class="grid">
   <div class="card">
-    <h4>Deux origines</h4>
+    <h4>Un univers qui donne une direction</h4>
     <ul>
-      <li><b>Définis avec l'univers</b>, autant qu'on veut, à sa création ou ensuite.</li>
-      <li><b>Nés de l'histoire</b> : le récit en invente en chemin.</li>
+      <li>un <b>prologue</b> montré avant la page 1 ;</li>
+      <li>un <b>objectif</b> que le récit poursuit ;</li>
+      <li>des <b>règles et consignes</b> au narrateur, à part de la description du décor ;</li>
+      <li>le <b>style d'auteur</b>, déjà là.</li>
     </ul>
   </div>
   <div class="card">
-    <h4>Deux catégories dans l'univers</h4>
+    <h4>Des personnages de deux origines</h4>
     <ul>
-      <li><b>Le personnage incarné</b>, facultatif : s'il existe, l'histoire est racontée de son point de vue. Sans lui, l'histoire suit un groupe.</li>
-      <li><b>Les personnages secondaires</b> : rencontrés tout de suite, plus tard, ou quand l'histoire les y amène.</li>
+      <li><b>Définis avec l'univers</b>, autant qu'on veut.</li>
+      <li><b>Nés de l'histoire</b>, inventés en chemin, ajoutables à l'univers.</li>
     </ul>
   </div>
   <div class="card">
-    <h4>Des traits qui ne bougent pas</h4>
-    <p>Un personnage défini avec l'univers garde son rôle et sa personnalité. Un timide reste timide : sa timidité peut évoluer, pas disparaître.</p>
+    <h4>Jouables ou non</h4>
+    <ul>
+      <li>Un univers peut proposer <b>plusieurs personnages jouables</b>.</li>
+      <li>À chaque <b>nouvelle partie</b>, on choisit celui qu'on incarne, ou aucun (histoire de groupe). S'il y en a un, l'histoire est racontée de son point de vue.</li>
+      <li>Les <b>autres personnages</b> se rencontrent tout de suite, plus tard, ou quand l'histoire les y amène.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>Une personnalité stable, qui peut évoluer</h4>
+    <p>Un timide reste timide : sa timidité peut évoluer, pas disparaître. Ta personnalité chiffrée le permet : une valeur de départ, qui bouge peu à peu au fil des pages.</p>
+  </div>
+  <div class="card">
+    <h4>Deux choses suivies par personnage</h4>
+    <ul>
+      <li>son <b>apparence</b> : vêtements, sous-vêtements, chaussures, coiffure, maquillage, accessoires, bijoux, tatouages, piercings, style ;</li>
+      <li>sa <b>personnalité</b> : des traits notés de 0 à 100.</li>
+    </ul>
+    <p class="muted">Elles ne sont pas forcément saisies à la création du monde : elles appartiennent à l'histoire et changent avec elle.</p>
   </div>
   <div class="card">
     <h4>Une fiche plus riche</h4>
     <ul>
-      <li>l'<b>apparence</b> : vêtements, cicatrices… ;</li>
-      <li>la <b>localisation</b>, qui peut dire quand on le rencontre ;</li>
+      <li>un <b>résumé court</b>, toujours connu du narrateur ;</li>
+      <li>la <b>localisation</b>, qui dit où et quand on le rencontre ;</li>
       <li>des <b>informations secrètes</b> ;</li>
       <li>la <b>liste des noms</b> par lesquels on l'appelle.</li>
     </ul>
@@ -135,7 +153,7 @@
 </div>
 
 <div class="card">
-  <div class="answer" style="margin-top:0;padding-top:0;border-top:0" data-q="vision" data-title="Vision bien comprise ?">
+  <div class="answer first" data-q="vision" data-title="Vision bien comprise ?">
     <div class="label">Ta réponse</div>
     <div class="opts">
       <label><input type="radio" name="vision" value="Oui, c'est bien ça"> Oui, c'est bien ça</label>
@@ -150,7 +168,7 @@
 <p class="sec-lede">Un même personnage vit aujourd'hui à trois endroits qui ne se parlent presque pas.</p>
 
 <div class="flow">
-  <span class="box">Univers : nom + description</span><span class="arrow">→ copie figée au démarrage d'une partie →</span>
+  <span class="box">Univers</span><span class="arrow">→ copie figée au démarrage d'une partie →</span>
   <span class="box">Bible de la partie</span><span class="arrow">→ lue par le narrateur et les analystes</span>
 </div>
 <div class="flow">
@@ -158,33 +176,28 @@
   <span class="box">Fiches de la page (fusionnées par le code)</span><span class="arrow">→ panneau, cohérence, page suivante</span>
 </div>
 
-<h3>A. Dans l'univers : la bible</h3>
+<h3>A. L'univers</h3>
 <div class="card">
-  <p><code>WorldCharacter(Name, Description)</code> (<code>Web/Models/StoryModels.cs:100</code>) : un nom et une description libre, rien d'autre.</p>
-  <ul>
-    <li><b>Saisie</b> : l'assistant de création (étape « Personnages ») et l'éditeur d'univers, en lignes nom + description. L'assistant <b>exige au moins un personnage</b> (<code>Wizard/Index.razor.cs:95</code> et <code>:99</code>).</li>
-    <li><b>Figée par partie</b> : chaque partie garde sa copie de l'univers (<code>SaveSlots.SerializedWorld</code>). Modifier l'univers ne change que les parties suivantes.</li>
-    <li><b>Lue</b> par le narrateur et les agents d'analyse, dans la bible : « Personnages : - Nom — description » (<code>StoryModels.cs:43</code>).</li>
-    <li><b>Absents</b> : personnage incarné, point de vue, rôle, personnalité, apparence, localisation, secrets, noms alternatifs.</li>
-  </ul>
+  <p><b>Champs actuels</b> : nom, genre, description du monde, style narratif, personnages, lieux, première action. Chaque partie garde sa copie de l'univers (<code>SaveSlots.SerializedWorld</code>) : modifier l'univers ne change que les parties suivantes.</p>
+  <p><b>Personnage</b> : <code>WorldCharacter(Name, Description)</code> (<code>Web/Models/StoryModels.cs:100</code>), un nom et une description libre. L'assistant exige au moins un personnage (<code>Wizard/Index.razor.cs:95</code> et <code>:99</code>). Le narrateur et les analystes lisent « Personnages : - Nom — description » dans la bible (<code>StoryModels.cs:43</code>).</p>
+  <p><b>Absents</b> : prologue, objectif, règles séparées du décor, personnages jouables, point de vue, résumé court, apparence, personnalité, localisation, secrets, autres noms.</p>
 </div>
 
-<h3>B. Dans l'état de l'histoire</h3>
+<h3>B. L'état de l'histoire</h3>
 <div class="card">
-  <p><code>CharacterState</code> (<code>State/CharacterState.cs</code>) prévoit faits connus, lieu actuel et statut vital, mais l'application ne remplit que le nom au démarrage. Sur les 23 pages du Pont des Verriers : 0 fait, aucun lieu, aucun événement.</p>
-  <p>C'est ce vide qui écrivait « 0 faits connus » et « L'histoire commence à peine » en tête du prompt du narrateur, retiré aujourd'hui (<code>feat/narrator-anchor</code>).</p>
-  <p class="muted">Le moteur déterministe d'origine a un <code>Domain.Character</code> plus riche (traits immuables, relations, lieu) et un module <code>Narratum.Memory</code> de faits : aucun des deux n'est utilisé par l'application web.</p>
+  <p><code>CharacterState</code> (<code>State/CharacterState.cs</code>) prévoit faits connus, lieu actuel et statut vital, mais l'application ne remplit que le nom. Sur les 23 pages du Pont des Verriers : 0 fait, aucun lieu, aucun événement. C'est ce vide qui écrivait « L'histoire commence à peine » en tête du narrateur, retiré le 29/11 (<code>feat/narrator-anchor</code>).</p>
+  <p class="muted">Le moteur d'origine a un <code>Domain.Character</code> plus riche (traits immuables, relations, lieu) et un module <code>Narratum.Memory</code> : l'application web n'utilise ni l'un ni l'autre.</p>
 </div>
 
 <h3>C. Les fiches de page : l'agent Personnages</h3>
 <div class="card">
-  <p><code>CharacterProfile(Name, Role, Description, Evolution, KeyFacts)</code> (<code>Orchestration/Models/CharacterProfile.cs</code>), produite après chaque page par l'agent Personnages (<code>AnalystPrompts.Characters</code>, <code>AnalystPrompts.cs:163</code>), puis fusionnée par le code (<code>StoryCharacters.Merge</code>) et stockée avec la page (<code>PageSnapshots.SerializedCharacters</code>).</p>
+  <p><code>CharacterProfile(Name, Role, Description, Evolution, KeyFacts)</code>, produite après chaque page par l'agent Personnages (<code>AnalystPrompts.cs:163</code>), fusionnée par le code (<code>StoryCharacters.Merge</code>) et stockée avec la page.</p>
   <ul>
-    <li><b>Rapprochement par nom</b> : parenthèses et articles retirés, puis nom identique, ou l'un qui commence par l'autre. Un nom composé inventé (« A / B ») crée une nouvelle fiche.</li>
-    <li><b>Rôle, description, évolution</b> : toute valeur non vide renvoyée par l'agent <b>remplace</b> l'ancienne, y compris pour un personnage de l'univers.</li>
-    <li><b>Faits</b> : cumulés et dédoublonnés, au plus 20 par fiche (les 5 premiers et les 15 derniers). L'agent en voit 8 par fiche.</li>
-    <li><b>Affichées</b> dans le panneau « Personnages » sous la page, avec un bouton « Ajouter à l'univers » pour un personnage inventé. Le bouton ne copie que le nom et la description (ou le rôle).</li>
-    <li><b>Lues</b> par l'agent de Cohérence (leurs faits) et par l'agent Personnages lui-même. <b>Le narrateur ne les voit pas</b> : il n'a que la bible, les résumés et les secrets cachés.</li>
+    <li><b>Rapprochement par un seul nom</b> : un nom composé inventé (« A / B ») crée une nouvelle fiche.</li>
+    <li><b>Rôle, description, évolution</b> : toute valeur renvoyée <b>remplace</b> l'ancienne, même pour un personnage de l'univers.</li>
+    <li><b>Faits</b> : au plus 20 par fiche ; l'agent en voit 8.</li>
+    <li><b>Affichées</b> sous la page, avec « Ajouter à l'univers » (nom et description seulement).</li>
+    <li><b>Lues</b> par la Cohérence et par l'agent lui-même. <b>Le narrateur ne les voit pas.</b></li>
   </ul>
 </div>
 
@@ -199,120 +212,151 @@
 
 <div class="table-wrap"><table>
   <tr><th>Constat</th><th>Exemple</th><th>Cause</th></tr>
-  <tr><td><b>15 fiches pour 4 ou 5 êtres</b></td><td>La créature a 4 fiches (« Chose tentaculaire / Créature libérée », « Créature libérée (entité tentaculaire) », « Entité tentaculaire / Verre d'ombre vivant »…) ; le maître de Livia en a 3.</td><td>L'agent invente un nom composé au lieu de reprendre celui de la fiche ; la fusion ne connaît qu'un nom par personnage.</td></tr>
-  <tr><td><b>Des objets parmi les personnages</b></td><td>« Structure d'ombre », « Fragment de verre d'ombre (sphère) ».</td><td>La consigne « pas des objets » existe, mais le modèle ne la suit pas toujours, et une fiche créée n'est jamais retirée : la fusion garde tout ce qu'elle a reçu.</td></tr>
-  <tr><td><b>Des rôles qui changent</b></td><td>Les Verriers passent de « Personnages clés » à « Adversaires » ; la description du maître est réécrite à chaque page.</td><td>Toute valeur renvoyée remplace l'ancienne, même pour un personnage de l'univers. Contraire au principe des traits fixes.</td></tr>
-  <tr><td><b>Un agent lent</b></td><td>Prompt de 4 108 tokens (contre ~1 800 pour les autres agents), 29 s, 500 tokens en sortie.</td><td>15 fiches × 8 faits montrés ; 4 à 5 faits renvoyés par personnage au lieu de 0 à 3 ; rôle et description réécrits.</td></tr>
-  <tr><td><b>Pas de point de vue maîtrisé</b></td><td>Récit à la 3<sup>e</sup> personne, centré sur Livia par habitude du modèle.</td><td>Aucune notion de personnage incarné ; seul le style libre de l'univers peut l'imposer.</td></tr>
+  <tr><td><b>15 fiches pour 4 ou 5 êtres</b></td><td>La créature a 4 fiches ; le maître de Livia en a 3.</td><td>L'agent invente un nom composé au lieu de reprendre celui de la fiche ; la fusion ne connaît qu'un nom par personnage.</td></tr>
+  <tr><td><b>Des objets parmi les personnages</b></td><td>« Structure d'ombre », « Fragment de verre d'ombre (sphère) ».</td><td>La consigne « pas des objets » existe, mais le modèle ne la suit pas toujours, et une fiche n'est jamais retirée.</td></tr>
+  <tr><td><b>Des rôles qui changent</b></td><td>Les Verriers passent de « Personnages clés » à « Adversaires ».</td><td>Toute valeur renvoyée remplace l'ancienne.</td></tr>
+  <tr><td><b>Un agent lent</b></td><td>Prompt de 4 108 tokens (contre ~1 800 pour les autres agents), 29 s.</td><td>15 fiches × 8 faits montrés ; 4 à 5 faits renvoyés par personnage au lieu de 0 à 3.</td></tr>
+  <tr><td><b>Pas de point de vue maîtrisé</b></td><td>Récit à la 3<sup>e</sup> personne, centré sur Livia par habitude du modèle.</td><td>Aucune notion de personnage incarné.</td></tr>
 </table></div>
 
 <!-- ======================================================================= -->
-<h2>4. L'écart, besoin par besoin</h2>
+<h2>4. Ce qu'on retient d'Infinite Worlds</h2>
+<p class="sec-lede">Tes réponses à <code>Docs/inspiration-infinite-worlds.html</code>, reportées ici.</p>
 
 <div class="table-wrap"><table>
-  <tr><th>Besoin</th><th>Aujourd'hui</th><th>À faire</th></tr>
-  <tr>
-    <td><b>Personnage incarné</b> (0 ou 1)</td>
-    <td><span class="tag ko">absent</span></td>
-    <td>Une case « incarné » dans l'univers, une seule cochée au plus. Le narrateur reçoit son point de vue en tête de prompt ; les choix sont formulés comme ses actions ; le panneau le met en premier.</td>
-  </tr>
-  <tr>
-    <td><b>Histoire de groupe</b>, sans personnage incarné</td>
-    <td><span class="tag warn">bloqué à moitié</span> l'assistant exige au moins un personnage</td>
-    <td>Autoriser zéro personnage incarné (c'est déjà le cas implicitement) ; décider si un univers peut n'avoir <i>aucun</i> personnage (question Q2).</td>
-  </tr>
-  <tr>
-    <td><b>Personnages secondaires</b>, rencontrés plus tard</td>
-    <td><span class="tag warn">partiel</span> listés dans la bible, tous présentés au narrateur dès la page 1</td>
-    <td>Un état « rencontré / pas encore » par partie. Avant la rencontre, le narrateur sait qu'il existe et <i>où</i> le trouver, pour l'amener au bon moment plutôt que tout de suite.</td>
-  </tr>
-  <tr>
-    <td><b>Traits fixes</b></td>
-    <td><span class="tag ko">non respecté</span> l'agent réécrit rôle et description</td>
-    <td>Séparer la <b>fiche fixe</b> (univers : rôle, personnalité, apparence de base, secrets, noms) de l'<b>état de la partie</b> (évolution, faits, tenue et blessures du moment, lieu actuel, rencontré ou non). L'agent ne touche qu'à l'état.</td>
-  </tr>
-  <tr>
-    <td><b>Apparence</b></td>
-    <td><span class="tag ko">absent</span> parfois noyée dans la description ou les faits</td>
-    <td>Dans la fiche fixe : traits permanents (cicatrices, silhouette, signes). Dans l'état : tenue et blessures du moment. L'agent de Cohérence s'appuie dessus (le cas « pieds nus puis en bottes »).</td>
-  </tr>
-  <tr>
-    <td><b>Localisation</b></td>
-    <td><span class="tag ko">absent</span> (prévu dans <code>CharacterState</code>, jamais rempli)</td>
-    <td>Dans la fiche fixe : où on le trouve (un des lieux de l'univers ou un texte libre), ce qui guide la rencontre. Dans l'état : où il est maintenant.</td>
-  </tr>
-  <tr>
-    <td><b>Informations secrètes</b></td>
-    <td><span class="tag warn">partiel</span> secrets « character » sans personnage rattaché</td>
-    <td>Un champ secret par personnage dans l'univers, transmis au narrateur comme les secrets cachés, jamais montré au joueur (sauf en Expert). Rattacher les secrets de l'agent au personnage concerné.</td>
-  </tr>
-  <tr>
-    <td><b>Noms multiples</b></td>
-    <td><span class="tag ko">absent</span> une fiche par nom</td>
-    <td>Une liste d'alias par personnage. La fusion rapproche sur le nom <i>ou</i> un alias ; l'agent doit reprendre le nom de la fiche et peut ajouter un alias découvert (« l'Homme aux bandages » = le maître).</td>
-  </tr>
-  <tr>
-    <td><b>Personnages nés de l'histoire</b></td>
-    <td><span class="tag ok">en place</span> créés par l'agent, ajoutables à l'univers</td>
-    <td>Même structure que ceux de l'univers ; l'agent les déclare comme « nouveaux venus », séparément des mises à jour. « Ajouter à l'univers » reprend tous les champs, pas seulement la description.</td>
-  </tr>
-  <tr>
-    <td><b>Agent Personnages</b></td>
-    <td><span class="tag warn">lent, doublons</span></td>
-    <td>Réponse en deux listes (mises à jour / nouveaux venus), 3 faits au plus retenus par le code, rapprochement par alias, 3 faits montrés par fiche, êtres seulement.</td>
-  </tr>
-  <tr>
-    <td><b>Le narrateur et les fiches</b></td>
-    <td><span class="tag ko">ne les voit pas</span></td>
-    <td>Lui donner les fiches fixes dans l'en-tête (stable, donc dans le cache de LM Studio) et l'état des personnages présents en fin de prompt, sous le budget de contexte.</td>
-  </tr>
-  <tr>
-    <td><b>Doublons déjà créés</b></td>
-    <td><span class="tag ko">aucun outil</span></td>
-    <td>Dans le panneau, « fusionner avec… » : la fiche absorbée devient un alias de l'autre.</td>
-  </tr>
+  <tr><th>Fonction</th><th>Ta décision</th><th>Où elle atterrit ici</th></tr>
+  <tr><td>Prologue montré au joueur</td><td><span class="tag ok">À faire</span></td><td>Fiche de l'univers (5.A)</td></tr>
+  <tr><td>Objectif de l'histoire</td><td><span class="tag ok">À faire</span></td><td>Fiche de l'univers ; narrateur et agent Choix (5.A, 5.E)</td></tr>
+  <tr><td>Instructions principales (règles du monde)</td><td><span class="tag ok">À faire</span></td><td>Fiche de l'univers, champ séparé du décor (5.A)</td></tr>
+  <tr><td>Style d'auteur</td><td><span class="tag ok">À faire</span></td><td>Existant : aide enrichie (auteurs à imiter, personne grammaticale) (5.A)</td></tr>
+  <tr><td>Personnages jouables, choisis au début d'une partie</td><td><span class="tag ok">À faire</span></td><td>Fiche du personnage et lancement d'une partie (5.B, 5.C)</td></tr>
+  <tr><td>Autres personnages : résumé toujours, détails en scène</td><td><span class="tag ok">À faire</span></td><td>Qui lit quoi (5.E)</td></tr>
+  <tr><td>Éléments suivis</td><td><span class="tag ok">À faire</span>, <i>par personnage</i> : apparence et personnalité</td><td>Registre de la partie (5.D)</td></tr>
+  <tr><td>Blocs d'instructions supplémentaires, instructions spécialisées, style d'image, compétences, lore par mots-clés, déclencheurs, victoire et défaite, génération d'univers depuis une idée, import / export JSON, notes et partage</td><td><span class="tag warn">Plus tard</span></td><td>Hors de ce chantier ; gardé dans le document d'inspiration.</td></tr>
 </table></div>
 
-<p class="muted">Stockage : la bible et les fiches de page sont du JSON (<code>Universes.SerializedCharacters</code>, <code>SaveSlots.SerializedWorld</code>, <code>PageSnapshots.SerializedCharacters</code>). Ajouter des champs facultatifs ne demande pas de migration, et les univers existants restent lisibles.</p>
+<!-- ======================================================================= -->
+<h2>5. La conception cible</h2>
+
+<h3>A. La fiche de l'univers</h3>
+<div class="table-wrap"><table>
+  <tr><th>Champ</th><th>État</th><th>Rôle</th></tr>
+  <tr><td>Nom, genre</td><td><span class="tag ok">existe</span></td><td>Inchangés.</td></tr>
+  <tr><td>Description du monde</td><td><span class="tag ok">existe</span></td><td>Le décor seulement : lieux, époque, ambiance.</td></tr>
+  <tr><td>Règles et consignes au narrateur</td><td><span class="tag new">nouveau</span></td><td>Ce que le narrateur doit faire ou éviter, les lois du monde (« crier fissure le verre »), le rythme. Dans l'en-tête stable.</td></tr>
+  <tr><td>Style d'auteur</td><td><span class="tag ok">existe</span></td><td>L'actuel « style narratif », avec une aide qui suggère des auteurs à imiter. La personne grammaticale vient du personnage incarné (question Q1).</td></tr>
+  <tr><td>Prologue</td><td><span class="tag new">nouveau</span></td><td>Affiché en tête de la page 1 de chaque partie, et donné au narrateur comme ce qui précède l'histoire.</td></tr>
+  <tr><td>Objectif</td><td><span class="tag new">nouveau</span></td><td>Le but que le récit poursuit ; donné au narrateur (en-tête stable) et à l'agent Choix, pour que les suites proposées y mènent.</td></tr>
+  <tr><td>Première action</td><td><span class="tag ok">existe</span></td><td>Inchangée.</td></tr>
+  <tr><td>Lieux</td><td><span class="tag ok">existe</span></td><td>Inchangés ; servent aussi de localisation aux personnages (question Q4).</td></tr>
+  <tr><td>Personnages</td><td><span class="tag warn">enrichi</span></td><td>Voir 5.B.</td></tr>
+</table></div>
+
+<h3>B. La fiche d'un personnage dans l'univers (fixe)</h3>
+<div class="table-wrap"><table>
+  <tr><th>Champ</th><th>Obligatoire ?</th><th>Rôle</th></tr>
+  <tr><td>Nom</td><td>oui</td><td>Le nom canonique, celui que l'agent doit reprendre.</td></tr>
+  <tr><td>Autres noms</td><td>non</td><td>Surnoms, titres, descripteurs (« le Maître », « l'Homme aux bandages ») : servent à rapprocher les fiches et à repérer le personnage dans le texte.</td></tr>
+  <tr><td>Jouable</td><td>case</td><td>Proposé au choix lors d'une nouvelle partie.</td></tr>
+  <tr><td>Résumé court</td><td>oui</td><td>Une ou deux phrases, <b>toujours</b> données au narrateur.</td></tr>
+  <tr><td>Description</td><td>non</td><td>Rôle, histoire, caractère en mots : le détail, donné quand il est en scène.</td></tr>
+  <tr><td>Personnalité de départ</td><td>non</td><td>Les traits chiffrés de 0 à 100 (voir 5.D). Vides : déduits par l'agent à sa première apparition (question Q10).</td></tr>
+  <tr><td>Apparence de départ</td><td>non</td><td>Les champs d'apparence (voir 5.D). Vides : déduits du texte à sa première apparition.</td></tr>
+  <tr><td>Localisation</td><td>non</td><td>Où et quand on le rencontre (question Q4).</td></tr>
+  <tr><td>Secret</td><td>non</td><td>Ce que le narrateur sait et le joueur non (question Q5).</td></tr>
+</table></div>
+
+<h3>C. Le lancement d'une partie</h3>
+<div class="card">
+  <ol>
+    <li><b>Choisir qui on incarne</b> parmi les personnages jouables, ou « aucun » pour une histoire de groupe. Ce choix fixe le point de vue du narrateur pour toute la partie.</li>
+    <li><b>Créer le registre de la partie</b> : chaque personnage de l'univers y est copié avec sa personnalité et son apparence de départ. Modifier l'univers ensuite ne touche pas une partie en cours.</li>
+    <li>Prologue, puis première page.</li>
+  </ol>
+</div>
+
+<h3>D. Le registre de la partie : ce qui est suivi par personnage</h3>
+<div class="card">
+  <p>Pour chaque personnage de la partie, de l'univers ou né de l'histoire : <b>rencontré ou non</b>, <b>lieu actuel</b>, <b>évolution</b> (une phrase), <b>faits</b> marquants, et les deux éléments suivis que tu as décrits.</p>
+  <h4 style="margin-top:14px">L'apparence actuelle</h4>
+  <p>Des champs nommés, chacun en texte court ; un champ vide veut dire « rien » (pas de tatouage) ou « inconnu ». Ta liste :</p>
+<pre>apparence:
+  haut: chemisier blanc
+  bas: jupe plissée
+  sousvet: coton blanc
+  chauss: ballerines
+  cheveux: longs, en queue de cheval soignée
+  maquillage: discret et naturel
+  accessoires: montre fine, petit collier
+  bijoux: petites boucles d'oreilles
+  tatouages: ""
+  piercings: ""
+  style: classique, discret et élégant
+  presentation: soignée</pre>
+  <p>L'apparence décrit <b>l'état présent</b>, pas les possibilités : à la création on peut écrire « chemisier blanc ou pull fin », mais dès qu'une page montre le personnage, le registre retient ce qu'il porte vraiment. Elle change dès que l'histoire le dit (il se change, se blesse, perd un bijou).</p>
+
+  <h4 style="margin-top:14px">La personnalité</h4>
+  <p>Des traits notés de 0 à 100, par exemple <code>compassion: 80</code>, <code>loyauté: 85</code>, <code>pudeur: 90</code>, <code>orgueil: 35</code>, <code>rébellion: 45</code>, <code>volonté: 75</code>, avec la liste complète que tu as donnée. La valeur de départ dit qui il est ; la valeur actuelle peut bouger, <b>peu à peu</b> (question Q9) : un timide peut s'enhardir sans devenir effronté en une page.</p>
+
+  <h4 style="margin-top:14px">Une mise à jour fiable</h4>
+  <ul>
+    <li>L'agent Personnages renvoie <b>seulement les changements</b> de la page : les champs d'apparence modifiés, et pour un trait un <b>écart</b> (+3, −5) avec sa raison en quelques mots.</li>
+    <li><b>Le code applique</b> : il borne chaque écart (question Q9), garde la valeur entre 0 et 100 et note la page du changement. Le wiki d'Infinite Worlds note que les modèles se trompent souvent sur les nombres : on ne leur demande jamais d'en recopier un.</li>
+    <li>Un personnage <b>nouveau venu</b> arrive avec sa personnalité et son apparence déduites du texte (question Q10).</li>
+    <li>Rapprochement par <b>nom ou autre nom</b> ; au plus 3 nouveaux faits par page ; des êtres seulement, pas d'objets.</li>
+  </ul>
+</div>
+
+<h3>E. Qui lit quoi</h3>
+<div class="table-wrap"><table>
+  <tr><th>Lecteur</th><th>Ce qu'il reçoit</th><th>Où dans le prompt</th></tr>
+  <tr><td><b>Narrateur</b>, toujours</td><td>Règles, style, objectif, point de vue (personnage incarné et personne grammaticale), prologue, résumés courts de tous les personnages.</td><td>En-tête stable : relu une fois, puis servi par le cache de LM Studio.</td></tr>
+  <tr><td><b>Narrateur</b>, personnages en scène</td><td>Pour chaque personnage repéré dans la dernière page ou le choix du joueur (nom, autre nom, lieu) : description, apparence actuelle, personnalité actuelle (les traits marqués), secret, lieu.</td><td>En fin de prompt, avant le choix du joueur : ce qui change à chaque page reste après ce qui ne change pas.</td></tr>
+  <tr><td><b>Personnage incarné</b></td><td>Sa fiche complète, à chaque page.</td><td>En fin de prompt.</td></tr>
+  <tr><td><b>Agent Personnages</b></td><td>Le registre des personnages en scène (pas les 15 fiches), la page.</td><td>Ses changements seulement.</td></tr>
+  <tr><td><b>Agent Choix</b></td><td>L'objectif, la personnalité du personnage incarné : des choix qui lui ressemblent, ou qui le poussent à changer.</td><td>—</td></tr>
+  <tr><td><b>Agent Cohérence</b></td><td>L'apparence actuelle des personnages en scène (le cas « pieds nus puis en bottes »).</td><td>—</td></tr>
+  <tr><td><b>Image</b> <span class="muted">(plus tard)</span></td><td>L'apparence actuelle des personnages présents, pour qu'ils restent les mêmes d'une image à l'autre.</td><td>—</td></tr>
+</table></div>
+<p class="muted">Stockage : la bible et les fiches sont du JSON (<code>Universes.SerializedCharacters</code>, <code>SaveSlots.SerializedWorld</code>, <code>PageSnapshots.SerializedCharacters</code>). Les nouveaux champs sont facultatifs : pas de migration, et les univers existants restent lisibles. Le registre se garde par page, comme les fiches aujourd'hui : revenir en arrière d'une page rend l'état d'alors.</p>
 
 <div class="card">
-  <div class="answer" style="margin-top:0;padding-top:0;border-top:0" data-q="ecart" data-title="Remarques sur l'écart">
+  <div class="answer first" data-q="cible" data-title="Remarques sur la conception cible">
     <div class="label">Ta réponse</div>
-    <textarea data-notes placeholder="Un besoin oublié, un « à faire » à revoir, un champ de plus…"></textarea>
+    <textarea data-notes placeholder="Un champ de plus, un lecteur oublié, une règle de mise à jour à revoir…"></textarea>
   </div>
 </div>
 
 <!-- ======================================================================= -->
-<h2>5. Questions à trancher</h2>
+<h2>6. Questions à trancher</h2>
 <p class="sec-lede">Elles changent ce qu'on construit ; je n'ai rien supposé.</p>
 
-<div class="card q"><h4>Q1 · À quelle personne grammaticale raconter le personnage incarné ?</h4>
-<p>« Je » (récit à la première personne), « tu » (façon livre dont vous êtes le héros), ou « il / elle » en point de vue limité (on ne sait que ce qu'il sait). Un réglage par univers, ou un choix fixe ?</p>
+<div class="card q"><h4>Q1 · À quelle personne raconter le personnage incarné ?</h4>
+<p>« Je » (récit à la première personne), « tu » (façon livre dont vous êtes le héros), ou « il / elle » en point de vue limité (on ne sait que ce qu'il sait). Sans personnage incarné, le récit reste à la 3<sup>e</sup> personne.</p>
 <div class="answer" data-q="Q1" data-title="Q1 · Personne grammaticale du personnage incarné">
   <div class="label">Ta réponse</div>
   <div class="opts">
     <label><input type="radio" name="Q1" value="Réglage par univers (je / tu / il-elle)"> Un réglage par univers, parmi « je », « tu » et « il / elle » <span class="rec">recommandé</span></label>
-    <label><input type="radio" name="Q1" value="Toujours « je »"> Toujours « je »</label>
-    <label><input type="radio" name="Q1" value="Toujours « tu »"> Toujours « tu »</label>
+    <label><input type="radio" name="Q1" value="Choix à chaque partie"> Un choix à chaque nouvelle partie, avec le personnage</label>
     <label><input type="radio" name="Q1" value="Toujours « il / elle » en point de vue limité"> Toujours « il / elle » en point de vue limité</label>
   </div>
-  <textarea data-notes placeholder="Précisions (valeur par défaut, cas du groupe…)"></textarea>
+  <textarea data-notes placeholder="Précisions…"></textarea>
 </div></div>
 
-<div class="card q"><h4>Q2 · Un univers peut-il n'avoir aucun personnage ?</h4>
-<p>L'assistant en exige un aujourd'hui. Pour une histoire de groupe, faut-il au moins un groupe nommé, ou laisser le récit tout inventer ?</p>
-<div class="answer" data-q="Q2" data-title="Q2 · Univers sans personnage">
+<div class="card q"><h4>Q2 · Combien de personnages dans un univers ?</h4>
+<p>Avec les personnages jouables, la question se pose en deux temps : un univers doit-il avoir des personnages, et doit-il en avoir au moins un jouable ? L'assistant en exige un aujourd'hui (sans notion de jouable).</p>
+<div class="answer" data-q="Q2" data-title="Q2 · Nombre de personnages d'un univers">
   <div class="label">Ta réponse</div>
   <div class="opts">
-    <label><input type="radio" name="Q2" value="Oui, zéro personnage possible : le récit invente"> Oui : zéro personnage possible, le récit invente</label>
-    <label><input type="radio" name="Q2" value="Au moins un personnage, incarné ou non"> Au moins un personnage, incarné ou non</label>
-    <label><input type="radio" name="Q2" value="Au moins un personnage ou un groupe nommé"> Au moins un personnage ou un groupe nommé (« l'équipage »)</label>
+    <label><input type="radio" name="Q2" value="Aucun minimum : zéro personnage et zéro jouable possibles"> Aucun minimum : un univers peut n'avoir aucun personnage, le récit invente <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q2" value="Au moins un personnage, jouable ou non"> Au moins un personnage, jouable ou non</label>
+    <label><input type="radio" name="Q2" value="Au moins un personnage jouable"> Au moins un personnage jouable</label>
   </div>
   <textarea data-notes placeholder="Précisions…"></textarea>
 </div></div>
 
 <div class="card q"><h4>Q3 · Que couvre « fixe » exactement ?</h4>
-<p>Proposition : rôle, personnalité, apparence de base, secrets et noms sont fixes ; seuls l'évolution, les faits, la tenue et les blessures du moment, le lieu actuel et « rencontré » bougent. Un choix du joueur ne change pas la fiche fixe.</p>
+<p>Proposition : nom, autres noms, résumé court, description, secret et localisation de départ sont <b>fixes</b> ; seuls bougent, dans le registre de la partie, l'apparence actuelle, la personnalité actuelle (peu à peu), le lieu actuel, « rencontré », l'évolution et les faits. Un nouvel autre nom découvert dans l'histoire s'ajoute.</p>
 <div class="answer" data-q="Q3" data-title="Q3 · Ce qui est fixe">
   <div class="label">Ta réponse</div>
   <div class="opts">
@@ -323,7 +367,7 @@
 </div></div>
 
 <div class="card q"><h4>Q4 · La localisation : un lieu de l'univers, ou un texte libre ?</h4>
-<p>Choisir parmi les lieux de l'univers permet au code de savoir quand le personnage est « à portée » ; un texte libre (« sur les toits la nuit ») est plus souple, mais seul le narrateur l'interprète.</p>
+<p>Le repérage « en scène » se fait sur le texte, donc les deux fonctionnent ; un lieu de l'univers permet en plus au code de savoir qui est « à portée » quand l'histoire y arrive.</p>
 <div class="answer" data-q="Q4" data-title="Q4 · Localisation">
   <div class="label">Ta réponse</div>
   <div class="opts">
@@ -335,8 +379,7 @@
 </div></div>
 
 <div class="card q"><h4>Q5 · Les secrets d'un personnage : visibles pour toi ?</h4>
-<p>Cachés dans la page et visibles en mode Expert, comme les secrets de l'agent ? Ou visibles dans l'éditeur d'univers seulement ?</p>
-<div class="answer" data-q="Q5" data-title="Q5 · Visibilité des secrets d'un personnage">
+<div class="answer first" data-q="Q5" data-title="Q5 · Visibilité des secrets d'un personnage">
   <div class="label">Ta réponse</div>
   <div class="opts">
     <label><input type="radio" name="Q5" value="Éditeur d'univers + mode Expert"> Dans l'éditeur d'univers et en mode Expert, jamais dans la page normale <span class="rec">recommandé</span></label>
@@ -346,68 +389,122 @@
   <textarea data-notes placeholder="Précisions (révélation d'un secret au fil de l'histoire…)"></textarea>
 </div></div>
 
-<div class="card q"><h4>Q6 · Les fiches d'une partie sont-elles modifiables à la main ?</h4>
-<p>Corriger une fiche, fusionner deux doublons, retirer un objet : depuis le panneau de la page, ou seulement par l'agent ?</p>
-<div class="answer" data-q="Q6" data-title="Q6 · Fiches modifiables à la main">
+<div class="card q"><h4>Q6 · Le registre d'une partie est-il modifiable à la main ?</h4>
+<p>Corriger une apparence ou un trait, fusionner deux doublons, retirer un objet, depuis le panneau sous la page.</p>
+<div class="answer" data-q="Q6" data-title="Q6 · Registre modifiable à la main">
   <div class="label">Ta réponse</div>
   <div class="opts">
-    <label><input type="radio" name="Q6" value="Oui : corriger, fusionner, retirer depuis le panneau"> Oui : corriger, fusionner et retirer depuis le panneau</label>
+    <label><input type="radio" name="Q6" value="Oui : tout corriger, fusionner, retirer"> Oui : corriger apparence et traits, fusionner, retirer</label>
     <label><input type="radio" name="Q6" value="Fusionner et retirer seulement"> Fusionner et retirer seulement</label>
     <label><input type="radio" name="Q6" value="Non, l'agent seul"> Non, l'agent seul</label>
   </div>
   <textarea data-notes placeholder="Précisions…"></textarea>
 </div></div>
 
-<div class="card q"><h4>Q7 · Un personnage incarné fixé dans l'univers, ou choisi à chaque partie ?</h4>
-<p>Ajoutée après la comparaison avec Infinite Worlds (<code>Docs/inspiration-infinite-worlds.html</code>) : là-bas, un monde propose plusieurs personnages jouables et on en choisit un au lancement. Chez nous, « Nouvelle partie » serait le moment de ce choix, avec « aucun » pour une histoire de groupe.</p>
-<div class="answer" data-q="Q7" data-title="Q7 · Personnage incarné : fixé ou choisi à chaque partie">
+<div class="card q"><h4>Q7 · La liste des champs d'apparence : la même pour tous les univers ?</h4>
+<p>Ta liste (haut, bas, sous-vêtements, chaussures, cheveux, maquillage, accessoires, bijoux, tatouages, piercings, style, présentation) convient à un monde contemporain ; un univers de science-fiction voudrait peut-être « armure » ou « implants ».</p>
+<div class="answer" data-q="Q7" data-title="Q7 · Champs d'apparence">
   <div class="label">Ta réponse</div>
   <div class="opts">
-    <label><input type="radio" name="Q7" value="Plusieurs jouables, choix à chaque partie (ou aucun)"> Plusieurs personnages jouables dans l'univers, choix à chaque partie (ou aucun) <span class="rec">recommandé</span></label>
-    <label><input type="radio" name="Q7" value="Un seul incarné, fixé dans l'univers"> Un seul personnage incarné, fixé dans l'univers</label>
+    <label><input type="radio" name="Q7" value="Liste par univers, la tienne par défaut"> Une liste par univers, la tienne proposée par défaut <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q7" value="Ta liste, la même partout"> Ta liste, la même pour tous les univers</label>
+    <label><input type="radio" name="Q7" value="Un texte libre"> Un seul texte libre, sans champs</label>
   </div>
-  <textarea data-notes placeholder="Précisions (retoucher son personnage au lancement…)"></textarea>
+  <textarea data-notes placeholder="Champs à ajouter, à retirer, à renommer…"></textarea>
+</div></div>
+
+<div class="card q"><h4>Q8 · La liste des traits de personnalité : la même pour tous les univers ?</h4>
+<p>Ta liste compte 18 traits. Une liste par univers permet d'adapter le jeu de traits à chaque histoire ; une liste commune permet de comparer les personnages d'un univers à l'autre.</p>
+<div class="answer" data-q="Q8" data-title="Q8 · Traits de personnalité">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q8" value="Liste par univers, la tienne par défaut"> Une liste par univers, la tienne proposée par défaut <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q8" value="Ta liste, la même partout"> Ta liste, la même pour tous les univers</label>
+    <label><input type="radio" name="Q8" value="Traits libres par personnage"> Des traits libres, propres à chaque personnage</label>
+  </div>
+  <textarea data-notes placeholder="Traits à ajouter, définition d'un trait, sens de l'échelle…"></textarea>
+</div></div>
+
+<div class="card q"><h4>Q9 · De combien un trait peut-il bouger en une page ?</h4>
+<p>C'est ce qui garantit « un timide reste timide » : l'agent propose un écart, le code le borne.</p>
+<div class="answer" data-q="Q9" data-title="Q9 · Évolution d'un trait par page">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q9" value="5 points au plus par page"> 5 points au plus par page <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q9" value="10 points au plus par page"> 10 points au plus par page</label>
+    <label><input type="radio" name="Q9" value="Sans limite"> Sans limite : l'agent décide</label>
+    <label><input type="radio" name="Q9" value="Seulement quand un choix le prévoit"> Seulement quand un choix du joueur le provoque explicitement</label>
+  </div>
+  <textarea data-notes placeholder="Une limite par trait, un écart total maximal depuis la valeur de départ…"></textarea>
+</div></div>
+
+<div class="card q"><h4>Q10 · Un personnage sans valeurs de départ : qui les fixe ?</h4>
+<p>Un personnage de l'univers dont tu n'as pas rempli la personnalité ou l'apparence, ou un personnage né de l'histoire.</p>
+<div class="answer" data-q="Q10" data-title="Q10 · Valeurs de départ manquantes">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q10" value="Déduites par l'agent à la première apparition"> L'agent les déduit du texte à sa première apparition <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q10" value="Valeurs neutres (50) jusqu'à preuve du contraire"> Des valeurs neutres (50), qui bougent ensuite</label>
+    <label><input type="radio" name="Q10" value="Laissées vides"> Laissées vides : pas de suivi pour ce personnage</label>
+  </div>
+  <textarea data-notes placeholder="Précisions…"></textarea>
+</div></div>
+
+<div class="card q"><h4>Q11 · Apparence et personnalité : où les voir ?</h4>
+<div class="answer first" data-q="Q11" data-title="Q11 · Affichage de l'apparence et de la personnalité">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q11" value="Sous la page, jauges et apparence repliables"> Sous la page, dans la carte du personnage, repliables <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q11" value="En mode Expert seulement"> En mode Expert seulement</label>
+    <label><input type="radio" name="Q11" value="Sur une page dédiée au personnage"> Sur une page dédiée au personnage, avec l'historique des changements</label>
+  </div>
+  <textarea data-notes placeholder="Précisions (courbe d'un trait au fil des pages…)"></textarea>
 </div></div>
 
 <!-- ======================================================================= -->
-<h2>6. Un découpage possible</h2>
-<p class="sec-lede">Pour chaque lot, choisis une priorité (1 = en premier) ou écarte-le, et ajoute une remarque si besoin. Le lot 3 règle à lui seul la lenteur et les doublons de l'agent ; il peut passer en premier si tu préfères un gain rapide.</p>
+<h2>7. Un découpage possible</h2>
+<p class="sec-lede">Pour chaque lot, choisis une priorité (1 = en premier) ou écarte-le. Le lot 1 est petit et donne vite une direction aux histoires ; le lot 3 règle la lenteur et les doublons de l'agent.</p>
 
-<div class="card lot" data-lot="L1" data-title="Lot 1 · Fiche d'univers enrichie">
-  <div><b>1. Fiche d'univers enrichie</b> : incarné ou secondaire, personnalité, apparence, localisation, secret, alias ; assistant et éditeur d'univers en cartes plutôt qu'en lignes ; « au moins un personnage » selon Q2.</div>
+<div class="card lot" data-lot="L1" data-title="Lot 1 · Univers : prologue, objectif, règles">
+  <div><b>1. Univers : prologue, objectif, règles.</b> Les trois nouveaux champs dans l'assistant et l'éditeur ; le prologue en tête de la page 1 ; objectif et règles dans l'en-tête du narrateur ; objectif donné à l'agent Choix ; aide du style d'auteur.</div>
   <select data-prio aria-label="Priorité du lot 1"></select>
   <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
 </div>
-<div class="card lot" data-lot="L2" data-title="Lot 2 · Point de vue">
-  <div><b>2. Point de vue</b> : le personnage incarné et la personne grammaticale (Q1) en tête du prompt du narrateur ; choix formulés comme ses actions.</div>
+<div class="card lot" data-lot="L2" data-title="Lot 2 · Fiche de personnage enrichie">
+  <div><b>2. Fiche de personnage enrichie.</b> Autres noms, jouable, résumé court, personnalité et apparence de départ, localisation, secret ; listes de traits et de champs d'apparence (Q7, Q8) ; saisie en cartes dans l'assistant et l'éditeur.</div>
   <select data-prio aria-label="Priorité du lot 2"></select>
   <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
 </div>
-<div class="card lot" data-lot="L3" data-title="Lot 3 · Fiche fixe et état de la partie">
-  <div><b>3. Fiche fixe et état de la partie</b> : l'agent Personnages ne produit plus que l'état (mises à jour et nouveaux venus), rapprochement par alias, plafonds ; les champs fixes ne bougent plus.</div>
+<div class="card lot" data-lot="L3" data-title="Lot 3 · Registre de partie et agent Personnages">
+  <div><b>3. Registre de partie et agent Personnages.</b> Copie des fiches au lancement ; l'agent ne renvoie que les changements (apparence, écarts de traits, faits, nouveaux venus) ; le code borne et applique ; rapprochement par autre nom ; plafonds.</div>
   <select data-prio aria-label="Priorité du lot 3"></select>
   <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
 </div>
-<div class="card lot" data-lot="L4" data-title="Lot 4 · Le narrateur voit les personnages">
-  <div><b>4. Le narrateur voit les personnages</b> : fiches fixes dans l'en-tête, état des présents en fin de prompt, rencontres guidées par la localisation.</div>
+<div class="card lot" data-lot="L4" data-title="Lot 4 · Personnage incarné et point de vue">
+  <div><b>4. Personnage incarné et point de vue.</b> Choix au lancement d'une partie (ou aucun) ; point de vue et personne grammaticale (Q1) en tête du narrateur ; choix formulés comme ses actions.</div>
   <select data-prio aria-label="Priorité du lot 4"></select>
   <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
 </div>
-<div class="card lot" data-lot="L5" data-title="Lot 5 · Outils d'interface">
-  <div><b>5. Outils d'interface</b> : fusionner deux fiches, corriger une fiche (selon Q6), « Ajouter à l'univers » avec tous les champs.</div>
+<div class="card lot" data-lot="L5" data-title="Lot 5 · Le narrateur voit les personnages en scène">
+  <div><b>5. Le narrateur voit les personnages en scène.</b> Résumés courts dans l'en-tête ; détails, apparence et personnalité des personnages repérés en fin de prompt, sous le budget de contexte ; apparence à la Cohérence.</div>
   <select data-prio aria-label="Priorité du lot 5"></select>
   <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
 </div>
+<div class="card lot" data-lot="L6" data-title="Lot 6 · Interface du registre">
+  <div><b>6. Interface du registre.</b> Apparence et jauges de personnalité sous la page (Q11) ; corriger, fusionner, retirer (Q6) ; « Ajouter à l'univers » avec tous les champs.</div>
+  <select data-prio aria-label="Priorité du lot 6"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
 
-<h2>7. Autre chose ?</h2>
+<h2>8. Autre chose ?</h2>
 <div class="card">
-  <div class="answer" style="margin-top:0;padding-top:0;border-top:0" data-q="autre" data-title="Remarques générales">
+  <div class="answer first" data-q="autre" data-title="Remarques générales">
     <div class="label">Ta réponse</div>
     <textarea data-notes style="min-height:110px" placeholder="Tout ce qui n'a pas sa place ailleurs…"></textarea>
   </div>
 </div>
 
-<footer>Narratum · <code>Docs/etat-des-lieux-personnages.html</code> · état au 29/11/2026, branche <code>feat/characters</code> · tes réponses sont gardées dans ce navigateur jusqu'à ce que tu les copies.</footer>
+<footer>Narratum · <code>Docs/etat-des-lieux-personnages.html</code> · version 2 du 29/11/2026, branche <code>feat/characters</code> · tes réponses sont gardées dans ce navigateur jusqu'à ce que tu les copies.</footer>
 </main>
 
 <div class="bottombar">
@@ -421,8 +518,8 @@
 
 <script>
 (() => {
-  const KEY = 'narratum-personnages-reponses-v1';
-  const PRIORITIES = ['', '1', '2', '3', '4', '5', 'Plus tard', 'Pas utile'];
+  const KEY = 'narratum-personnages-reponses-v2';
+  const PRIORITIES = ['', '1', '2', '3', '4', '5', '6', 'Plus tard', 'Pas utile'];
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
   const save = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage unavailable */ } };
@@ -431,7 +528,6 @@
   const blocks = [...document.querySelectorAll('[data-q], [data-lot]')];
   const idOf = b => b.dataset.q || b.dataset.lot;
 
-  // Priority menus.
   document.querySelectorAll('select[data-prio]').forEach(sel => {
     PRIORITIES.forEach(p => {
       const o = document.createElement('option');
@@ -445,7 +541,6 @@
     l.classList.toggle('checked', l.querySelector('input').checked);
   });
 
-  // Restore, then listen.
   blocks.forEach(block => {
     const id = idOf(block);
     const saved = data[id] || {};
@@ -469,17 +564,18 @@
     });
   });
 
-  const questions = blocks.filter(b => /^Q\d$/.test(b.dataset.q || ''));
+  const questions = blocks.filter(b => /^Q\d+$/.test(b.dataset.q || ''));
+  const lots = blocks.filter(b => b.dataset.lot);
   function updateStat() {
     const answered = questions.filter(b => (data[idOf(b)] || {}).choice).length;
-    const lots = blocks.filter(b => b.dataset.lot && (data[idOf(b)] || {}).prio).length;
+    const ranked = lots.filter(b => (data[idOf(b)] || {}).prio).length;
     document.getElementById('stat').textContent =
-      `${answered} / ${questions.length} questions · ${lots} / 5 lots priorisés`;
+      `${answered} / ${questions.length} questions · ${ranked} / ${lots.length} lots priorisés`;
   }
   updateStat();
 
   function exportText() {
-    const lines = ['Réponses — état des lieux des personnages', ''];
+    const lines = ['Réponses — univers, parties et personnages (v2)', ''];
     blocks.forEach(block => {
       const entry = data[idOf(block)] || {};
       if (!entry.choice && !entry.notes && !entry.prio) return;
