@@ -22,7 +22,10 @@ public class PromptOptimizationService
     /// </summary>
     /// <remarks>
     /// With <c>includeIntent</c> false, the caller states the intent itself, last in the prompt:
-    /// the header then stays the same from one page to the next.
+    /// the header then stays the same from one page to the next. With <c>includeState</c> false,
+    /// the lines drawn from the story state's event history (progress, characters present, recent
+    /// events) are left out, for a caller that does not record events: they would always read
+    /// « 0 événements » and « L'histoire commence à peine ».
     /// </remarks>
     public string BuildOptimizedNarratorPrompt(
         StoryState state,
@@ -30,27 +33,31 @@ public class PromptOptimizationService
         string? previousNarrative = null,
         string? genre = null,
         string? tone = null,
-        bool includeIntent = true)
+        bool includeIntent = true,
+        bool includeState = true)
     {
         var worldName = state.WorldState.WorldName;
         var eventCount = state.EventHistory.Count;
         var characterCount = state.Characters.Count;
         var intentLine = includeIntent ? $"\n- Intention : {intent.Description}" : string.Empty;
-
-        var prompt = $@"Tu es un maître conteur qui écrit le récit de « {worldName} ».
-
-CONTEXTE :
-- Genre : {genre ?? "Fantasy"}
-- Ton : {tone ?? "Atmosphérique et prenant"}
-- Avancement : {eventCount} événements, {characterCount} personnages{intentLine}
-
-PERSONNAGES PRÉSENTS :
+        var progressLine = includeState ? $"\n- Avancement : {eventCount} événements, {characterCount} personnages" : string.Empty;
+        var stateSections = includeState
+            ? $@"PERSONNAGES PRÉSENTS :
 {BuildCharacterContext(state, intent)}
 
 ÉVÉNEMENTS RÉCENTS :
 {BuildRecentEventsContext(state)}
 
-{BuildPreviousNarrativeContext(previousNarrative)}
+"
+            : string.Empty;
+
+        var prompt = $@"Tu es un maître conteur qui écrit le récit de « {worldName} ».
+
+CONTEXTE :
+- Genre : {genre ?? "Fantasy"}
+- Ton : {tone ?? "Atmosphérique et prenant"}{progressLine}{intentLine}
+
+{stateSections}{BuildPreviousNarrativeContext(previousNarrative)}
 
 CONSIGNES D'ÉCRITURE :
 - Des détails sensoriels précis (vue, sons, odeurs, toucher)

@@ -670,6 +670,59 @@ public class GenerationServiceTests
     }
 
     /// <summary>Streams the narrator fine, but every non-streaming agent call throws.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GenerateNextPageStreamingAsync_NarratorPrompt_NeverSaysTheStoryHasJustBegun_AndAnchorsContinuingAlone(bool alone)
+    {
+        // Seen live on 29/11/2026: at page 23, asked to go on alone, the narrator wrote the opening
+        // scene again — its prompt opened on « 0 événements » and « L'histoire commence à peine ».
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World").WithCharacters(new CharacterState(Id.New(), "Livia"));
+        const string previousPage = "Livia plonge vers le fond du lac. L'entité s'élève, libérée. Elle comprend enfin.";
+
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 22, previousPage, "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 23, It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 23, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+
+        var fakeClient = new FakeStreamingLlmClient("La suite.");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        var intent = alone ? GenerationService.AutoContinueIntent : "Fuir vers le pont";
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, intent))
+        {
+        }
+
+        var narrator = fakeClient.Requests.First(r => Equals(r.Metadata["llm.agentType"], AgentType.Narrator)).UserPrompt;
+        narrator.Should().NotContainAny("commence à peine", "événements", "faits connus", "PERSONNAGES PRÉSENTS");
+        if (alone)
+        {
+            narrator.Should().Contain("AUCUN CHOIX DU JOUEUR")
+                .And.Contain("là où s'arrête la page 22")
+                .And.Contain("« Livia plonge vers le fond du lac. L'entité s'élève, libérée. Elle comprend enfin. »")
+                .And.NotContain("CE QUE LE JOUEUR A CHOISI");
+        }
+        else
+        {
+            narrator.Should().Contain("CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« Fuir vers le pont »")
+                .And.NotContain("AUCUN CHOIX DU JOUEUR");
+        }
+    }
+
     private sealed class ThrowingAgentsStreamingClient(params string[] chunks) : ILlmClient, IStreamingLlmClient
     {
         public string ClientName => "Throwing";

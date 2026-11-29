@@ -43,4 +43,31 @@ public static class NarrativeCleanup
         var closing = System.Text.RegularExpressions.Regex.Match(trimmed[(end + 1)..], @"^[\s  ]*[»""”)]+");
         return trimmed[..(end + 1)] + (closing.Success ? closing.Value : string.Empty);
     }
+
+    /// <summary>
+    /// The end of a page on one line, at most about <paramref name="maxChars"/> characters, starting
+    /// at a sentence when the page is longer: what a page written with no choice picks up from.
+    /// </summary>
+    public static string Ending(string text, int maxChars)
+    {
+        var flat = string.Join(' ', text.Split(['\r', '\n', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries));
+        if (flat.Length <= maxChars)
+            return flat;
+
+        var tail = flat[^maxChars..];
+        for (var i = 0; i < tail.Length - 1; i++)
+        {
+            if (tail[i] is not ('.' or '!' or '?' or '…') || tail[i + 1] != ' ')
+                continue;
+
+            // A closing quote right after the sentence's end belongs to it.
+            var next = i + 2;
+            if (next < tail.Length && tail[next] == '»')
+                next += 2;
+            if (next < tail.Length)
+                return tail[next..];
+        }
+
+        return "…" + tail.TrimStart();
+    }
 }
