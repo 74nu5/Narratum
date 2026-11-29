@@ -294,8 +294,9 @@ public static class CharacterRegister
             if (!c.Met)
                 sb.Append(" (pas encore rencontré)");
             sb.Append(" : porte ");
-            sb.Append(c.Appearance is { Count: > 0 } appearance
-                ? string.Join(" ; ", appearance.Select(a => $"{a.Key} = {a.Value}"))
+            var worn = (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)).ToList();
+            sb.Append(worn.Count > 0
+                ? string.Join(" ; ", worn.Select(a => $"{a.Key} = {a.Value}"))
                 : "(rien de noté)");
             if (c.Personality is { Count: > 0 } personality)
                 sb.Append(" | personnalité (0 = pas du tout, 100 = extrêmement) : ")
@@ -317,8 +318,248 @@ public static class CharacterRegister
     /// <summary>What the characters of the scene wear, as facts for the consistency agent (lot 5).</summary>
     public static IEnumerable<string> AppearanceFacts(IReadOnlyList<CharacterProfile> characters)
         => characters
-            .Where(c => c.Appearance is { Count: > 0 })
-            .Select(c => $"Au début de la page, {c.Name} porte : {string.Join(" ; ", c.Appearance!.Select(a => $"{a.Key} = {a.Value}"))}");
+            .Select(c => (c.Name, Worn: (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)).ToList()))
+            .Where(c => c.Worn.Count > 0)
+            .Select(c => $"Au début de la page, {c.Name} porte : {string.Join(" ; ", c.Worn.Select(a => $"{a.Key} = {a.Value}"))}");
+
+    // ---------- Full sheets before the first choice (author's rule of 29/11/2026) ----------
+
+    /// <summary>An appearance field no page and no guess could fill: not empty, but nothing known.</summary>
+    public const string Unspecified = "non précisé";
+
+    /// <summary>The score of a trait the model could not infer: neither low nor high.</summary>
+    public const int NeutralScore = 50;
+
+    /// <summary>The most characters one call of the sheets agent asks about (a small model loses track beyond).</summary>
+    public const int CompletedPerCall = 4;
+
+    /// <summary>
+    /// The sheets to complete after a page: on page 1, every sheet of the register (the player's
+    /// first choice comes next); later, the characters met on this page for the first time (a value
+    /// emptied since, by a gesture or by hand, stays empty). Only sheets with a missing field or
+    /// trait; the played character first, then those present.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> NeedingCompletion(
+        IReadOnlyList<CharacterProfile> register, IReadOnlyList<CharacterProfile> before, int pageIndex,
+        IReadOnlyList<string> traits, IReadOnlyList<string> fields, IReadOnlyList<string> present, string? played)
+        => [.. register
+            .Where(c => pageIndex <= 1 || (c.Met && !before.Any(b => b.Met && b.Name == c.Name)))
+            .Where(c => Lacks(c, traits, fields))
+            .OrderByDescending(c => IsPlayed(c, played))
+            .ThenByDescending(c => present.Contains(c.Name))];
+
+    /// <summary>True when a field or a trait of the universe's lists has no value yet.</summary>
+    public static bool Lacks(CharacterProfile c, IReadOnlyList<string> traits, IReadOnlyList<string> fields)
+        => fields.Any(f => !HasValue(c.Appearance, f)) || traits.Any(t => !(c.Personality?.Keys.Any(k => string.Equals(k, t, StringComparison.OrdinalIgnoreCase)) ?? false));
+
+    /// <summary>
+    /// Fills the missing values of the sheets asked about: what the agent inferred first (a field or
+    /// trait of the lists only, a score clamped to 0–100), then a neutral value for what is still
+    /// missing, so no sheet is left with a hole. A value already there is never touched.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> Complete(
+        IReadOnlyList<CharacterProfile> register, IReadOnlyCollection<string> names, SheetCompletion? completion,
+        IReadOnlyList<string> traits, IReadOnlyList<string> fields, int page, List<string> applied)
+    {
+        var list = register.ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            var entry = list[i];
+            if (!names.Contains(entry.Name))
+                continue;
+
+            var answer = completion?.Characters?.FirstOrDefault(c => StoryCharacters.SameCharacter(c.Name ?? string.Empty, entry.Name));
+            var appearance = new Dictionary<string, string>(entry.Appearance ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            var scores = new Dictionary<string, int>(entry.Personality ?? new Dictionary<string, int>(), StringComparer.OrdinalIgnoreCase);
+            var inferred = 0;
+            var neutral = 0;
+
+            foreach (var pair in answer?.Appearance ?? [])
+            {
+                if (FieldOf(pair.Field, fields) is not { } field || HasValue(appearance, field) || string.IsNullOrWhiteSpace(pair.Value))
+                    continue;
+                appearance[field] = Clip(pair.Value.Trim(), MaxValueLength);
+                entry = Note(entry, new RegisterChange(page, "apparence", field, null, appearance[field], "valeur de départ déduite"));
+                inferred++;
+            }
+
+            foreach (var score in answer?.Personality ?? [])
+            {
+                if (TraitOf(score.Trait, traits) is not { } trait || scores.ContainsKey(trait))
+                    continue;
+                scores[trait] = Math.Clamp(score.Score, CharacterSheet.MinScore, CharacterSheet.MaxScore);
+                entry = Note(entry, new RegisterChange(page, "trait", trait, null, scores[trait].ToString(CultureInfo.InvariantCulture), "valeur de départ déduite"));
+                inferred++;
+            }
+
+            foreach (var field in fields.Where(f => !HasValue(appearance, f)))
+            {
+                appearance[field] = Unspecified;
+                neutral++;
+            }
+
+            foreach (var trait in traits.Where(t => !scores.ContainsKey(t)))
+            {
+                scores[trait] = NeutralScore;
+                entry = Note(entry, new RegisterChange(page, "trait", trait, null, NeutralScore.ToString(CultureInfo.InvariantCulture), "valeur neutre, non déduite"));
+                neutral++;
+            }
+
+            list[i] = entry with { Appearance = appearance, Personality = scores };
+            applied.Add($"{entry.Name} · fiche complétée : {inferred} valeur{(inferred > 1 ? "s" : string.Empty)} déduite{(inferred > 1 ? "s" : string.Empty)}"
+                + (neutral > 0 ? $", {neutral} neutre{(neutral > 1 ? "s" : string.Empty)}" : string.Empty));
+        }
+
+        return list;
+    }
+
+    /// <summary>A placeholder rather than an item: « non précisé ».</summary>
+    public static bool IsPlaceholder(string? value)
+        => string.Equals(value?.Trim(), Unspecified, StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasValue(IReadOnlyDictionary<string, string>? appearance, string field)
+        => appearance?.FirstOrDefault(a => string.Equals(a.Key, field, StringComparison.OrdinalIgnoreCase)) is { Value: { Length: > 0 } };
+
+    // ---------- By hand (lot 6; decision Q6: correct, merge, remove) ----------
+
+    /// <summary>The reason noted in the history of a change made by hand.</summary>
+    public const string ByHand = "correction à la main";
+
+    /// <summary>
+    /// A correction by hand: the appearance fields, scores and evolution given replace the sheet's;
+    /// an empty value clears it. Each change is noted in the history, like the agent's.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> Correct(
+        IReadOnlyList<CharacterProfile> register, string name, CharacterCorrection correction, int page)
+    {
+        var index = register.ToList().FindIndex(c => c.Name == name);
+        if (index < 0)
+            return register;
+
+        var entry = register[index];
+        var appearance = new Dictionary<string, string>(entry.Appearance ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+        foreach (var (field, value) in correction.Appearance ?? new Dictionary<string, string>())
+        {
+            appearance.TryGetValue(field, out var before);
+            var after = Blank(value);
+            if (string.Equals(Normalize(before), Normalize(after), StringComparison.Ordinal))
+                continue;
+
+            if (after is null)
+                appearance.Remove(field);
+            else
+                appearance[field] = Clip(after, MaxValueLength * 2);
+            entry = Note(entry, new RegisterChange(page, "apparence", field, Blank(before), after, ByHand));
+        }
+
+        var scores = new Dictionary<string, int>(entry.Personality ?? new Dictionary<string, int>(), StringComparer.OrdinalIgnoreCase);
+        foreach (var (trait, value) in correction.Personality ?? new Dictionary<string, int?>())
+        {
+            int? before = scores.TryGetValue(trait, out var b) ? b : null;
+            int? after = value is { } v ? Math.Clamp(v, CharacterSheet.MinScore, CharacterSheet.MaxScore) : null;
+            if (before == after)
+                continue;
+
+            if (after is { } score)
+                scores[trait] = score;
+            else
+                scores.Remove(trait);
+            entry = Note(entry, new RegisterChange(
+                page, "trait", trait, before?.ToString(CultureInfo.InvariantCulture), after?.ToString(CultureInfo.InvariantCulture), ByHand));
+        }
+
+        if (correction.Evolution is { } evolution && Blank(evolution) != Blank(entry.Evolution))
+            entry = Note(entry with { Evolution = Blank(evolution) ?? string.Empty }, new RegisterChange(page, "évolution", "évolution", Blank(register[index].Evolution), Blank(evolution), ByHand));
+
+        var updated = register.ToList();
+        updated[index] = entry with
+        {
+            Appearance = appearance.Count > 0 ? appearance : null,
+            Personality = scores.Count > 0 ? scores : null,
+        };
+        return updated;
+    }
+
+    /// <summary>
+    /// Merges a duplicate into the sheet kept: its name and other names become other names of the
+    /// kept one (so the agent finds them there next time), its facts and history join, and what the
+    /// kept sheet lacks it takes from the other; what the kept sheet already has stays.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> Merge(IReadOnlyList<CharacterProfile> register, string keep, string absorb, int page)
+    {
+        var list = register.ToList();
+        var k = list.FindIndex(c => c.Name == keep);
+        var a = list.FindIndex(c => c.Name == absorb);
+        if (k < 0 || a < 0 || k == a)
+            return register;
+
+        var kept = list[k];
+        var other = list[a];
+        var aliases = (kept.Aliases ?? []).Concat([other.Name]).Concat(other.Aliases ?? [])
+            .Where(n => !string.IsNullOrWhiteSpace(n) && !StoryCharacters.SameCharacter(n.Trim(), kept.Name))
+            .Select(n => n.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var merged = StoryCharacters.Capped(kept with
+        {
+            Role = string.IsNullOrWhiteSpace(kept.Role) ? other.Role : kept.Role,
+            Description = string.IsNullOrWhiteSpace(kept.Description) ? other.Description : kept.Description,
+            Evolution = string.IsNullOrWhiteSpace(kept.Evolution) ? other.Evolution : kept.Evolution,
+            KeyFacts = [.. kept.KeyFacts.Concat(other.KeyFacts).DistinctBy(StoryCharacters.Normalize, StringComparer.Ordinal)],
+            Aliases = aliases.Count > 0 ? aliases : null,
+            Summary = kept.Summary ?? other.Summary,
+            Secret = kept.Secret ?? other.Secret,
+            Playable = kept.Playable || other.Playable,
+            FromUniverse = kept.FromUniverse || other.FromUniverse,
+            Met = kept.Met || other.Met,
+            Place = kept.Place ?? other.Place,
+            Appearance = Combine(other.Appearance, kept.Appearance),
+            Personality = Combine(other.Personality, kept.Personality),
+            History = [.. (other.History ?? []).Concat(kept.History ?? []).OrderBy(h => h.Page)],
+        });
+        merged = Note(merged, new RegisterChange(page, "fusion", other.Name, other.Name, kept.Name, ByHand));
+
+        list[k] = merged;
+        list.RemoveAt(a);
+        return list;
+    }
+
+    /// <summary>Takes a sheet out of the register (an object taken for a character, a mistake).</summary>
+    public static IReadOnlyList<CharacterProfile> Remove(IReadOnlyList<CharacterProfile> register, string name)
+        => [.. register.Where(c => c.Name != name)];
+
+    /// <summary>The scene once a sheet is merged into another (its name replaced) or removed (its name gone).</summary>
+    public static SceneState RenameInScene(SceneState scene, string from, string? to)
+    {
+        var present = (scene.Present ?? []).Select(n => n == from ? to : n).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        return scene with { Present = present };
+    }
+
+    /// <summary>
+    /// A sheet of the run, as the universe's sheet for the runs to come: summary, other names,
+    /// description, secret, and its current appearance and personality as their starting values.
+    /// </summary>
+    public static WorldCharacter ToSheet(CharacterProfile c) => new(
+        c.Name,
+        string.IsNullOrWhiteSpace(c.Description) ? Blank(c.Role) : c.Description.Trim(),
+        c.Playable,
+        c.Aliases is { Count: > 0 } ? c.Aliases : null,
+        Blank(c.Summary),
+        Blank(c.Place),
+        null,
+        Blank(c.Secret),
+        c.Personality is { Count: > 0 } ? c.Personality : null,
+        c.Appearance is { Count: > 0 } ? c.Appearance : null);
+
+    private static IReadOnlyDictionary<string, T>? Combine<T>(IReadOnlyDictionary<string, T>? under, IReadOnlyDictionary<string, T>? over)
+    {
+        var result = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in under ?? new Dictionary<string, T>())
+            result[key] = value;
+        foreach (var (key, value) in over ?? new Dictionary<string, T>())
+            result[key] = value;
+        return result.Count > 0 ? result : null;
+    }
 
     /// <summary>The narrator's view of the scene: « Jour 3, soir · lieu : la Halle · présents : Ilse, le Maître ».</summary>
     public static string? DescribeScene(SceneSettings settings, SceneState? scene)
@@ -391,6 +632,7 @@ public static class CharacterRegister
 
             appearance.TryGetValue(field, out var before);
             var items = Items(before);
+            items.RemoveAll(IsPlaceholder); // « non précisé » gives way to what the page shows.
             string after;
             switch (action)
             {
@@ -701,6 +943,15 @@ public static class CharacterRegister
 
     private static string Clip(string value, int max) => value.Length <= max ? value : value[..max].TrimEnd();
 }
+
+/// <summary>A correction made by hand under the page (lot 6).</summary>
+/// <param name="Evolution">The new evolution, or null to leave it.</param>
+/// <param name="Appearance">Appearance fields to set; an empty value clears one.</param>
+/// <param name="Personality">Scores to set; null clears one.</param>
+public sealed record CharacterCorrection(
+    string? Evolution,
+    IReadOnlyDictionary<string, string>? Appearance,
+    IReadOnlyDictionary<string, int?>? Personality);
 
 /// <summary>What <see cref="CharacterRegister.Apply"/> needs besides the agent's report.</summary>
 /// <param name="Register">The register at the start of the page.</param>

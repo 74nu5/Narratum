@@ -243,8 +243,47 @@ public static class AnalystPrompts
     private static string AppearanceOf(CharacterProfile c, string field)
         => c.Appearance is { } appearance
            && appearance.FirstOrDefault(a => string.Equals(a.Key, field, StringComparison.OrdinalIgnoreCase)) is { Value: { Length: > 0 } value }
+           && !CharacterRegister.IsPlaceholder(value)
             ? value
             : "?";
+
+    /// <summary>
+    /// The sheets agent: a value for every appearance field and every trait the sheets lack, so that
+    /// every register is full before the player's first choice (author's rule of 29/11/2026), then
+    /// for each character at their first appearance.
+    /// </summary>
+    public static string CompleteSheets(
+        IReadOnlyList<CharacterProfile> characters, IReadOnlyList<string> appearanceFields, IReadOnlyList<string> personalityTraits)
+    {
+        var sb = new StringBuilder("FICHES À COMPLÉTER :");
+        foreach (var c in characters)
+        {
+            sb.Append("\n- ").Append(c.Name);
+            if (!string.IsNullOrWhiteSpace(c.Summary))
+                sb.Append(" — ").Append(c.Summary.Trim());
+            if (!string.IsNullOrWhiteSpace(c.Description))
+                sb.Append(" — ").Append(c.Description.Trim());
+            var missingFields = appearanceFields.Where(f => !(c.Appearance?.Any(a => string.Equals(a.Key, f, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(a.Value)) ?? false)).ToList();
+            var missingTraits = personalityTraits.Where(t => !(c.Personality?.Keys.Any(k => string.Equals(k, t, StringComparison.OrdinalIgnoreCase)) ?? false)).ToList();
+            if (c.Appearance is { Count: > 0 } known)
+                sb.Append("\n  déjà noté : ").Append(string.Join(" ; ", known.Select(a => $"{a.Key} = {a.Value}")));
+            if (c.Personality is { Count: > 0 } scored)
+                sb.Append("\n  déjà noté : ").Append(string.Join(", ", scored.Select(t => $"{t.Key} {t.Value}")));
+            if (missingFields.Count > 0)
+                sb.Append("\n  apparence à donner : ").Append(string.Join(", ", missingFields));
+            if (missingTraits.Count > 0)
+                sb.Append("\n  traits à noter : ").Append(string.Join(", ", missingTraits));
+        }
+
+        sb.Append("\n\nPour chaque personnage, donne une valeur pour CHAQUE champ d'apparence et CHAQUE trait listés « à donner » ")
+          .Append("ou « à noter », sans toucher à ce qui est déjà noté :\n")
+          .Append("- « Appearance » : « Field » et « Value » (court ; ce qu'il porte au moment de la page, cohérent avec la ")
+          .Append("description, le genre et l'époque de l'histoire ; « aucun » quand il n'y en a pas, par exemple pas de tatouage) ;\n")
+          .Append("- « Personality » : « Trait » et « Score » de 0 (pas du tout) à 100 (extrêmement), cohérent avec la ")
+          .Append("description, le rôle et ce que la page montre.\n")
+          .Append("Ne laisse aucun champ ni aucun trait de côté.");
+        return sb.ToString();
+    }
 
     /// <summary>The choice agent: exactly three ways forward from the page.</summary>
     /// <param name="played">The character the player plays (lot 4): each choice is then one of their actions.</param>

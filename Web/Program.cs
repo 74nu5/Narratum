@@ -47,7 +47,8 @@ builder.Services.AddScoped<FullOrchestrationService>();
 // Add Web Services
 builder.Services.AddScoped<StoryLibraryService>();
 builder.Services.AddScoped<ModelSelectionService>();
-builder.Services.AddSingleton<ModelCatalogService>();
+builder.Services.AddSingleton(new ModelCatalogService(
+    builder.Configuration.GetValue("Narratum:FoundryLocal:Enabled", defaultValue: true)));
 builder.Services.AddSingleton<AzureFoundryState>();
 builder.Services.AddSingleton(sp => new LmStudioState(sp.GetRequiredService<Narratum.Llm.LmStudio.ILmStudioCatalog>(), llmConfig.LmStudio));
 builder.Services.AddScoped<ModelProfileService>();

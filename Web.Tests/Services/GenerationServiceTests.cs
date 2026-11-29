@@ -697,14 +697,22 @@ public class GenerationServiceTests
         // A character agent that returns nothing usable keeps the previous sheets.
         savedRoster.Should().Contain("Marche pieds nus dans la cendre");
 
+        // Page 1: the sheets agent is asked for every value, and with no usable answer the sheet is
+        // still full before the first choice — neutral scores, « non précisé » fields.
+        fakeClient.Requests.Where(r => AgentOf(r) == AgentType.Character && r.UserPrompt.Contains("FICHES À COMPLÉTER", StringComparison.Ordinal))
+            .Should().NotBeEmpty();
+        var livia = System.Text.Json.JsonSerializer.Deserialize<List<Narratum.Orchestration.Models.CharacterProfile>>(savedRoster!)!.Single();
+        livia.Appearance.Should().HaveCount(CharacterSheet.DefaultAppearanceFields.Count).And.OnlyContain(a => a.Value == CharacterRegister.Unspecified);
+        livia.Personality.Should().HaveCount(CharacterSheet.DefaultPersonalityTraits.Count).And.OnlyContain(t => t.Value == CharacterRegister.NeutralScore);
+
         // Every call carries a token counter, for the Expert speed display.
         fakeClient.Requests.Should().OnlyContain(r => r.Metadata.ContainsKey(LlmUsage.MetadataKey));
 
         // The backstage says which model ran each agent.
         var traces = System.Text.Json.JsonSerializer.Deserialize<List<AgentTraceInfo>>(capturedExpertJson!)!;
         traces.Single(t => t.Agent == "Paramètres").Model.Should().Be(writer);
-        traces.Where(t => t.Agent is "Résumé de page" or "Cohérence" or "Personnages" or "Choix" or "Secrets")
-            .Should().HaveCount(5).And.OnlyContain(t => t.Model == analyst);
+        traces.Where(t => t.Agent is "Résumé de page" or "Cohérence" or "Personnages" or GenerationTimeline.SheetsAgent or "Choix" or "Secrets")
+            .Should().HaveCount(6).And.OnlyContain(t => t.Model == analyst);
     }
 
     [Theory]

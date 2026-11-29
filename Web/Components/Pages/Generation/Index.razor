@@ -259,38 +259,18 @@
                         <div style="display:flex;flex-direction:column;gap:10px">
                             @foreach (var character in VisibleCharacters)
                             {
-                                <div class="person">
-                                    <div class="person-head">
-                                        <span class="person-name">@character.Name</span>
-                                        @if (!character.Met && character.FromUniverse)
-                                        {
-                                            <span class="badge-role" title="Visible en mode Expert seulement">pas encore rencontré</span>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(character.Role))
-                                        {
-                                            <span class="badge-role">@character.Role</span>
-                                        }
-                                    </div>
-                                    @if (!string.IsNullOrWhiteSpace(character.Description))
-                                    {
-                                        <div class="person-desc">@character.Description</div>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(character.Evolution))
-                                    {
-                                        <div class="person-evo">↝ @character.Evolution</div>
-                                    }
-                                    @* A character born mid-story can join the universe's cast, for the runs to come. *@
-                                    @if (IsNewToUniverse(character))
-                                    {
-                                        <button class="btn btn-quiet btn-sm person-promote" disabled="@_promoting"
-                                                title="Ce personnage n'existe pas dans l'univers : l'y ajouter pour les prochaines parties"
-                                                @onclick="() => PromoteCharacterAsync(character)">＋ Ajouter à l'univers</button>
-                                    }
-                                    else if (_promoted.Contains(character.Name))
-                                    {
-                                        <div class="person-evo" style="color:var(--accent)">✓ Ajouté à l'univers — les prochaines parties le connaîtront</div>
-                                    }
-                                </div>
+                                <RegisterCharacterCard Character="character"
+                                                       Traits="SheetTraits" Fields="SheetFields"
+                                                       OtherNames="@(_characters.Where(c => c.Name != character.Name).Select(c => c.Name).ToList())"
+                                                       CanEdit="@(IsAtTip && !_isGenerating && _currentPageIndex > 0)"
+                                                       Expert="ExpertMode.IsExpertModeEnabled"
+                                                       CanPromote="IsNewToUniverse(character)"
+                                                       Promoted="_promoted.Contains(character.Name)"
+                                                       Busy="_promoting"
+                                                       OnCorrect="c => CorrectCharacterAsync(character.Name, c)"
+                                                       OnAbsorb="other => MergeCharactersAsync(character.Name, other)"
+                                                       OnRemove="() => RemoveCharacterAsync(character.Name)"
+                                                       OnPromote="() => PromoteCharacterAsync(character)" />
                             }
                         </div>
                     </div>
@@ -318,7 +298,7 @@
                                 n++;
                                 <button class="choice @(IsPrepared(choice) ? "choice-prepared" : null)"
                                         title="Clic : préparer cette action (modifiable) · double-clic : l'envoyer"
-                                        @onclick="() => PrepareChoice(choice)" @ondblclick="() => RequestGenerate(choice.Text)" disabled="@_isGenerating">
+                                        @onclick="() => PrepareChoice(choice)" @ondblclick="() => RequestGenerate(choice.Text)" disabled="@Busy">
                                     <span class="choice-num">@Roman(n)</span>
                                     <span class="choice-body">
                                         <span class="choice-title">@choice.Text</span>
@@ -340,12 +320,12 @@
                 @* The composer, right under the choices: a click on a choice fills the action. *@
                 <div class="composer">
                     <label class="fld-label">@(string.IsNullOrWhiteSpace(_runWorld?.PlayedCharacter) ? "Votre action" : $"Ce que fait {_runWorld.PlayedCharacter}")</label>
-                    <textarea class="field" style="min-height:72px" @bind="_userIntent" @bind:event="oninput" disabled="@_isGenerating"
+                    <textarea class="field" style="min-height:72px" @bind="_userIntent" @bind:event="oninput" disabled="@Busy"
                               placeholder="Choisissez une suite ci-dessus, ou écrivez la vôtre…"></textarea>
                     <div class="composer-hint">Un clic sur un choix la remplit, à envoyer telle quelle ou à retoucher ; un double-clic l'envoie directement.</div>
 
                     <label class="fld-label">Consigne cachée <span style="font-weight:400;color:var(--text-3)">(facultatif)</span></label>
-                    <textarea class="field" style="min-height:52px" @bind="_authorDirective" @bind:event="oninput" disabled="@_isGenerating"
+                    <textarea class="field" style="min-height:52px" @bind="_authorDirective" @bind:event="oninput" disabled="@Busy"
                               placeholder="Un contexte, une action cachée ou un événement que la page doit intégrer, sans l'annoncer…"></textarea>
                     <label class="composer-keep">
                         <input type="checkbox" @bind="_keepDirective" style="accent-color:var(--accent)" />
@@ -353,8 +333,8 @@
                     </label>
 
                     <div class="composer-actions">
-                        <button class="btn btn-accent" @onclick="() => RequestGenerate(_userIntent)" disabled="@(_isGenerating || string.IsNullOrWhiteSpace(_userIntent))">✦ Générer la suite</button>
-                        <button class="btn btn-ghost" @onclick="() => RequestGenerate(AutoContinueIntent)" disabled="@_isGenerating" title="Le récit continue sans action de votre part (la consigne cachée s'applique quand même)">↷ Continuer seul</button>
+                        <button class="btn btn-accent" @onclick="() => RequestGenerate(_userIntent)" disabled="@(Busy || string.IsNullOrWhiteSpace(_userIntent))">✦ Générer la suite</button>
+                        <button class="btn btn-ghost" @onclick="() => RequestGenerate(AutoContinueIntent)" disabled="@Busy" title="Le récit continue sans action de votre part (la consigne cachée s'applique quand même)">↷ Continuer seul</button>
                     </div>
                 </div>
 
@@ -735,11 +715,8 @@
         _promoting = true;
         try
         {
-            var description = string.IsNullOrWhiteSpace(character.Description)
-                ? character.Role
-                : character.Description;
-
-            if (await Universes.AddCharacterAsync(_liveUniverse.UniverseId, new WorldCharacter(character.Name, description)))
+            // The whole sheet joins: other names, summary, secret, and what they wear and are now (lot 6).
+            if (await Universes.AddCharacterAsync(_liveUniverse.UniverseId, CharacterRegister.ToSheet(character)))
                 _promoted.Add(character.Name);
 
             // The universe moved: refresh it so the cast and the divergence flag stay truthful.
@@ -776,6 +753,14 @@
     private IReadOnlyList<UniverseInfo> _universes = [];
     private string? _loadedSlot;
     private string? _autoStartedFor;
+
+    // True while the story loads: the first load after a start can take seconds (Foundry Local
+    // starts on first use), and a page asked for meanwhile ran on the default model, beside the
+    // opening page started right after (29/11/2026: two narrators, one looping on the NPU).
+    private bool _loading;
+
+    /// Nothing can be generated while a page is written or the story still loads.
+    private bool Busy => _isGenerating || _loading;
     private string? _genre;
     private bool _backstageOpen;
 
@@ -787,6 +772,36 @@
 
     // Characters promoted into the universe during this visit, to acknowledge the click.
     private readonly HashSet<string> _promoted = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The universe's personality traits for this run (the defaults for a universe that has none).</summary>
+    private IReadOnlyList<string> SheetTraits => CharacterSheet.OrDefault(_runWorld?.PersonalityTraits, CharacterSheet.DefaultPersonalityTraits);
+
+    /// <summary>The universe's appearance fields for this run.</summary>
+    private IReadOnlyList<string> SheetFields => CharacterSheet.OrDefault(_runWorld?.AppearanceFields, CharacterSheet.DefaultAppearanceFields);
+
+    // Changes by hand to the register of the latest page (lot 6): the next page starts from them.
+    private async Task CorrectCharacterAsync(string name, CharacterCorrection correction)
+        => await ChangeRegisterAsync(() => GenService.CorrectCharacterAsync(SlotName, _currentPageIndex, name, correction));
+
+    private async Task MergeCharactersAsync(string keep, string absorb)
+        => await ChangeRegisterAsync(() => GenService.MergeCharactersAsync(SlotName, _currentPageIndex, keep, absorb));
+
+    private async Task RemoveCharacterAsync(string name)
+        => await ChangeRegisterAsync(() => GenService.RemoveCharacterAsync(SlotName, _currentPageIndex, name));
+
+    private async Task ChangeRegisterAsync(Func<Task<IReadOnlyList<CharacterProfile>>> change)
+    {
+        _promoting = true;
+        try
+        {
+            _characters = await change();
+            _currentScene = await GenService.GetPageSceneAsync(SlotName, _currentPageIndex);
+        }
+        finally
+        {
+            _promoting = false;
+        }
+    }
     private bool _promoting;
     private ConfirmPrompt? _confirm;
     private bool _regeneratingImage;
@@ -1023,7 +1038,15 @@
             return;
 
         _loadedSlot = SlotName;
-        await LoadStoryAsync();
+        _loading = true;
+        try
+        {
+            await LoadStoryAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
 
         // Arriving from the wizard (or « Nouvelle partie ») with an opening action: write page 1
         // immediately. Only once the circuit is interactive — the prerender pass runs this method
@@ -1270,7 +1293,7 @@
     /// Guards the case where the author went back: rewriting from there drops the rest.
     private async Task RequestGenerate(string intent)
     {
-        if (string.IsNullOrWhiteSpace(intent) || _isGenerating)
+        if (string.IsNullOrWhiteSpace(intent) || Busy)
             return;
 
         if (!IsAtTip)
@@ -1548,6 +1571,10 @@
     /// emptied after the page, unless the author asked to keep it.</param>
     private async Task RunGenerationAsync(string intent, string? directive, bool directiveFromField)
     {
+        // One page at a time, whatever asked for it (a click, the opening page, a confirmation).
+        if (_isGenerating)
+            return;
+
         _isGenerating = true;
         _errorMessage = string.Empty;
         _imageError = null;

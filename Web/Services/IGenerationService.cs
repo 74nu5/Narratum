@@ -123,6 +123,18 @@ public interface IGenerationService
         int pageIndex,
         CancellationToken ct = default);
 
+    /// <summary>Corrects a character's sheet of a page by hand (lot 6) and returns the register.</summary>
+    Task<IReadOnlyList<CharacterProfile>> CorrectCharacterAsync(
+        string slotName, int pageIndex, string name, CharacterCorrection correction, CancellationToken ct = default);
+
+    /// <summary>Merges a duplicate sheet into another (lot 6) and returns the register.</summary>
+    Task<IReadOnlyList<CharacterProfile>> MergeCharactersAsync(
+        string slotName, int pageIndex, string keep, string absorb, CancellationToken ct = default);
+
+    /// <summary>Removes a sheet from a page's register (lot 6) and returns the register.</summary>
+    Task<IReadOnlyList<CharacterProfile>> RemoveCharacterAsync(
+        string slotName, int pageIndex, string name, CancellationToken ct = default);
+
     /// <summary>
     /// Gets the character roster recorded for a page. Empty when none was stored.
     /// </summary>

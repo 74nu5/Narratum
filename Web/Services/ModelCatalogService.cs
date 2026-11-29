@@ -13,9 +13,22 @@ public class ModelCatalogService
 {
     private IReadOnlyList<ModelOption>? _cache;
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private readonly bool _foundryEnabled;
+
+    /// <param name="foundryEnabled">
+    /// False (Narratum:FoundryLocal:Enabled) offers no Foundry Local model and never starts it:
+    /// reading its catalogue starts the service, which slowed the first page by several seconds.
+    /// </param>
+    public ModelCatalogService(bool foundryEnabled = true) => _foundryEnabled = foundryEnabled;
+
+    /// <summary>True when Foundry Local models are offered.</summary>
+    public bool FoundryEnabled => _foundryEnabled;
 
     public async Task<IReadOnlyList<ModelOption>> GetModelsAsync(ILlmClient client, CancellationToken ct = default)
     {
+        if (!_foundryEnabled)
+            return [];
+
         if (_cache is not null)
             return _cache;
 
