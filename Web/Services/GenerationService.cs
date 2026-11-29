@@ -56,6 +56,12 @@ public class GenerationService : IGenerationService
     /// <summary>The most secrets a page keeps, as its prompt asks.</summary>
     private const int MaxSecretsPerPage = 3;
 
+    /// <summary>The intent of « Continuer seul »: the story goes on with no choice from the player.</summary>
+    public const string AutoContinueIntent = "Poursuis naturellement le récit, sans changer de direction.";
+
+    /// <summary>How much of the previous page's end anchors a page written with no choice.</summary>
+    internal const int ContinueAnchorChars = 300;
+
     /// <summary>Hidden secrets the narrator is reminded of: the most recent ones.</summary>
     internal const int MaxHiddenSecrets = 15;
 
@@ -404,8 +410,11 @@ public class GenerationService : IGenerationService
         // more per page), then the latest page and the player's choice. LM Studio rereads only what
         // follows the first difference with the previous page's prompt (measured on 29/11/2026: the
         // rest comes back from its cache even in an emptied slot), so that is all it rereads.
-        var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false) + worldSection;
-        var narratorTail = PlayerActionSection(intentDescription) + "\n\n" + FrenchOnly;
+        // The story state's event history is never filled here: its lines would tell the narrator,
+        // first thing, that the story has just begun. Seen live on 29/11/2026: asked to go on alone
+        // at page 23, it wrote the opening scene again.
+        var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false, includeState: false) + worldSection;
+        var narratorTail = NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText) + "\n\n" + FrenchOnly;
         var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
         var assembled = StoryContextAssembler.Assemble(
             memory,
@@ -752,6 +761,28 @@ public class GenerationService : IGenerationService
     private int ContextLength(string model)
         => _lmStudio?.Find(model)?.LoadedContextLength
            ?? (Narratum.Llm.Azure.AzureModelRef.IsAzureModel(model) ? CloudContext : DefaultLocalContext);
+
+    /// <summary>
+    /// The end of the narrator's prompt: the player's choice, or, when the story goes on alone,
+    /// where exactly the previous page stops.
+    /// </summary>
+    internal static string NarratorTail(string intentDescription, int previousPageIndex, string previousPageText)
+        => intentDescription.Trim() == AutoContinueIntent && !string.IsNullOrWhiteSpace(previousPageText)
+            ? ContinueSection(previousPageIndex, previousPageText)
+            : PlayerActionSection(intentDescription);
+
+    /// <summary>
+    /// « Continuer seul »: no choice to carry out, so the page is anchored on the last lines of the
+    /// previous one. Given as a player's choice (« Poursuis naturellement le récit »), the order had
+    /// nothing concrete to hold on to, and the narrator fell back on the most detailed scene it had:
+    /// the opening, told in the global summary.
+    /// </summary>
+    internal static string ContinueSection(int previousPageIndex, string previousPageText)
+        => "\n\nAUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.\n"
+           + $"Reprends exactement là où s'arrête la page {previousPageIndex} — même lieu, même instant, mêmes personnages. "
+           + "Elle se termine ainsi :\n« " + NarrativeCleanup.Ending(previousPageText, ContinueAnchorChars) + " »\n"
+           + "Écris ce qui se passe juste après et fais avancer cette scène. Ne recommence pas l'histoire, "
+           + "ne reviens pas à une scène passée et ne répète pas ce passage.";
 
     /// <summary>
     /// What the player chose, last in the narrator's prompt and as an order. Seen live on

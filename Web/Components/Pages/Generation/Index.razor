@@ -731,7 +731,7 @@
 
     // Used by "Continuer seul": the service requires a non-empty intent, so hand the narrator
     // an explicit "just keep going" instruction rather than loosening the contract.
-    private const string AutoContinueIntent = "Poursuis naturellement le récit, sans changer de direction.";
+    private const string AutoContinueIntent = GenerationService.AutoContinueIntent;
 
     private List<int> _pageHistory = new();
     private int _currentPageIndex = 0;

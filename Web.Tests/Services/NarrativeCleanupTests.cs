@@ -36,4 +36,30 @@ public sealed class NarrativeCleanupTests
     [Fact]
     public void OnlyHeadings_KeepsTheText()
         => NarrativeCleanup.StripLeadingHeadings("# Titre seul").Should().Be("# Titre seul");
+
+    [Fact]
+    public void Ending_OfAShortPage_IsTheWholePageOnOneLine()
+        => NarrativeCleanup.Ending("Elle a réussi.\n\nPuis tout se fissure.", 300)
+            .Should().Be("Elle a réussi. Puis tout se fissure.");
+
+    [Fact]
+    public void Ending_OfALongPage_StartsAtASentence()
+    {
+        var page = string.Concat(Enumerable.Repeat("Le verre chante sous ses doigts. ", 20)) + "Il avait échoué parce qu'il avait tenté seul.";
+
+        var ending = NarrativeCleanup.Ending(page, 80);
+
+        ending.Should().EndWith("Il avait échoué parce qu'il avait tenté seul.");
+        ending.Should().StartWith("Le verre chante", "the anchor starts on a whole sentence");
+        ending.Length.Should().BeLessThanOrEqualTo(80);
+    }
+
+    [Fact]
+    public void Ending_KeepsAClosingQuoteWithItsSentence()
+        => NarrativeCleanup.Ending("xxxxxxxx « Trop tard. » Elle recule. Le lac gronde.", 40)
+            .Should().Be("Elle recule. Le lac gronde.");
+
+    [Fact]
+    public void Ending_WithoutAnySentenceBreak_IsMarkedAsCut()
+        => NarrativeCleanup.Ending(new string('a', 50), 10).Should().Be("…aaaaaaaaaa");
 }

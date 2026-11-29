@@ -287,6 +287,17 @@ public class PromptOptimizationServiceTests
     }
 
     [Fact]
+    public void BuildOptimizedNarratorPrompt_WithoutState_LeavesOutTheEventHistoryLines()
+    {
+        var state = StoryState.Create(Id.New(), "Test World");
+
+        var prompt = _service.BuildOptimizedNarratorPrompt(state, NarrativeIntent.Continue("Suite"), includeIntent: false, includeState: false);
+
+        prompt.Should().NotContainAny("Avancement", "PERSONNAGES PRÉSENTS", "ÉVÉNEMENTS RÉCENTS", "commence à peine");
+        prompt.Should().Contain("CONSIGNES D'ÉCRITURE").And.Contain("Test World");
+    }
+
+    [Fact]
     public void BuildOptimizedNarratorPrompt_KeepsTheEndOfALongPreviousPage()
     {
         var state = StoryState.Create(Id.New(), "Test World");
