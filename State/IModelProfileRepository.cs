@@ -30,4 +30,5 @@ public sealed record ModelProfile(
     double? FrequencyPenalty = null,
     int? MaxTokens = null,
     long? Seed = null,
-    DateTime UpdatedAt = default);
+    DateTime UpdatedAt = default,
+    double? MinP = null);

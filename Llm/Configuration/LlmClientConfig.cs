@@ -136,6 +136,16 @@ public sealed record LmStudioConfig
     /// <summary>Délai d'attente de la lecture du catalogue, court pour ne pas figer l'interface.</summary>
     public int CatalogTimeoutSeconds { get; init; } = 3;
 
+    /// <summary>
+    /// Coupe le raisonnement des modèles qui en ont un (Qwen3…) en envoyant
+    /// <c>reasoning_effort: "none"</c>. Narratum n'utilise jamais ce raisonnement : il part dans un
+    /// champ à part, mais coûte tout son temps de calcul (324 tokens à 3 tokens/s pour un résumé
+    /// d'une phrase sur Huihui 27B en CPU). Mesuré le 29/11/2026 : seul ce champ est pris en compte
+    /// par LM Studio ; <c>reasoning</c>, <c>enable_thinking</c> et <c>/no_think</c> sont ignorés.
+    /// Les modèles sans raisonnement l'acceptent sans effet.
+    /// </summary>
+    public bool DisableReasoning { get; init; } = true;
+
     /// <summary>URL racine du serveur (sans <c>/v1</c>), pour l'API native de LM Studio.</summary>
     public string ServerRoot
     {

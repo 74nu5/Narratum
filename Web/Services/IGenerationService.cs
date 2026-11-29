@@ -46,6 +46,7 @@ public interface IGenerationService
     /// <param name="imageModel">Image model for this page; null/none skips image generation.</param>
     /// <param name="samplingOverride">The author's settings for this page (Expert panel), narrator only.</param>
     /// <param name="onNotice">Called when something about the page deserves the author's attention, e.g. a loop cut.</param>
+    /// <param name="analystModel">The model of every agent but the narrator; null to let the writer do it all.</param>
     /// <param name="ct">Cancellation token</param>
     IAsyncEnumerable<string> GenerateNextPageStreamingAsync(
         string slotName,
@@ -54,6 +55,7 @@ public interface IGenerationService
         string? imageModel = null,
         SamplingOverride? samplingOverride = null,
         Action<GenerationNotice>? onNotice = null,
+        string? analystModel = null,
         CancellationToken ct = default);
 
     /// <summary>
@@ -143,20 +145,24 @@ public interface IGenerationService
     /// Pass <paramref name="imagePromptOverride"/> to render the author's own wording; otherwise
     /// a fresh visual prompt is derived from the page text. Returns the served image URL.
     /// </summary>
+    /// <remarks>The visual prompt is written by <c>textModel</c> (the analyst), or the page's writer when null.</remarks>
     Task<Result<string>> RegeneratePageImageAsync(
         string slotName,
         int pageIndex,
         string imageModel,
         string? imagePromptOverride = null,
+        string? textModel = null,
         CancellationToken ct = default);
 
     /// <summary>
     /// The visual prompt to show the author before regenerating: the one that produced the
     /// current illustration, or a freshly derived one when none was ever recorded.
     /// </summary>
+    /// <remarks>The visual prompt is written by <c>textModel</c> (the analyst), or the page's writer when null.</remarks>
     Task<string> SuggestImagePromptAsync(
         string slotName,
         int pageIndex,
+        string? textModel = null,
         CancellationToken ct = default);
 
     /// <summary>

@@ -16,6 +16,12 @@ namespace Narratum.Llm.LmStudio;
 /// <param name="MaxContextLength">The longest context the model supports.</param>
 /// <param name="IsLoaded">True when loaded, false when not, null when the server doesn't say.</param>
 /// <param name="LoadedContextLength">The context it was actually loaded with, when loaded.</param>
+/// <param name="ReasoningDefault">The model's default reasoning setting ("on", "off", "low"…), null when it has none.</param>
+/// <param name="ReasoningOptions">The reasoning settings the model allows, empty when it has none.</param>
+/// <param name="LoadedIdentifier">
+/// The id requests must use to reach the loaded instance: the key, or the alias given with
+/// <c>lms load --identifier</c>. Null when not loaded or when the server doesn't say.
+/// </param>
 public sealed record LmStudioModel(
     string Key,
     string DisplayName,
@@ -25,11 +31,32 @@ public sealed record LmStudioModel(
     long? SizeBytes = null,
     int? MaxContextLength = null,
     bool? IsLoaded = null,
-    int? LoadedContextLength = null)
+    int? LoadedContextLength = null,
+    string? ReasoningDefault = null,
+    IReadOnlyList<string>? ReasoningOptions = null,
+    string? LoadedIdentifier = null)
 {
     /// <summary>Text models only: embedding models can't write a story.</summary>
     public bool IsTextModel
         => this.Type is null || !this.Type.Contains("embed", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The model thinks before answering unless told otherwise, and could be told not to: every
+    /// call then costs its reasoning tokens for nothing Narratum uses.
+    /// </summary>
+    public bool ReasonsByDefault
+        => this.ReasoningDefault is { } setting
+           && !string.Equals(setting, "off", StringComparison.OrdinalIgnoreCase)
+           && (this.ReasoningOptions ?? []).Contains("off", StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Loaded only under an alias. Narratum sends the model's key, which the alias doesn't
+    /// answer to: LM Studio could load a second copy, and two copies don't fit in the VRAM.
+    /// </summary>
+    public bool IsLoadedUnderAlias
+        => this.IsLoaded == true
+           && this.LoadedIdentifier is { } id
+           && !string.Equals(id, this.Key, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>What the catalogue read returned: the models, or why the server could not be read.</summary>
@@ -129,7 +156,8 @@ public sealed class LmStudioCatalog : ILmStudioCatalog
             if (string.IsNullOrWhiteSpace(key))
                 continue;
 
-            var (isLoaded, loadedContext) = LoadState(item);
+            var (isLoaded, loadedContext, loadedIds) = LoadState(item);
+            var (reasoningDefault, reasoningOptions) = Reasoning(item);
             models.Add(new LmStudioModel(
                 key,
                 String(item, "display_name") ?? key,
@@ -139,7 +167,10 @@ public sealed class LmStudioCatalog : ILmStudioCatalog
                 Int64(item, "size_bytes"),
                 (int?)Int64(item, "max_context_length"),
                 isLoaded,
-                loadedContext));
+                loadedContext,
+                reasoningDefault,
+                reasoningOptions,
+                loadedIds.Contains(key, StringComparer.OrdinalIgnoreCase) ? key : loadedIds.FirstOrDefault()));
         }
 
         return models;
@@ -165,25 +196,57 @@ public sealed class LmStudioCatalog : ILmStudioCatalog
 
     /// <summary>
     /// v1 says « loaded » with a non-empty <c>loaded_instances</c> (whose config carries the real
-    /// context length); v0 with <c>state: "loaded"</c>; the OpenAI list doesn't say at all.
+    /// context length, and whose id is the one requests must use); v0 with <c>state: "loaded"</c>;
+    /// the OpenAI list doesn't say at all.
     /// </summary>
-    private static (bool? IsLoaded, int? ContextLength) LoadState(JsonElement item)
+    private static (bool? IsLoaded, int? ContextLength, IReadOnlyList<string> InstanceIds) LoadState(JsonElement item)
     {
         if (item.TryGetProperty("loaded_instances", out var instances) && instances.ValueKind == JsonValueKind.Array)
         {
+            int? context = null;
+            var ids = new List<string>();
             foreach (var instance in instances.EnumerateArray())
             {
-                int? context = instance.TryGetProperty("config", out var config) && config.ValueKind == JsonValueKind.Object
+                if (instance.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                if (String(instance, "id") is { } id)
+                    ids.Add(id);
+
+                context ??= instance.TryGetProperty("config", out var config) && config.ValueKind == JsonValueKind.Object
                     ? (int?)Int64(config, "context_length")
                     : null;
-                return (true, context);
             }
 
-            return (false, null);
+            return instances.GetArrayLength() > 0 ? (true, context, ids) : (false, null, ids);
         }
 
         var state = String(item, "state");
-        return state is null ? (null, null) : (string.Equals(state, "loaded", StringComparison.OrdinalIgnoreCase), null);
+        return state is null ? (null, null, []) : (string.Equals(state, "loaded", StringComparison.OrdinalIgnoreCase), null, []);
+    }
+
+    /// <summary>
+    /// <c>capabilities.reasoning</c> of the v1 catalogue: <c>default</c> and <c>allowed_options</c>.
+    /// Absent for models that don't reason.
+    /// </summary>
+    private static (string? Default, IReadOnlyList<string> Options) Reasoning(JsonElement item)
+    {
+        if (!item.TryGetProperty("capabilities", out var capabilities)
+            || capabilities.ValueKind != JsonValueKind.Object
+            || !capabilities.TryGetProperty("reasoning", out var reasoning)
+            || reasoning.ValueKind != JsonValueKind.Object)
+        {
+            return (null, []);
+        }
+
+        var options = reasoning.TryGetProperty("allowed_options", out var allowed) && allowed.ValueKind == JsonValueKind.Array
+            ? allowed.EnumerateArray()
+                .Where(o => o.ValueKind == JsonValueKind.String)
+                .Select(o => o.GetString()!)
+                .ToList()
+            : [];
+
+        return (String(reasoning, "default"), options);
     }
 
     private static string? Quantization(JsonElement item)

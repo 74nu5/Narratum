@@ -131,6 +131,7 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
 
             var promptTokens = (int)(chatResponse.Usage?.InputTokenCount ?? 0);
             var completionTokens = (int)(chatResponse.Usage?.OutputTokenCount ?? 0);
+            LlmUsage.Record(request, promptTokens, completionTokens);
 
             _logger.LogDebug("Generated {Tokens} tokens in {Duration}ms",
                 completionTokens, stopwatch.ElapsedMilliseconds);
@@ -221,13 +222,16 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             options.Seed = seed;
 
         if (SupportsExtendedSampling)
-            ApplyExtendedSampling(options, request.Parameters, unsupported);
+        {
+            var noReasoning = _config.LmStudio.DisableReasoning && !unsupported.HasFlag(SamplingParameter.ReasoningEffort);
+            ApplyExtendedSampling(options, request.Parameters, unsupported, noReasoning);
+        }
 
         return options;
     }
 
     /// <summary>
-    /// <c>top_k</c> and <c>repeat_penalty</c> are not part of the OpenAI API: only servers built on
+    /// <c>top_k</c>, <c>min_p</c> and <c>repeat_penalty</c> are not part of the OpenAI API: only servers built on
     /// llama.cpp (LM Studio) understand them. Sending them anywhere else would just earn a 400.
     /// </summary>
     private bool SupportsExtendedSampling => _config.Provider == LlmProviderType.LmStudio;
@@ -236,12 +240,16 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
     /// Adds the non-OpenAI knobs to the request body. The SDK has no property for them, so they
     /// are patched onto the raw <see cref="OpenAI.Chat.ChatCompletionOptions"/> that
     /// Microsoft.Extensions.AI then fills with everything else (proven by ExtendedSamplingWireTests).
+    /// With <paramref name="noReasoning"/>, also adds <c>reasoning_effort: "none"</c>, the one switch
+    /// LM Studio honours to turn a model's reasoning off.
     /// </summary>
-    private static void ApplyExtendedSampling(ChatOptions options, LlmParameters parameters, SamplingParameter unsupported)
+    private static void ApplyExtendedSampling(
+        ChatOptions options, LlmParameters parameters, SamplingParameter unsupported, bool noReasoning)
     {
         var topK = unsupported.HasFlag(SamplingParameter.TopK) ? null : parameters.TopK;
         var repeatPenalty = unsupported.HasFlag(SamplingParameter.RepeatPenalty) ? null : parameters.RepeatPenalty;
-        if (topK is null && repeatPenalty is null)
+        var minP = unsupported.HasFlag(SamplingParameter.MinP) ? null : parameters.MinP;
+        if (topK is null && repeatPenalty is null && minP is null && !noReasoning)
             return;
 
         options.RawRepresentationFactory = _ =>
@@ -253,6 +261,12 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
 
             if (repeatPenalty is { } penalty)
                 raw.Patch.Set("$.repeat_penalty"u8, penalty);
+
+            if (minP is { } p)
+                raw.Patch.Set("$.min_p"u8, p);
+
+            if (noReasoning)
+                raw.Patch.Set("$.reasoning_effort"u8, "none");
 #pragma warning restore SCME0001
             return raw;
         };
@@ -318,6 +332,7 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             try
             {
                 var typed = await _chatClient.GetResponseAsync<T>(messages, options, cancellationToken: cancellationToken);
+                LlmUsage.Record(request, typed.Usage?.InputTokenCount, typed.Usage?.OutputTokenCount);
                 if (typed.TryGetResult(out var value))
                     return Result<T>.Ok(value);
 
@@ -332,6 +347,11 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             }
 
             // Fallback: schema-in-prompt + tolerant parse + retry, over this adapter's GenerateAsync.
+            // Logged at Information: the fallback puts the schema in the system prompt, which
+            // costs the shared prefix its cache (design 2.E) — worth seeing when it happens.
+            _logger.LogInformation(
+                "Structured output for {Type} on {Model} fell back to the schema-in-prompt path",
+                typeof(T).Name, modelName);
             return await StructuredLlm.GenerateViaPromptAsync<T>(this, request, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -418,6 +438,11 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
                         yield break;
 
                     first = false;
+
+                    // The server reports the token count in the stream's last update.
+                    foreach (var usage in enumerator.Current.Contents.OfType<UsageContent>())
+                        LlmUsage.Record(request, usage.Details.InputTokenCount, usage.Details.OutputTokenCount);
+
                     if (!string.IsNullOrEmpty(enumerator.Current.Text))
                         yield return enumerator.Current.Text;
                 }

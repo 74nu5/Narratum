@@ -61,6 +61,7 @@ public sealed class ModelProfileRepository : IModelProfileRepository
         MaxTokens = p.MaxTokens,
         Seed = p.Seed,
         UpdatedAt = p.UpdatedAt,
+        MinP = p.MinP,
     };
 
     private static ModelProfile ToModel(ModelProfileEntity e) => new(
@@ -73,5 +74,6 @@ public sealed class ModelProfileRepository : IModelProfileRepository
         e.FrequencyPenalty,
         e.MaxTokens,
         e.Seed,
-        e.UpdatedAt);
+        e.UpdatedAt,
+        e.MinP);
 }

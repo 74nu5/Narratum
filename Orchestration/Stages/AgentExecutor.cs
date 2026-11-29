@@ -330,21 +330,21 @@ public class AgentExecutor : IAgentExecutor
         NarrativeContext context)
     {
         var systemPrompt = $"""
-            You are correcting a previous generation that had errors.
-            Fix the issues while maintaining the narrative quality.
+            Tu corriges un texte généré précédemment qui contenait des erreurs.
+            Corrige-les en conservant la qualité du récit. Réponds exclusivement en français.
             """;
 
         var userPrompt = $"""
-            ## Previous Output (with errors):
+            ## Texte précédent (avec erreurs) :
             {previousContent}
 
-            ## Errors to Fix:
+            ## Erreurs à corriger :
             {errors}
 
-            ## Instructions:
-            Rewrite the content to fix the identified errors.
-            Maintain the same narrative intent and style.
-            Ensure consistency with the story context.
+            ## Consignes :
+            Réécris le texte en corrigeant les erreurs relevées.
+            Garde la même intention narrative et le même style.
+            Reste cohérent avec le contexte de l'histoire.
             """;
 
         return AgentPrompt.Create(agentType, systemPrompt, userPrompt);

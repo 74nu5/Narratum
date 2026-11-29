@@ -7,6 +7,7 @@ using Narratum.Core;
 using Narratum.Llm.Configuration;
 using Narratum.Orchestration.Llm;
 using Narratum.Orchestration.Services;
+using Narratum.Orchestration.Stages;
 using Narratum.State;
 using Narratum.Web.Models;
 using Narratum.Web.Services;
@@ -463,6 +464,123 @@ public class GenerationServiceTests
         traces!.Should().Contain(t => t.Agent.StartsWith("Personnage"));
         traces!.Single(t => t.Agent == "Narrateur").Output.Should().Be("Il était une fois.");
         _mockRepository.Verify(r => r.SavePageExpertDataAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task GenerateNextPageStreamingAsync_WithAnAnalyst_SplitsTheAgentsBetweenTheTwoModels()
+    {
+        // Arrange — writer and analyst are two different models (step 2).
+        const string writer = "lmstudio:cydonia-24b-v4.3";
+        const string analyst = "lmstudio:huihui-qwen3.8-27b-abliterated";
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World")
+            .WithCharacters(new CharacterState(Id.New(), "Alice"));
+
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 0, "Previous page", "intent", writer, DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 1, It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 1, "saved", "intent", writer, DateTime.UtcNow, state)));
+
+        string? capturedExpertJson = null;
+        _mockRepository
+            .Setup(r => r.SavePageExpertDataAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, json, _) => capturedExpertJson = json)
+            .Returns(Task.CompletedTask);
+
+        // The previous page's roster: its facts must reach the consistency agent (2.9) and survive
+        // an agent that answers nothing usable (2.8 — the fake client never returns JSON).
+        _mockRepository
+            .Setup(r => r.GetPageCharactersAsync(slotName, 0, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(System.Text.Json.JsonSerializer.Serialize(new[]
+            {
+                new Narratum.Orchestration.Models.CharacterProfile(
+                    "Livia Sombreverre", "Protagoniste", "Souffleuse", "", ["Marche pieds nus dans la cendre"]),
+            }));
+        string? savedRoster = null;
+        _mockRepository
+            .Setup(r => r.SavePageCharactersAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, json, _) => savedRoster = json)
+            .Returns(Task.CompletedTask);
+
+        var fakeClient = new FakeStreamingLlmClient("Il ", "était ", "une fois.");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        // Act
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, "Souffler", writer, analystModel: analyst))
+        {
+        }
+
+        // Assert — the narrator alone runs on the writer; every other agent on the analyst.
+        static AgentType AgentOf(LlmRequest r) => (AgentType)r.Metadata["llm.agentType"];
+
+        var narrator = fakeClient.Requests.Where(r => AgentOf(r) == AgentType.Narrator).ToList();
+        narrator.Should().ContainSingle();
+        narrator[0].Metadata["llm.model"].Should().Be(writer);
+
+        // The player's choice closes the narrator's prompt, as an order (it was ignored when buried
+        // at the top), after the bible and the summary.
+        var prompt = narrator[0].UserPrompt;
+        prompt.Should().Contain("CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« Souffler »");
+        prompt.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal)
+            .Should().BeGreaterThan(prompt.IndexOf("RÉSUMÉ DU CONTEXTE", StringComparison.Ordinal));
+
+        var analysis = fakeClient.Requests.Where(r => AgentOf(r) != AgentType.Narrator).ToList();
+        analysis.Should().NotBeEmpty();
+        analysis.Select(r => (string)r.Metadata["llm.model"]).Should().AllBe(analyst);
+
+        // Every analysis call shares the system prompt (the structured fallback appends its schema after it)...
+        analysis.Select(r => r.SystemPrompt.StartsWith(AnalystPrompts.System, StringComparison.Ordinal)).Should().AllBeEquivalentTo(true);
+
+        // ...and the agents after the page open their message with the same context (design 2.E).
+        var afterPage = fakeClient.Requests
+            .Where(r => AgentOf(r) is AgentType.Consistency or AgentType.Character or AgentType.Choice or AgentType.Secret)
+            .Select(r => r.UserPrompt)
+            .ToList();
+        afterPage.Should().HaveCountGreaterThanOrEqualTo(4);
+        var sharedPrefix = afterPage[0][..afterPage[0].IndexOf("=== CONSIGNE", StringComparison.Ordinal)];
+        sharedPrefix.Should().Contain("DERNIÈRE PAGE :\nIl était une fois.");
+        afterPage.Should().OnlyContain(p => p.StartsWith(sharedPrefix, StringComparison.Ordinal));
+
+        // The consistency agent checks against the characters' facts and the previous page.
+        var consistency = fakeClient.Requests.Single(r => AgentOf(r) == AgentType.Consistency).UserPrompt;
+        consistency.Should().Contain("Livia Sombreverre : Marche pieds nus dans la cendre");
+        consistency.Should().Contain("FIN DE LA PAGE PRÉCÉDENTE :\nPrevious page");
+
+        // A character agent that returns nothing usable keeps the previous sheets.
+        savedRoster.Should().Contain("Marche pieds nus dans la cendre");
+
+        // Every call carries a token counter, for the Expert speed display.
+        fakeClient.Requests.Should().OnlyContain(r => r.Metadata.ContainsKey(LlmUsage.MetadataKey));
+
+        // The backstage says which model ran each agent.
+        var traces = System.Text.Json.JsonSerializer.Deserialize<List<AgentTraceInfo>>(capturedExpertJson!)!;
+        traces.Single(t => t.Agent == "Paramètres").Model.Should().Be(writer);
+        traces.Where(t => t.Agent is "Résumé" or "Cohérence" or "Personnages" or "Choix" or "Secrets")
+            .Should().HaveCount(5).And.OnlyContain(t => t.Model == analyst);
+    }
+
+    [Theory]
+    [InlineData(10_239, 2_536.0, 335, 43.5)]   // streamed narrator: the wait before the first token is left out
+    [InlineData(90_627, null, 318, 3.5)]       // analysis agent: whole call
+    public void TokensPerSecond_MeasuresTheWritingSpeed(double durationMs, double? firstTokenMs, int tokens, double expected)
+    {
+        var trace = new AgentTraceInfo("Agent", "rôle", "sortie", durationMs, "m", 800, tokens, firstTokenMs);
+
+        trace.TokensPerSecond().Should().BeApproximately(expected, 0.1);
+        (trace with { CompletionTokens = null }).TokensPerSecond().Should().BeNull();
     }
 
     [Fact]

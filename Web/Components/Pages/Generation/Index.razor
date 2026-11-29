@@ -59,6 +59,11 @@
                 @if (!string.IsNullOrEmpty(_currentPageModel) && !_isGenerating)
                 {
                     <div style="font-size:12.5px;color:var(--text-3);margin-top:12px">Généré avec <strong style="color:var(--text-2)">@ModelBadge(_currentPageModel)</strong>@(string.IsNullOrEmpty(_currentPageImage) ? "" : " · illustration")</div>
+                    @* Expert: how fast the page came (time and tokens per second). *@
+                    @if (ExpertMode.IsExpertModeEnabled && SpeedSummary() is { } speed)
+                    {
+                        <div class="speed-line">⏱ @speed</div>
+                    }
                 }
             </div>
 
@@ -313,7 +318,7 @@
                         </select>
                     }
 
-                    <label class="fld-label">Modèle &amp; image</label>
+                    <label class="fld-label">Écrivain &amp; image</label>
                     <select class="field" style="margin-bottom:6px" @bind="_selectedModel" @bind:after="OnModelChangedAsync">
                         @foreach (var m in _models)
                         {
@@ -335,6 +340,38 @@
                     }
                     <div style="font-size:12px;color:var(--text-3);margin:2px 0 16px">▸ @ModelBadge(_selectedModel)</div>
 
+                    @* Expert: the analyst, who runs every agent but the narrator (decision D7). *@
+                    @if (ExpertMode.IsExpertModeEnabled)
+                    {
+                        <label class="fld-label">Analyste</label>
+                        <select class="field" style="margin-bottom:6px" @bind="_selectedAnalyst" @bind:after="OnAnalystChanged">
+                            <option value="">= L'écrivain (un seul modèle)</option>
+                            @foreach (var m in _models)
+                            {
+                                <option value="@m.Id">@m.Label</option>
+                            }
+                        </select>
+                        <div style="font-size:12px;color:var(--text-3);margin:2px 0 16px">
+                            Résumé, cohérence, personnages, choix, secrets et prompt d'image.
+                        </div>
+                    }
+
+                    @* LM Studio checks (decision D6): the author loads the models, Narratum says what's missing. *@
+                    @if (_lmAdvice.Count > 0)
+                    {
+                        <div class="lm-advice">
+                            @foreach (var advice in _lmAdvice)
+                            {
+                                <p>@advice.Message</p>
+                                @if (advice.Command is not null)
+                                {
+                                    <code>@advice.Command</code>
+                                }
+                            }
+                            <button class="btn btn-quiet btn-sm" @onclick="RecheckLmStudioAsync">↻ Revérifier</button>
+                        </div>
+                    }
+
                     @* Expert: the model's parameters, open by default (decision D2). *@
                     @if (ExpertMode.IsExpertModeEnabled)
                     {
@@ -343,7 +380,8 @@
                             <div class="params-body">
                                 <p class="params-note">
                                     S'appliquent au narrateur pour la prochaine page. « Enregistrer » en fait le profil
-                                    de ce modèle, utilisé partout où il sert. Un champ vide reprend la valeur par défaut.
+                                    de ce modèle, utilisé partout où il sert — sauf la température, qui ne vaut que pour
+                                    le narrateur : chaque agent d'analyse garde la sienne. Un champ vide reprend la valeur par défaut.
                                 </p>
                                 <div class="params-grid">
                                     <label>Température
@@ -357,8 +395,11 @@
                                         <label>Top-k
                                             <input class="field" type="number" step="1" min="0" @bind="_sampling.TopK" placeholder="serveur" />
                                         </label>
+                                        <label>Min-p
+                                            <input class="field" type="number" step="0.01" min="0" max="1" @bind="_sampling.MinP" placeholder="serveur" />
+                                        </label>
                                         <label>Pénalité de répétition
-                                            <input class="field" type="number" step="0.01" min="0" max="2" @bind="_sampling.RepeatPenalty" placeholder="1,1" />
+                                            <input class="field" type="number" step="0.01" min="0" max="2" @bind="_sampling.RepeatPenalty" placeholder="1,05" />
                                         </label>
                                     }
                                     <label>Pénalité de présence
@@ -376,7 +417,7 @@
                                 </div>
                                 @if (!IsLmStudioSelected)
                                 {
-                                    <p class="params-note" style="margin:8px 0 0">Top-k et pénalité de répétition : LM Studio uniquement.</p>
+                                    <p class="params-note" style="margin:8px 0 0">Top-k, min-p et pénalité de répétition : LM Studio uniquement.</p>
                                 }
                                 <div style="display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap">
                                     <button class="btn btn-quiet btn-sm" @onclick="SaveProfileAsync">✓ Enregistrer pour ce modèle</button>
@@ -534,7 +575,11 @@
                         <summary>
                             <span class="trace-name">@trace.Agent</span>
                             <span class="trace-role">@trace.Role</span>
-                            <span class="trace-ms">@trace.DurationMs.ToString("F0") ms</span>
+                            @if (!string.IsNullOrEmpty(trace.Model))
+                            {
+                                <span class="trace-model" title="@trace.Model">@ModelDisplay.Short(trace.Model)</span>
+                            }
+                            <span class="trace-ms">@TraceStats(trace)</span>
                         </summary>
                         <div class="trace-body">@trace.Output</div>
                     </details>
@@ -684,6 +729,16 @@
     // LM Studio's last catalogue read: its models, or why it could not be reached.
     private LmStudioCatalogResult? _lmStudio;
 
+    // The analyst runs every agent but the narrator (step 2). "" = the writer does it all.
+    // Chosen in Expert mode, remembered for every story (decision D7).
+    private string _selectedAnalyst = string.Empty;
+
+    // What to fix in LM Studio for this writer and analyst (decision D6).
+    private IReadOnlyList<LmStudioAdvice> _lmAdvice = Array.Empty<LmStudioAdvice>();
+
+    private string? AnalystOrNull => string.IsNullOrWhiteSpace(_selectedAnalyst) ? null : _selectedAnalyst;
+    private string AnalystOrWriter => AnalystOrNull ?? _selectedModel;
+
     // Expert panel: the selected model's profile, editable for the next page (decision D2).
     private SamplingForm _sampling = new();
     private string _profileMessage = string.Empty;
@@ -692,6 +747,70 @@
     private GenerationNotice? _notice;
 
     private bool IsLmStudioSelected => LmStudioModelRef.IsLmStudioModel(_selectedModel);
+
+    private static readonly System.Globalization.CultureInfo French = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+
+    // Traces that are not a model call.
+    private static bool IsModelCall(AgentTraceInfo t) => t.Agent is not ("Paramètres" or "Anti-boucle");
+
+    /// « 36,1 s », « 4 min 01 s ».
+    private static string Duration(double ms)
+    {
+        var seconds = ms / 1000;
+        return seconds < 60
+            ? seconds.ToString("0.0", French) + " s"
+            : $"{(int)(seconds / 60)} min {(int)(seconds % 60):00} s";
+    }
+
+    /// Backstage: « 36,1 s · 101 tokens · 3,0 tokens/s ».
+    private static string TraceStats(AgentTraceInfo t)
+    {
+        if (!IsModelCall(t) || t.DurationMs <= 0)
+            return string.Empty;
+
+        var parts = new List<string> { Duration(t.DurationMs) };
+        if (t.CompletionTokens is { } tokens)
+            parts.Add($"{tokens} tokens");
+        if (t.TokensPerSecond() is { } speed)
+            parts.Add(speed.ToString("0.0", French) + " tokens/s");
+        return string.Join(" · ", parts);
+    }
+
+    /// Expert line under the title: when the text could be read, how fast the writer wrote,
+    /// how long the analyses took and at what speed, and the whole page.
+    private string? SpeedSummary()
+    {
+        var calls = _agentTraces.Where(t => IsModelCall(t) && t.DurationMs > 0).ToList();
+        var narrator = calls.FirstOrDefault(t => t.Agent == NarratorAgent);
+        if (narrator is null)
+            return null;
+
+        var parts = new List<string>();
+        var beforeNarrator = calls.TakeWhile(t => t.Agent != NarratorAgent).Sum(t => t.DurationMs);
+        if (narrator.FirstTokenMs is { } firstToken)
+            parts.Add($"premier mot à {Duration(beforeNarrator + firstToken)}");
+
+        var writer = $"narrateur {Duration(narrator.DurationMs)}";
+        if (narrator.TokensPerSecond() is { } writerSpeed)
+            writer += $" ({writerSpeed.ToString("0", French)} tokens/s)";
+        parts.Add(writer);
+
+        var analysis = calls.Where(t => t.Agent != NarratorAgent).ToList();
+        if (analysis.Count > 0)
+        {
+            var text = $"analyse {Duration(analysis.Sum(t => t.DurationMs))}";
+            var counted = analysis.Where(t => t.CompletionTokens is > 0).ToList();
+            if (counted.Count > 0)
+            {
+                var speed = counted.Sum(t => t.CompletionTokens!.Value) / (counted.Sum(t => t.DurationMs) / 1000);
+                text += $" ({speed.ToString("0.0", French)} tokens/s)";
+            }
+            parts.Add(text);
+        }
+
+        parts.Add($"page complète {Duration(calls.Sum(t => t.DurationMs))}");
+        return string.Join(" · ", parts);
+    }
 
     // The Narrator's trace is the prose already on screen — redundant backstage.
     private const string NarratorAgent = "Narrateur";
@@ -737,14 +856,19 @@
         _loadedSlot = SlotName;
         await LoadStoryAsync();
 
-        // Arriving from the wizard with an opening action: write page 1 immediately, then drop
-        // the query string so a refresh doesn't generate it a second time.
-        if (!string.IsNullOrWhiteSpace(OpeningIntent) && _autoStartedFor != SlotName)
+        // Arriving from the wizard (or « Nouvelle partie ») with an opening action: write page 1
+        // immediately. Only once the circuit is interactive — the prerender pass runs this method
+        // too — and only while the run has no page 1 yet, so a refresh or a reconnection never
+        // starts it again. The query string goes first for the same reason.
+        if (!string.IsNullOrWhiteSpace(OpeningIntent)
+            && _autoStartedFor != SlotName
+            && RendererInfo.IsInteractive
+            && !_pageHistory.Any(p => p > 0))
         {
             _autoStartedFor = SlotName;
             var opening = OpeningIntent;
-            await RunGenerationAsync(opening);
             Navigation.NavigateTo($"/generation/{SlotName}", replace: true);
+            await RunGenerationAsync(opening);
         }
     }
 
@@ -787,8 +911,11 @@
         await RebuildModelListAsync();
         _imageModels = await AzureState.GetAzureImageModelsAsync();
 
-        // The writer used last, whatever story it was (decision D4).
+        // The writer used last, whatever story it was (decision D4), and the analyst likewise (D7).
         _selectedModel = PickWriterModel(await Profiles.GetLastWriterModelAsync());
+        var lastAnalyst = await Profiles.GetLastAnalystModelAsync();
+        _selectedAnalyst = lastAnalyst is not null && _models.Any(m => m.Id == lastAnalyst) ? lastAnalyst : string.Empty;
+        CheckLmStudio();
         await LoadSamplingAsync();
 
         await LoadPageHistory();
@@ -831,10 +958,35 @@
         return loaded?.Id ?? _models.FirstOrDefault()?.Id ?? _selectedModel;
     }
 
+    // A choice is remembered as soon as it is made (decisions D4 and D7), not only when a page is
+    // generated: « Nouvelle partie » writes page 1 on a fresh screen that reads it back.
     private async Task OnModelChangedAsync()
     {
         _profileMessage = string.Empty;
+        await Profiles.SetLastWriterModelAsync(_selectedModel);
+        CheckLmStudio();
         await LoadSamplingAsync();
+    }
+
+    private async Task OnAnalystChanged()
+    {
+        await Profiles.SetLastAnalystModelAsync(AnalystOrNull);
+        CheckLmStudio();
+    }
+
+    /// What to fix in LM Studio for the current pair, from the last catalogue read.
+    private void CheckLmStudio() => _lmAdvice = LmStudio.Check(_selectedModel, AnalystOrNull);
+
+    /// Re-reads LM Studio after the author loaded a model, without leaving the page.
+    private async Task RecheckLmStudioAsync()
+    {
+        _lmStudio = await LmStudio.GetCatalogAsync(refresh: true);
+        var current = _selectedModel;
+        var analyst = _selectedAnalyst;
+        await RebuildModelListAsync();
+        _selectedModel = _models.Any(m => m.Id == current) ? current : PickWriterModel(null);
+        _selectedAnalyst = _models.Any(m => m.Id == analyst) ? analyst : string.Empty;
+        CheckLmStudio();
     }
 
     /// Fills the Expert panel with the selected model's saved profile.
@@ -865,6 +1017,7 @@
         public double? FrequencyPenalty { get; set; }
         public int? MaxTokens { get; set; }
         public long? Seed { get; set; }
+        public double? MinP { get; set; }
 
         public static SamplingForm From(Narratum.Core.ModelProfile? p) => p is null ? new() : new()
         {
@@ -876,13 +1029,14 @@
             FrequencyPenalty = p.FrequencyPenalty,
             MaxTokens = p.MaxTokens,
             Seed = p.Seed,
+            MinP = p.MinP,
         };
 
         public SamplingOverride ToOverride()
-            => new(Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed);
+            => new(Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed, MinP);
 
         public Narratum.Core.ModelProfile ToProfile(string modelId)
-            => new(modelId, Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed);
+            => new(modelId, Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed, MinP: MinP);
     }
 
     private async Task LoadImage(int pageIndex)
@@ -1033,7 +1187,7 @@
         _regeneratingChoices = true;
         try
         {
-            var result = await GenService.RegeneratePageChoicesAsync(SlotName, _currentPageIndex, _selectedModel);
+            var result = await GenService.RegeneratePageChoicesAsync(SlotName, _currentPageIndex, AnalystOrWriter);
             if (result is Narratum.Core.Result<IReadOnlyList<StoryChoice>>.Success success)
                 _choices = success.Value;
         }
@@ -1070,7 +1224,7 @@
         _loadingImagePrompt = true;
         try
         {
-            _imagePrompt = await GenService.SuggestImagePromptAsync(SlotName, _currentPageIndex);
+            _imagePrompt = await GenService.SuggestImagePromptAsync(SlotName, _currentPageIndex, AnalystOrWriter);
         }
         catch (Exception ex)
         {
@@ -1090,7 +1244,7 @@
         try
         {
             var result = await GenService.RegeneratePageImageAsync(
-                SlotName, _currentPageIndex, _selectedImageModel, _imagePrompt);
+                SlotName, _currentPageIndex, _selectedImageModel, _imagePrompt, AnalystOrWriter);
             switch (result)
             {
                 case Narratum.Core.Result<string>.Success success:
@@ -1174,13 +1328,14 @@
         try
         {
             await Profiles.SetLastWriterModelAsync(_selectedModel);
+            await Profiles.SetLastAnalystModelAsync(AnalystOrNull);
 
             // Throttle re-renders so a fast token stream doesn't flood the circuit.
             var lastRender = DateTime.UtcNow;
             var imageModel = string.IsNullOrEmpty(_selectedImageModel) ? null : _selectedImageModel;
             var pageSettings = ExpertMode.IsExpertModeEnabled ? _sampling.ToOverride() : null;
             await foreach (var chunk in GenService.GenerateNextPageStreamingAsync(
-                SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice))
+                SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice, AnalystOrNull))
             {
                 _currentNarrative += chunk;
 
@@ -1207,6 +1362,10 @@
             await LoadCharacters(_currentPageIndex); // Character roster for the new page
             await LoadSecrets(_currentPageIndex);    // Revealed/hidden secrets for the new page
             await LoadImage(_currentPageIndex);      // Generated image for the new page
+
+            // Show the page as saved: a heading the narrator added is stripped before saving.
+            if (await GenService.LoadPageAsync(SlotName, _currentPageIndex) is Narratum.Core.Result<PageInfo>.Success saved)
+                _currentNarrative = saved.Value.NarrativeText;
 
             // Reflect the new page count in the sidebar.
             _library = await LibraryService.ListStoriesAsync();

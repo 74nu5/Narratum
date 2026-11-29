@@ -48,7 +48,7 @@ builder.Services.AddScoped<StoryLibraryService>();
 builder.Services.AddScoped<ModelSelectionService>();
 builder.Services.AddSingleton<ModelCatalogService>();
 builder.Services.AddSingleton<AzureFoundryState>();
-builder.Services.AddSingleton<LmStudioState>();
+builder.Services.AddSingleton(sp => new LmStudioState(sp.GetRequiredService<Narratum.Llm.LmStudio.ILmStudioCatalog>(), llmConfig.LmStudio));
 builder.Services.AddScoped<ModelProfileService>();
 builder.Services.AddSingleton<ImageStorageService>();
 builder.Services.AddScoped<IModelResolver>(sp => sp.GetRequiredService<ModelSelectionService>());

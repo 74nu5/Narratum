@@ -133,7 +133,7 @@ public class LlmTypesTests
         var request = LlmRequest.Simple("Tell me a story");
 
         // Assert
-        request.SystemPrompt.Should().Contain("helpful");
+        request.SystemPrompt.Should().Contain("assistant serviable").And.Contain("français");
         request.UserPrompt.Should().Be("Tell me a story");
     }
 

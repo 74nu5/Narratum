@@ -32,8 +32,8 @@ public class PromptOptimizationServiceTests
         prompt.Should().NotBeNullOrEmpty();
         prompt.Should().Contain("Test World");
         prompt.Should().Contain("Explore the forest");
-        prompt.Should().Contain("CONTEXT:");
-        prompt.Should().Contain("GUIDELINES:");
+        prompt.Should().Contain("CONTEXTE :");
+        prompt.Should().Contain("CONSIGNES D'ÉCRITURE :");
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class PromptOptimizationServiceTests
         var prompt = _service.BuildOptimizedNarratorPrompt(state, intent);
 
         // Assert
-        prompt.Should().Contain("CHARACTERS PRESENT:");
+        prompt.Should().Contain("PERSONNAGES PRÉSENTS :");
         prompt.Should().Contain("Alice");
         prompt.Should().Contain("Bob");
     }
@@ -89,7 +89,7 @@ public class PromptOptimizationServiceTests
             state, intent, previousNarrative);
 
         // Assert
-        prompt.Should().Contain("PREVIOUS NARRATIVE");
+        prompt.Should().Contain("FIN DE LA PAGE PRÉCÉDENTE");
         prompt.Should().Contain("dark forest");
     }
 
@@ -100,13 +100,13 @@ public class PromptOptimizationServiceTests
         var worldId = Id.New();
         var state = StoryState.Create(worldId, "Test World");
         var intent = NarrativeIntent.Continue("Test");
-        var longNarrative = new string('a', 500);
+        var longNarrative = new string('a', PromptOptimizationService.PreviousNarrativeChars + 300);
 
         // Act
         var prompt = _service.BuildOptimizedNarratorPrompt(
             state, intent, longNarrative);
 
-        // Assert - Should contain last 200 chars + ellipsis
+        // Assert - Should keep only the end of the page, after an ellipsis
         prompt.Should().Contain("...");
     }
 
@@ -125,8 +125,8 @@ public class PromptOptimizationServiceTests
         // Assert
         prompt.Should().NotBeNullOrEmpty();
         prompt.Should().Contain("Alice");
-        prompt.Should().Contain("CHARACTER PROFILE:");
-        prompt.Should().Contain("DIALOGUE GUIDELINES:");
+        prompt.Should().Contain("PROFIL DU PERSONNAGE :");
+        prompt.Should().Contain("CONSIGNES DE DIALOGUE :");
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class PromptOptimizationServiceTests
         var prompt = _service.BuildOptimizedCharacterPrompt(character, state, intent);
 
         // Assert
-        prompt.Should().Contain("WHAT ALICE KNOWS:");
+        prompt.Should().Contain("CE QUE SAIT ALICE :");
         prompt.Should().Contain("forest is dangerous");
         prompt.Should().Contain("Bob is her friend");
     }
@@ -180,9 +180,9 @@ public class PromptOptimizationServiceTests
 
         // Assert
         prompt.Should().NotBeNullOrEmpty();
-        prompt.Should().Contain("Summarize");
+        prompt.Should().Contain("Résume");
         prompt.Should().Contain("Test World");
-        prompt.Should().Contain("SUMMARY REQUIREMENTS:");
+        prompt.Should().Contain("EXIGENCES DU RÉSUMÉ :");
     }
 
     [Fact]
@@ -199,9 +199,9 @@ public class PromptOptimizationServiceTests
 
         // Assert
         prompt.Should().NotBeNullOrEmpty();
-        prompt.Should().Contain("ESTABLISHED FACTS:");
+        prompt.Should().Contain("FAITS ÉTABLIS :");
         prompt.Should().Contain("Alice is a knight");
-        prompt.Should().Contain("NARRATIVE TO CHECK:");
+        prompt.Should().Contain("RÉCIT À VÉRIFIER :");
         prompt.Should().Contain("Alice walked through");
     }
 
@@ -252,6 +252,41 @@ public class PromptOptimizationServiceTests
     }
 
     [Fact]
+    public void Prompts_AreWrittenInFrench()
+    {
+        // Models follow a prompt better in the language they must answer in (design 2.D).
+        var state = StoryState.Create(Id.New(), "Test World")
+            .WithCharacters(new CharacterState(Id.New(), "Alice").WithKnownFact("Elle porte une épée"));
+        var intent = NarrativeIntent.Continue("Alice entre dans la forêt");
+        var alice = state.Characters.Values.Single();
+
+        var prompts = new[]
+        {
+            _service.BuildOptimizedNarratorPrompt(state, intent, "La page précédente."),
+            _service.BuildOptimizedCharacterPrompt(alice, state, intent),
+            _service.BuildOptimizedSummaryPrompt(state),
+            _service.BuildOptimizedConsistencyPrompt(state, "Alice marche.", ["Alice est chevalière"]),
+        };
+
+        foreach (var prompt in prompts)
+        {
+            prompt.Should().NotContainAny("You are", "Generate", "GUIDELINES", "CONTEXT:", "Summarize", "current scene");
+        }
+    }
+
+    [Fact]
+    public void BuildOptimizedNarratorPrompt_KeepsTheEndOfALongPreviousPage()
+    {
+        var state = StoryState.Create(Id.New(), "Test World");
+        var page = new string('a', 2000) + "FIN";
+
+        var prompt = _service.BuildOptimizedNarratorPrompt(state, NarrativeIntent.Continue("Suite"), page);
+
+        prompt.Should().Contain("aFIN", "the narrator must see how the previous page ends");
+        prompt.Should().NotContain(new string('a', PromptOptimizationService.PreviousNarrativeChars + 1));
+    }
+
+    [Fact]
     public void BuildOptimizedNarratorPrompt_WithNoCharacters_ReturnsValidPrompt()
     {
         // Arrange
@@ -263,6 +298,6 @@ public class PromptOptimizationServiceTests
         var prompt = _service.BuildOptimizedNarratorPrompt(state, intent);
 
         // Assert
-        prompt.Should().Contain("No specific characters in focus");
+        prompt.Should().Contain("Aucun personnage en particulier");
     }
 }

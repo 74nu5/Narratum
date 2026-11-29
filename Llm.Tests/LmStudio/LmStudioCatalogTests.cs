@@ -65,6 +65,52 @@ public sealed class LmStudioCatalogTests
     }
 
     [Fact]
+    public void Reasoning_IsReadFromTheCapabilities()
+    {
+        // Shape observed on LM Studio's /api/v1/models on 29/11/2026.
+        var models = LmStudioCatalog.Parse("""
+            {"models":[
+              {"type":"llm","key":"cydonia-24b-v4.3","display_name":"Cydonia 24B","loaded_instances":[],
+               "capabilities":{"vision":false,"trained_for_tool_use":false}},
+              {"type":"llm","key":"huihui-qwen3.8-27b-abliterated","display_name":"Huihui Qwen3.8 27B","loaded_instances":[],
+               "capabilities":{"vision":true,"trained_for_tool_use":true,
+                               "reasoning":{"allowed_options":["off","on"],"default":"on"}}},
+              {"type":"llm","key":"deepseek-r1","display_name":"DeepSeek R1","loaded_instances":[],
+               "capabilities":{"reasoning":{"allowed_options":["on"],"default":"on"}}}
+            ]}
+            """)!;
+
+        models[0].ReasoningDefault.Should().BeNull();
+        models[0].ReasonsByDefault.Should().BeFalse();
+
+        models[1].ReasoningDefault.Should().Be("on");
+        models[1].ReasoningOptions.Should().Equal("off", "on");
+        models[1].ReasonsByDefault.Should().BeTrue();
+
+        models[2].ReasonsByDefault.Should().BeFalse("its reasoning can't be turned off, so there is nothing to suggest");
+    }
+
+    [Fact]
+    public void LoadedInstanceId_TellsAKeyFromAnAlias()
+    {
+        var models = LmStudioCatalog.Parse("""
+            {"models":[
+              {"type":"llm","key":"cydonia-24b-v4.3","display_name":"Cydonia","loaded_instances":[{"id":"cydonia-24b-v4.3","config":{"context_length":8192}}]},
+              {"type":"llm","key":"thedrummer_cydonia-24b-v4.3","display_name":"Cydonia IQ3_XXS","loaded_instances":[{"id":"cydonia-writer","config":{"context_length":8192}}]},
+              {"type":"llm","key":"huihui","display_name":"Huihui","loaded_instances":[]}
+            ]}
+            """)!;
+
+        models[0].LoadedIdentifier.Should().Be("cydonia-24b-v4.3");
+        models[0].IsLoadedUnderAlias.Should().BeFalse();
+        models[1].LoadedIdentifier.Should().Be("cydonia-writer");
+        models[1].IsLoadedUnderAlias.Should().BeTrue();
+        models[1].LoadedContextLength.Should().Be(8192);
+        models[2].IsLoaded.Should().BeFalse();
+        models[2].LoadedIdentifier.Should().BeNull();
+    }
+
+    [Fact]
     public async Task LegacyStateField_IsUnderstood()
     {
         var catalog = Create(new() { [NativeUrl] = """{"data":[{"id":"m1","state":"loaded"},{"id":"m2","state":"not-loaded"}]}""" });

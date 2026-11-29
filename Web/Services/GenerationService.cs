@@ -36,11 +36,13 @@ public class GenerationService : IGenerationService
     private readonly AgentTemperatureConfig _temperatures = AgentTemperatureConfig.Default;
 
     /// <summary>
-    /// Forces French output regardless of the (partly English) prompt scaffolding.
-    /// Appended to every prompt sent to the model so stories are exclusively in French.
+    /// Forces French output; appended to every prompt sent to the model. A safety net now that
+    /// every prompt is written in French.
     /// </summary>
-    private const string FrenchOnly =
-        "IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.";
+    private const string FrenchOnly = AnalystPrompts.FrenchOnly;
+
+    /// <summary>The most secrets a page keeps, as its prompt asks.</summary>
+    private const int MaxSecretsPerPage = 3;
 
     public GenerationService(
         FullOrchestrationService orchestrator,
@@ -287,6 +289,7 @@ public class GenerationService : IGenerationService
         string? imageModel = null,
         SamplingOverride? samplingOverride = null,
         Action<GenerationNotice>? onNotice = null,
+        string? analystModel = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         using var scope = _logger.BeginScope(new Dictionary<string, object>
@@ -306,8 +309,13 @@ public class GenerationService : IGenerationService
         if (_llmClient is not IStreamingLlmClient streamingClient)
             throw new InvalidOperationException("Le client LLM ne supporte pas le streaming");
 
+        // Two models share the seven agents (step 2): the writer streams the prose, the analyst
+        // runs every other agent. Without an analyst, the writer does both, as before.
         var chosenModel = _modelSelector.NormalizeOrDefault(model);
-        _logger.LogInformation("Starting multi-agent streaming generation for slot {SlotName} with model {Model}", slotName, chosenModel);
+        var analyst = ResolveAnalyst(analystModel, chosenModel);
+        _logger.LogInformation(
+            "Starting multi-agent streaming generation for slot {SlotName} with writer {Model} and analyst {Analyst}",
+            slotName, chosenModel, analyst);
 
         // Load the latest page to continue from
         var loadResult = await _storyRepository.LoadLatestPageAsync(slotName, ct);
@@ -324,16 +332,18 @@ public class GenerationService : IGenerationService
         // Agent traces are captured for Expert mode; the user only ever sees the Narrator's prose.
         var traces = new List<AgentTraceInfo>();
 
+        // The world bible: what the author defined at creation (monde, ton, personnages, lieux).
+        // Without it the narrator only ever sees names, and the setting stops constraining anything.
+        var world = await GetStoryWorldAsync(slotName, ct);
+
         // 1. Summary agent — condenses the story so far to ground the Narrator (runs before streaming).
         // Grounded on the actual page text (source of truth), not the event history.
         var storySoFar = await _storyRepository.GetStoryTextAsync(slotName, ct);
-        var summaryPrompt = string.IsNullOrWhiteSpace(storySoFar)
-            ? "Il n'y a pas encore d'histoire à résumer ; réponds simplement « (histoire à peine commencée) »."
-            : $"Résume en 2 à 3 phrases, de façon strictement factuelle et sans rien inventer, l'histoire suivante :\n\n{storySoFar}";
         var summary = await RunAgentAsync(
             AgentType.Summary, "Résumé", "Condense l'histoire jusqu'ici",
-            summaryPrompt, chosenModel, ct);
+            AnalystPrompts.Summary(world, storySoFar), analyst, ct);
         traces.Add(summary);
+        var summaryText = UsableOutput(summary.Output);
 
         // Hidden secrets planted in earlier pages, fed back so the narrator can make them
         // subtly present without revealing them — the real hidden-state continuity that
@@ -346,23 +356,22 @@ public class GenerationService : IGenerationService
                 + string.Join("\n", hiddenSecrets.Select(s => $"- {s}"))
             : string.Empty;
 
-        // The world bible: what the author defined at creation (monde, ton, personnages, lieux).
-        // Without it the narrator only ever sees names, and the setting stops constraining anything.
-        var world = await GetStoryWorldAsync(slotName, ct);
         var worldSection = world is null
             ? string.Empty
             : "\n\nBIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :\n"
                 + world.ToPromptSection();
 
-        // 2. Narrator agent — the user-visible prose, streamed live.
+        // 2. Narrator agent — the user-visible prose, streamed live, on the writer.
         var narratorPrompt = _promptOptimizer.BuildOptimizedNarratorPrompt(
                 storyState, intent, previousNarrative: latestPage.NarrativeText)
             + worldSection
-            + $"\n\nRÉSUMÉ DU CONTEXTE (référence, ne pas recopier) :\n{summary.Output}"
+            + $"\n\nRÉSUMÉ DU CONTEXTE (référence, ne pas recopier) :\n{summaryText ?? "(indisponible)"}"
             + hiddenSecretsSection
+            + PlayerActionSection(intentDescription)
             + "\n\n" + FrenchOnly;
 
         var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
+        var narratorUsage = new LlmUsage();
         var narratorRequest = new LlmRequest(
             "Tu es un maître conteur qui écrit une narration immersive et vivante. " + FrenchOnly,
             narratorPrompt,
@@ -370,7 +379,8 @@ public class GenerationService : IGenerationService
             new Dictionary<string, object>
             {
                 ["llm.agentType"] = AgentType.Narrator,
-                ["llm.model"] = chosenModel
+                ["llm.model"] = chosenModel,
+                [LlmUsage.MetadataKey] = narratorUsage,
             });
 
         // The loop guard cuts the stream as soon as the narrator repeats itself (decision D3):
@@ -378,8 +388,10 @@ public class GenerationService : IGenerationService
         var narratorTimer = Stopwatch.StartNew();
         var builder = new StringBuilder();
         var loopGuard = new RepetitionLoopDetector();
+        double? firstTokenMs = null;
         await foreach (var chunk in streamingClient.GenerateStreamingAsync(narratorRequest, ct).WithCancellation(ct))
         {
+            firstTokenMs ??= narratorTimer.Elapsed.TotalMilliseconds;
             builder.Append(chunk);
             yield return chunk;
 
@@ -388,12 +400,15 @@ public class GenerationService : IGenerationService
         }
         narratorTimer.Stop();
 
-        var fullText = loopGuard.LoopDetected ? loopGuard.KeptText() : builder.ToString();
+        var fullText = NarrativeCleanup.StripLeadingHeadings(
+            loopGuard.LoopDetected ? loopGuard.KeptText() : builder.ToString());
         if (string.IsNullOrWhiteSpace(fullText))
             throw new InvalidOperationException("La génération n'a produit aucun texte");
 
-        traces.Add(new AgentTraceInfo("Narrateur", "Écrit la prose (texte affiché)", fullText, narratorTimer.Elapsed.TotalMilliseconds));
-        traces.Add(new AgentTraceInfo("Paramètres", "Envoyés au narrateur", ModelProfileService.Describe(narratorParameters), 0));
+        traces.Add(new AgentTraceInfo(
+            "Narrateur", "Écrit la prose (texte affiché)", fullText, narratorTimer.Elapsed.TotalMilliseconds, chosenModel,
+            Tokens(narratorUsage).Prompt, Tokens(narratorUsage).Completion, firstTokenMs));
+        traces.Add(new AgentTraceInfo("Paramètres", "Envoyés au narrateur", ModelProfileService.Describe(narratorParameters), 0, chosenModel));
 
         if (loopGuard.LoopDetected)
         {
@@ -420,23 +435,27 @@ public class GenerationService : IGenerationService
             throw new InvalidOperationException(saveFailure.Message);
         }
 
-        // 3. Consistency agent — checks the generated text against established facts (Expert-only).
-        // The bible is the canon the consistency agent should check against, alongside what the
-        // characters have learned along the way.
-        var establishedFacts = (world?.ToFacts() ?? [])
-            .Concat(storyState.Characters.Values.SelectMany(c => c.KnownFacts))
-            .Distinct()
-            .ToList();
+        // From here on, every agent runs on the analyst and opens its message with the same context
+        // (bible › summary › intent › page): the model reads it once, then reuses it (design 2.E).
+        var pageContext = AnalystPrompts.PageContext(
+            world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
+
+        // 3. Consistency agent — checks the page against the bible and the previous page (in the
+        // context), and against the facts the characters' sheets have gathered so far.
+        var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
         traces.Add(await RunAgentAsync(
             AgentType.Consistency, "Cohérence", "Vérifie le texte contre les faits établis",
-            _promptOptimizer.BuildOptimizedConsistencyPrompt(storyState, fullText, establishedFacts), chosenModel, ct));
+            AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(EstablishedFacts(previousRoster, storyState))),
+            analyst, ct));
 
         // 4. Character agent — maintains an evolving roster (role, description, arc, key facts per
-        // character), re-derived from the full story as structured output and persisted for the UI.
+        // character): the previous page's roster, updated with this page, persisted for the UI.
         var knownNames = storyState.Characters.Values.Select(c => c.Name).ToList();
-        var fullStory = string.IsNullOrWhiteSpace(storySoFar) ? fullText : storySoFar + "\n\n" + fullText;
         var characterTimer = Stopwatch.StartNew();
-        var roster = await GenerateCharactersAsync(fullStory, knownNames, chosenModel, ct);
+        var characterUsage = new LlmUsage();
+        var roster = StoryCharacters.Merge(
+            previousRoster,
+            await GenerateCharactersAsync(pageContext, previousRoster, knownNames, analyst, characterUsage, ct));
         characterTimer.Stop();
         try
         {
@@ -450,12 +469,16 @@ public class GenerationService : IGenerationService
         traces.Add(new AgentTraceInfo(
             "Personnages", "Casting structuré (rôle, évolution, faits)",
             string.Join("\n", roster.Select(c => $"• {c.Name} — {c.Role}")),
-            characterTimer.Elapsed.TotalMilliseconds));
+            characterTimer.Elapsed.TotalMilliseconds,
+            analyst,
+            Tokens(characterUsage).Prompt,
+            Tokens(characterUsage).Completion));
 
         // 5. Choice agent — proposes exactly 3 next-step options (structured output), persisted
         // for the UI. Best effort: the page is already saved, so a failure just yields fallbacks.
         var choiceTimer = Stopwatch.StartNew();
-        var choices = await GenerateChoicesAsync(fullText, chosenModel, ct);
+        var choiceUsage = new LlmUsage();
+        var choices = await GenerateChoicesAsync(pageContext, analyst, choiceUsage, ct);
         choiceTimer.Stop();
         try
         {
@@ -469,12 +492,16 @@ public class GenerationService : IGenerationService
         traces.Add(new AgentTraceInfo(
             "Choix", "Propose 3 suites possibles",
             string.Join("\n", choices.Select(c => $"• {c.Text} — {c.Description}")),
-            choiceTimer.Elapsed.TotalMilliseconds));
+            choiceTimer.Elapsed.TotalMilliseconds,
+            analyst,
+            Tokens(choiceUsage).Prompt,
+            Tokens(choiceUsage).Completion));
 
         // 6. Secret agent — tracks revealed/hidden information (structured), persisted. Hidden
         // secrets feed later pages' narrator for genuine continuity (see above).
         var secretTimer = Stopwatch.StartNew();
-        var secrets = await GenerateSecretsAsync(fullText, intentDescription, chosenModel, ct);
+        var secretUsage = new LlmUsage();
+        var secrets = await GenerateSecretsAsync(pageContext, analyst, secretUsage, ct);
         secretTimer.Stop();
         try
         {
@@ -488,14 +515,18 @@ public class GenerationService : IGenerationService
         traces.Add(new AgentTraceInfo(
             "Secrets", "Infos révélées + cachées",
             string.Join("\n", secrets.Select(s => $"• [{s.Category}] {(s.IsRevealed ? "révélé" : "caché")} — {s.Content}")),
-            secretTimer.Elapsed.TotalMilliseconds));
+            secretTimer.Elapsed.TotalMilliseconds,
+            analyst,
+            Tokens(secretUsage).Prompt,
+            Tokens(secretUsage).Completion));
 
         // 7. Image — two-stage: an ImagePrompt agent turns the page into a visual prompt, then the
         // chosen image model renders it. Only when the user picked an image model; best-effort.
         if (_imageGenerator.CanHandle(imageModel))
         {
             var imageTimer = Stopwatch.StartNew();
-            var (imagePath, imagePrompt) = await GenerateImageAsync(slotName, newPageIndex, fullText, imageModel!, chosenModel, ct);
+            var (imagePath, imagePrompt) = await GenerateImageAsync(
+                slotName, newPageIndex, fullText, pageContext, imageModel!, analyst, ct);
             imageTimer.Stop();
             if (imagePath is not null)
             {
@@ -511,7 +542,8 @@ public class GenerationService : IGenerationService
             traces.Add(new AgentTraceInfo(
                 "Image", "Prompt visuel + génération",
                 imagePath is not null ? $"{imagePath}\n« {imagePrompt} »" : $"(échec) prompt : {imagePrompt}",
-                imageTimer.Elapsed.TotalMilliseconds));
+                imageTimer.Elapsed.TotalMilliseconds,
+                analyst));
         }
 
         // Persist the Expert traces — best effort: the page is already saved.
@@ -531,23 +563,16 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
-    /// Runs a single non-streaming agent and captures its output as a trace.
+    /// Runs a single non-streaming analysis agent and captures its output as a trace.
     /// Agent failures are recorded in the trace rather than thrown, so one weak agent
-    /// never aborts the page.
+    /// never aborts the page. The message comes complete from <see cref="AnalystPrompts"/>.
     /// </summary>
     private async Task<AgentTraceInfo> RunAgentAsync(
         AgentType agent, string displayName, string role, string userPrompt, string model, CancellationToken ct)
     {
         var timer = Stopwatch.StartNew();
-        var request = new LlmRequest(
-            AgentSystemPrompt(agent),
-            userPrompt + "\n\n" + FrenchOnly,
-            await ParametersAsync(agent, model, null, ct),
-            new Dictionary<string, object>
-            {
-                ["llm.agentType"] = agent,
-                ["llm.model"] = model
-            });
+        var usage = new LlmUsage();
+        var request = await AnalystRequestAsync(agent, userPrompt, model, ct, usage);
 
         string output;
         try
@@ -572,7 +597,80 @@ public class GenerationService : IGenerationService
         }
 
         timer.Stop();
-        return new AgentTraceInfo(displayName, role, output, timer.Elapsed.TotalMilliseconds);
+        return new AgentTraceInfo(
+            displayName, role, output, timer.Elapsed.TotalMilliseconds, model, Tokens(usage).Prompt, Tokens(usage).Completion);
+    }
+
+    /// <summary>
+    /// What the player chose, last in the narrator's prompt and as an order. Seen live on
+    /// 29/11/2026: given only as one « Intention » line at the top, under the end of the previous
+    /// page, the bible and the summary, it was ignored — asked to accept and leave, the heroine
+    /// hesitated in the workshop for two pages.
+    /// </summary>
+    internal static string PlayerActionSection(string intentDescription)
+        => "\n\nCE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« " + intentDescription.Trim() + " »\n"
+           + "Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, "
+           + "dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le "
+           + "repousse pas et ne reviens pas sur ce qui précède.";
+
+    /// <summary>
+    /// What the story has established about its characters: the facts of their sheets
+    /// (« Livia : marche pieds nus… »), then those of the story state.
+    /// </summary>
+    private static IEnumerable<string> EstablishedFacts(IReadOnlyList<CharacterProfile> roster, StoryState state)
+        => roster.SelectMany(c => c.KeyFacts.Select(f => $"{c.Name} : {f}"))
+            .Concat(state.Characters.Values.SelectMany(c => c.KnownFacts));
+
+    /// <summary>A usage as trace fields: nulls when the server gave no count.</summary>
+    private static (int? Prompt, int? Completion) Tokens(LlmUsage usage)
+        => usage.HasData ? (usage.PromptTokens, usage.CompletionTokens) : (null, null);
+
+    /// <summary>
+    /// An analysis agent's request: the shared system prompt, its message, its own parameters.
+    /// The same system prompt for every agent is what lets the server reuse the prefix.
+    /// </summary>
+    private async Task<LlmRequest> AnalystRequestAsync(
+        AgentType agent, string userPrompt, string model, CancellationToken ct, LlmUsage? usage = null)
+    {
+        var metadata = new Dictionary<string, object>
+        {
+            ["llm.agentType"] = agent,
+            ["llm.model"] = model
+        };
+        if (usage is not null)
+            metadata[LlmUsage.MetadataKey] = usage;
+
+        return new LlmRequest(AnalystPrompts.System, userPrompt, await ParametersAsync(agent, model, null, ct), metadata);
+    }
+
+    /// <summary>The analyst for a page: the one chosen, or the writer when none is.</summary>
+    private string ResolveAnalyst(string? analystModel, string writer)
+        => string.IsNullOrWhiteSpace(analystModel) ? writer : _modelSelector.NormalizeOrDefault(analystModel);
+
+    /// <summary>
+    /// An agent's output worth passing on to other prompts: null when the agent failed, so a
+    /// failure message never ends up in a prompt as if it were the summary.
+    /// </summary>
+    private static string? UsableOutput(string? output)
+        => string.IsNullOrWhiteSpace(output) || output.StartsWith("(agent", StringComparison.Ordinal)
+                                             || output.StartsWith("(aucune sortie", StringComparison.Ordinal)
+            ? null
+            : output.Trim();
+
+    /// <summary>
+    /// The analysts' shared context for an existing page, when an agent runs again on it alone:
+    /// the summary its generation used, when the Expert traces kept it.
+    /// </summary>
+    private async Task<string> PageContextAsync(string slotName, Core.PageSnapshot page, CancellationToken ct)
+    {
+        var world = await GetStoryWorldAsync(slotName, ct);
+        var traces = await GetAgentTraceAsync(slotName, page.PageIndex, ct);
+        var summary = UsableOutput(traces.FirstOrDefault(t => t.Agent == "Résumé")?.Output);
+        var previous = page.PageIndex > 0 && await _storyRepository.LoadPageAsync(slotName, page.PageIndex - 1, ct)
+            is Result<Core.PageSnapshot>.Success p
+            ? p.Value.NarrativeText
+            : null;
+        return AnalystPrompts.PageContext(world, summary, page.IntentDescription, page.NarrativeText, previous);
     }
 
     /// <summary>
@@ -588,20 +686,9 @@ public class GenerationService : IGenerationService
             : await _profiles.BuildAsync(model, agent, agentTemperature, pageOverride, ct);
     }
 
-    private static string AgentSystemPrompt(AgentType agent) => agent switch
-    {
-        AgentType.Summary => "Tu résumes les événements d'une histoire de façon concise et factuelle. " + FrenchOnly,
-        AgentType.Consistency => "Tu vérifies la cohérence d'un texte narratif au regard des faits établis. Réponds brièvement. " + FrenchOnly,
-        AgentType.Character => "Tu es l'archiviste des personnages. Tu tiens à jour, de façon factuelle, la fiche de chaque personnage d'une histoire. " + FrenchOnly,
-        AgentType.Choice => "Tu conçois des choix interactifs qui font avancer une histoire. " + FrenchOnly,
-        AgentType.Secret => "Tu gères les informations secrètes d'une histoire : ce que le lecteur découvre et ce que seul le narrateur sait. " + FrenchOnly,
-        AgentType.ImagePrompt => "Tu transformes une scène narrative en un prompt visuel concis pour un générateur d'images. " + FrenchOnly,
-        _ => "Tu es un agent narratif. " + FrenchOnly
-    };
-
     /// <inheritdoc />
     public async Task<string> SuggestImagePromptAsync(
-        string slotName, int pageIndex, CancellationToken ct = default)
+        string slotName, int pageIndex, string? textModel = null, CancellationToken ct = default)
     {
         // Prefer the prompt that produced the current illustration, so the author edits what
         // they can actually see. A failed attempt persists none, hence the fallback.
@@ -614,15 +701,15 @@ public class GenerationService : IGenerationService
             return string.Empty;
 
         var page = success.Value;
-        var textModel = _modelSelector.NormalizeOrDefault(page.ModelUsed);
+        var analyst = _modelSelector.NormalizeOrDefault(string.IsNullOrWhiteSpace(textModel) ? page.ModelUsed : textModel);
 
-        return await DeriveImagePromptAsync(page.NarrativeText, textModel, ct);
+        return await DeriveImagePromptAsync(await PageContextAsync(slotName, page, ct), page.NarrativeText, analyst, ct);
     }
 
     /// <inheritdoc />
     public async Task<Result<string>> RegeneratePageImageAsync(
         string slotName, int pageIndex, string imageModel, string? imagePromptOverride = null,
-        CancellationToken ct = default)
+        string? textModel = null, CancellationToken ct = default)
     {
         if (!_imageGenerator.CanHandle(imageModel))
             return Result<string>.Fail("Aucun modèle d'image sélectionné.");
@@ -635,9 +722,12 @@ public class GenerationService : IGenerationService
 
         // With no override, re-derive the prompt from the page text: a failed first attempt
         // persists no prompt, so there is nothing to reuse.
-        var textModel = _modelSelector.NormalizeOrDefault(page.ModelUsed);
+        var analyst = _modelSelector.NormalizeOrDefault(string.IsNullOrWhiteSpace(textModel) ? page.ModelUsed : textModel);
+        var context = string.IsNullOrWhiteSpace(imagePromptOverride)
+            ? await PageContextAsync(slotName, page, ct)
+            : string.Empty;
         var (imagePath, imagePrompt) = await GenerateImageAsync(
-            slotName, pageIndex, page.NarrativeText, imageModel, textModel, ct, imagePromptOverride);
+            slotName, pageIndex, page.NarrativeText, context, imageModel, analyst, ct, imagePromptOverride);
 
         if (imagePath is null)
             return Result<string>.Fail("La génération de l'illustration a échoué.");
@@ -663,7 +753,7 @@ public class GenerationService : IGenerationService
         var page = ((Result<Core.PageSnapshot>.Success)loadResult).Value;
         var chosenModel = _modelSelector.NormalizeOrDefault(model ?? page.ModelUsed);
 
-        var choices = await GenerateChoicesAsync(page.NarrativeText, chosenModel, ct);
+        var choices = await GenerateChoicesAsync(await PageContextAsync(slotName, page, ct), chosenModel, null, ct);
         await _storyRepository.SavePageChoicesAsync(
             slotName, pageIndex, JsonSerializer.Serialize(choices), ct);
 
@@ -829,12 +919,12 @@ public class GenerationService : IGenerationService
     /// Returns the served image URL (or null on failure) and the prompt used.
     /// </summary>
     private async Task<(string? Path, string Prompt)> GenerateImageAsync(
-        string slotName, int pageIndex, string narrative, string imageModel, string textModel,
+        string slotName, int pageIndex, string pageText, string context, string imageModel, string textModel,
         CancellationToken ct, string? explicitPrompt = null)
     {
         // An author-supplied prompt wins: no point asking the agent to rewrite what they typed.
         var imagePrompt = string.IsNullOrWhiteSpace(explicitPrompt)
-            ? await DeriveImagePromptAsync(narrative, textModel, ct)
+            ? await DeriveImagePromptAsync(context, pageText, textModel, ct)
             : explicitPrompt.Trim();
 
         var result = await _imageGenerator.GenerateAsync(imagePrompt, imageModel, ct);
@@ -900,30 +990,15 @@ public class GenerationService : IGenerationService
     /// Runs the ImagePrompt agent to turn a page into a visual prompt, falling back to the
     /// narrative itself when the agent produces nothing usable.
     /// </summary>
-    private async Task<string> DeriveImagePromptAsync(string narrative, string textModel, CancellationToken ct)
+    private async Task<string> DeriveImagePromptAsync(string context, string pageText, string textModel, CancellationToken ct)
     {
         var promptAgent = await RunAgentAsync(
             AgentType.ImagePrompt, "Prompt d'image", "Texte → prompt visuel",
-            BuildImagePromptPrompt(narrative), textModel, ct);
+            AnalystPrompts.Request(context, "Prompt d'image", AnalystPrompts.ImagePrompt()), textModel, ct);
 
-        var imagePrompt = promptAgent.Output;
-        if (string.IsNullOrWhiteSpace(imagePrompt) || imagePrompt.StartsWith("(agent", StringComparison.Ordinal))
-            imagePrompt = narrative.Length > 400 ? narrative[..400] : narrative; // fallback: the narrative itself
-
-        return imagePrompt;
-    }
-
-    /// <summary>Builds the prompt asking for a single concise visual prompt of the latest page.</summary>
-    private static string BuildImagePromptPrompt(string narrative)
-    {
-        var scene = string.IsNullOrWhiteSpace(narrative) ? "(scène à peine commencée)" : narrative;
-
-        return
-            $"Voici la dernière page de l'histoire :\n\n{scene}\n\n" +
-            "Rédige un UNIQUE prompt visuel décrivant cette scène pour un générateur d'images : " +
-            "cadre, décor, personnages, ambiance et lumière, en une à deux phrases denses. " +
-            "Style illustration / art numérique, cinématographique. Aucun texte ni dialogue dans l'image. " +
-            "Réponds uniquement avec le prompt, sans préambule.";
+        // Fallback: the page itself.
+        return UsableOutput(promptAgent.Output)
+            ?? (pageText.Length > 400 ? pageText[..400] : pageText);
     }
 
     /// <summary>
@@ -931,23 +1006,18 @@ public class GenerationService : IGenerationService
     /// them) and hidden (only the narrator knows; setups for future twists) information.
     /// </summary>
     private async Task<IReadOnlyList<StorySecret>> GenerateSecretsAsync(
-        string narrative, string chosenPath, string model, CancellationToken ct)
+        string context, string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = new LlmRequest(
-            AgentSystemPrompt(AgentType.Secret),
-            BuildSecretsPrompt(narrative, chosenPath) + "\n\n" + FrenchOnly,
-            await ParametersAsync(AgentType.Secret, model, null, ct),
-            new Dictionary<string, object>
-            {
-                ["llm.agentType"] = AgentType.Secret,
-                ["llm.model"] = model
-            });
+        var request = await AnalystRequestAsync(
+            AgentType.Secret, AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()), model, ct, usage);
 
         try
         {
             var result = await _llmClient.GenerateStructuredAsync<SecretSet>(request, ct);
             if (result is Result<SecretSet>.Success success)
-                return StorySecrets.Clean(success.Value.Secrets);
+                // The prompt asks for 0 to 3; seen live, a model can return 6. Hidden ones are fed
+                // back to the narrator on every later page, so they must not pile up.
+                return [.. StorySecrets.Clean(success.Value.Secrets).Take(MaxSecretsPerPage)];
 
             _logger.LogWarning("Secret agent produced no valid structured output");
         }
@@ -994,41 +1064,14 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
-    /// Builds the prompt asking the Secret agent for 0–3 secrets from the latest page, each tagged
-    /// revealed or hidden, leaning toward hidden setups for future twists.
-    /// </summary>
-    private static string BuildSecretsPrompt(string narrative, string chosenPath)
-    {
-        var scene = string.IsNullOrWhiteSpace(narrative) ? "(scène à peine commencée)" : narrative;
-        var path = string.IsNullOrWhiteSpace(chosenPath) ? string.Empty : $"Intention du joueur : {chosenPath}\n\n";
-
-        return
-            $"Voici la dernière page de l'histoire :\n\n{scene}\n\n" + path +
-            "Identifie 0 à 3 informations secrètes de cette scène. Pour chacune :\n" +
-            "- « Content » : le secret, en une phrase ;\n" +
-            "- « Category » : « plot », « character » ou « location » ;\n" +
-            "- « IsRevealed » : true si le lecteur vient de le découvrir dans le texte ; " +
-            "false si c'est un élément que SEUL le narrateur sait (préparation d'un rebondissement futur, non montré au joueur).\n\n" +
-            "Vise environ un tiers de secrets révélés et deux tiers cachés. Appuie-toi sur le texte ; " +
-            "les secrets cachés peuvent préparer la suite.";
-    }
-
-    /// <summary>
     /// Proposes the next-step choices via structured output, always normalized to exactly three
     /// so the UI is stable even when a small local model returns too few or malformed options.
     /// </summary>
     private async Task<IReadOnlyList<StoryChoice>> GenerateChoicesAsync(
-        string narrative, string model, CancellationToken ct)
+        string context, string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = new LlmRequest(
-            AgentSystemPrompt(AgentType.Choice),
-            BuildChoicesPrompt(narrative) + "\n\n" + FrenchOnly,
-            await ParametersAsync(AgentType.Choice, model, null, ct),
-            new Dictionary<string, object>
-            {
-                ["llm.agentType"] = AgentType.Choice,
-                ["llm.model"] = model
-            });
+        var request = await AnalystRequestAsync(
+            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices()), model, ct, usage);
 
         try
         {
@@ -1051,38 +1094,17 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
-    /// Builds the prompt asking for exactly three distinct next-step options, each with a short
-    /// action and its consequence, adapted to the tone of the latest page.
-    /// </summary>
-    private static string BuildChoicesPrompt(string narrative)
-    {
-        var scene = string.IsNullOrWhiteSpace(narrative) ? "(scène à peine commencée)" : narrative;
-
-        return
-            $"Voici la dernière page de l'histoire :\n\n{scene}\n\n" +
-            "Propose EXACTEMENT 3 suites possibles, nettement différentes les unes des autres, " +
-            "sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :\n" +
-            "- « Text » : l'action, à l'infinitif, 8 à 15 mots ;\n" +
-            "- « Description » : la conséquence pressentie, intrigante, 15 à 25 mots.\n" +
-            "Adapte le ton à celui du récit ci-dessus.";
-    }
-
-    /// <summary>
     /// Generates the structured character roster (role, description, evolution, key facts per
-    /// character), re-derived from the whole story so it reflects their evolution.
+    /// character): the previous page's roster, updated with the new page.
     /// </summary>
     private async Task<IReadOnlyList<CharacterProfile>> GenerateCharactersAsync(
-        string fullStory, IReadOnlyList<string> knownNames, string model, CancellationToken ct)
+        string context, IReadOnlyList<CharacterProfile> previousRoster, IReadOnlyList<string> knownNames,
+        string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = new LlmRequest(
-            AgentSystemPrompt(AgentType.Character),
-            BuildCharacterRosterPrompt(fullStory, knownNames) + "\n\n" + FrenchOnly,
-            await ParametersAsync(AgentType.Character, model, null, ct),
-            new Dictionary<string, object>
-            {
-                ["llm.agentType"] = AgentType.Character,
-                ["llm.model"] = model
-            });
+        var request = await AnalystRequestAsync(
+            AgentType.Character,
+            AnalystPrompts.Request(context, "Personnages", AnalystPrompts.Characters(previousRoster, knownNames)),
+            model, ct, usage);
 
         try
         {
@@ -1102,27 +1124,6 @@ public class GenerationService : IGenerationService
         }
 
         return [];
-    }
-
-    /// <summary>
-    /// Builds the prompt asking the Character agent to maintain a roster: one entry per character
-    /// with role, a short description, evolution over the story, and key facts.
-    /// </summary>
-    private static string BuildCharacterRosterPrompt(string storyText, IReadOnlyList<string> knownNames)
-    {
-        var known = knownNames.Count > 0 ? string.Join(", ", knownNames) : "(aucun personnage prédéfini)";
-        var story = string.IsNullOrWhiteSpace(storyText) ? "(histoire à peine commencée)" : storyText;
-
-        return
-            $"Voici l'histoire jusqu'ici :\n\n{story}\n\n" +
-            $"Personnages connus au départ : {known}.\n\n" +
-            "Recense TOUS les personnages présents dans l'histoire. Pour chacun :\n" +
-            "- « Name » : le nom ou un descripteur (ex. « Le Gardien ») ;\n" +
-            "- « Role » : sa fonction narrative (protagoniste, allié, adversaire, mentor…) ;\n" +
-            "- « Description » : une description concise (5 à 15 mots) ;\n" +
-            "- « Evolution » : comment il évolue au fil de l'histoire (vide si trop tôt) ;\n" +
-            "- « KeyFacts » : les faits marquants le concernant (liste courte).\n\n" +
-            "Reste strictement factuel : n'invente rien qui ne découle pas de l'histoire ci-dessus.";
     }
 
     /// <summary>

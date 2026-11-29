@@ -445,7 +445,7 @@ public sealed class FullOrchestrationService
 
             prompts.Add(AgentPrompt.Create(
                 AgentType.Narrator,
-                "You are a master storyteller crafting engaging narrative.",
+                "Tu es un maître conteur qui écrit une narration immersive et vivante, exclusivement en français.",
                 optimizedPrompt));
 
             return Task.FromResult(Result<PromptSet>.Ok(

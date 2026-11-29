@@ -327,6 +327,9 @@ public record ModelProfileEntity
 
     public long? Seed { get; init; }
 
+    /// <summary>Min-p : écarte les tokens trop improbables (LM Studio).</summary>
+    public double? MinP { get; init; }
+
     /// <summary>Dernière modification.</summary>
     public required DateTime UpdatedAt { get; init; }
 }

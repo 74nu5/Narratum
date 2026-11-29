@@ -70,9 +70,11 @@ public sealed class ModelProfileServiceTests : IDisposable
         await _service.SaveProfileAsync(new ModelProfile(LmStudioModel, Temperature: 1.1, TopP: null, TopK: 40,
             RepeatPenalty: 1.05, PresencePenalty: null, FrequencyPenalty: null, MaxTokens: 1500, Seed: null));
 
+        var narrator = await _service.BuildAsync(LmStudioModel, AgentType.Narrator, 0.7, pageOverride: null);
         var p = await _service.BuildAsync(LmStudioModel, AgentType.Summary, 0.3, pageOverride: null);
 
-        p.Temperature.Should().Be(1.1);
+        narrator.Temperature.Should().Be(1.1, "the profile's temperature is the writer's");
+        p.Temperature.Should().Be(0.3, "an analysis agent keeps its own temperature");
         p.TopP.Should().Be(LlmParameters.Default.TopP, "an empty profile field keeps the layer below");
         p.TopK.Should().Be(40);
         p.RepeatPenalty.Should().Be(1.05);
@@ -98,8 +100,25 @@ public sealed class ModelProfileServiceTests : IDisposable
         narrator.MaxTokens.Should().Be(2000);
         narrator.Seed.Should().Be(42);
 
-        choices.Temperature.Should().Be(0.9, "the page settings never reach the other agents");
+        choices.Temperature.Should().Be(0.5, "neither the page settings nor the profile's temperature reach the other agents");
         choices.Seed.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task MinP_IsStoredAndLayeredLikeTheOtherKnobs()
+    {
+        await _service.SaveProfileAsync(new ModelProfile(LmStudioModel, Temperature: 0.8, TopP: 1, TopK: 40,
+            RepeatPenalty: 1.05, MaxTokens: 1200, MinP: 0.08));
+
+        (await _service.GetProfileAsync(LmStudioModel))!.MinP.Should().Be(0.08);
+
+        var fromProfile = await _service.BuildAsync(LmStudioModel, AgentType.Narrator, 0.7, pageOverride: null);
+        fromProfile.MinP.Should().Be(0.08);
+        ModelProfileService.Describe(fromProfile).Should()
+            .Be("température 0,8 · top-p 1 · tokens max 1200 · top-k 40 · min-p 0,08 · pénalité de répétition 1,05");
+
+        var fromPage = await _service.BuildAsync(LmStudioModel, AgentType.Narrator, 0.7, new SamplingOverride(MinP: 0.12));
+        fromPage.MinP.Should().Be(0.12);
     }
 
     [Fact]
@@ -138,6 +157,18 @@ public sealed class ModelProfileServiceTests : IDisposable
         await _service.SetLastWriterModelAsync("   ");
 
         (await _service.GetLastWriterModelAsync()).Should().Be(AzureModel, "a blank id is ignored");
+    }
+
+    [Fact]
+    public async Task LastAnalystModel_EmptyMeansTheWriter()
+    {
+        (await _service.GetLastAnalystModelAsync()).Should().BeNull("by default the writer analyses too");
+
+        await _service.SetLastAnalystModelAsync(LmStudioModel);
+        (await _service.GetLastAnalystModelAsync()).Should().Be(LmStudioModel);
+
+        await _service.SetLastAnalystModelAsync(null);
+        (await _service.GetLastAnalystModelAsync()).Should().BeNull("choosing « = l'écrivain » again is remembered too");
     }
 
     [Fact]

@@ -15,16 +15,23 @@ namespace Narratum.Web.Services;
 /// defaults → the model's profile → the Expert panel's values for this page (narrator only).
 /// An empty profile field keeps the layer below.
 /// </para>
+/// <para>
+/// The profile's temperature is the writer's: it applies to the narrator only. Each analysis
+/// agent keeps its own (0.1 for consistency, 0.3 for the summary…), even when the writer's model
+/// also analyses — a story told at 0.8 must not have its facts checked at 0.8.
+/// </para>
 /// </summary>
 public sealed class ModelProfileService
 {
     /// <summary>
     /// Applied to LM Studio models without a profile value: a mild penalty is the first defence
-    /// against the loops small models fall into. Other providers don't accept the field.
+    /// against the loops small models fall into. 1.05 is the value validated on Cydonia 24B in
+    /// LM Studio (29/11/2026). Other providers don't accept the field.
     /// </summary>
-    public const double DefaultLmStudioRepeatPenalty = 1.1;
+    public const double DefaultLmStudioRepeatPenalty = 1.05;
 
     private const string LastWriterModelKey = "writer.lastModel";
+    private const string LastAnalystModelKey = "analyst.lastModel";
 
     private readonly IModelProfileRepository _profiles;
     private readonly IAppSettingsRepository _settings;
@@ -55,6 +62,20 @@ public sealed class ModelProfileService
     public Task SetLastWriterModelAsync(string modelId, CancellationToken ct = default)
         => string.IsNullOrWhiteSpace(modelId) ? Task.CompletedTask : this._settings.SetAsync(LastWriterModelKey, modelId, ct);
 
+    /// <summary>
+    /// The analyst model used last (decision D7), or null when the writer analyses too — the
+    /// default, and what an empty choice in the Expert panel means.
+    /// </summary>
+    public async Task<string?> GetLastAnalystModelAsync(CancellationToken ct = default)
+    {
+        var value = await this._settings.GetAsync(LastAnalystModelKey, ct);
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    /// <summary>Remembers the analyst just used; null or empty means « the writer analyses too ».</summary>
+    public Task SetLastAnalystModelAsync(string? modelId, CancellationToken ct = default)
+        => this._settings.SetAsync(LastAnalystModelKey, modelId?.Trim() ?? string.Empty, ct);
+
     /// <summary>Builds the parameters for one agent's request to a model.</summary>
     public async Task<LlmParameters> BuildAsync(
         string modelId,
@@ -69,10 +90,13 @@ public sealed class ModelProfileService
 
         return defaults with
         {
-            Temperature = page?.Temperature ?? profile?.Temperature ?? agentTemperature,
+            Temperature = page?.Temperature
+                ?? (agent == AgentType.Narrator ? profile?.Temperature : null)
+                ?? agentTemperature,
             TopP = page?.TopP ?? profile?.TopP ?? defaults.TopP,
             MaxTokens = page?.MaxTokens ?? profile?.MaxTokens ?? defaults.MaxTokens,
             TopK = page?.TopK ?? profile?.TopK,
+            MinP = page?.MinP ?? profile?.MinP,
             RepeatPenalty = page?.RepeatPenalty ?? profile?.RepeatPenalty
                 ?? (LmStudioModelRef.IsLmStudioModel(modelId) ? DefaultLmStudioRepeatPenalty : null),
             PresencePenalty = page?.PresencePenalty ?? profile?.PresencePenalty,
@@ -93,6 +117,8 @@ public sealed class ModelProfileService
 
         if (p.TopK is { } topK)
             parts.Add($"top-k {topK}");
+        if (p.MinP is { } minP)
+            parts.Add($"min-p {Format(minP)}");
         if (p.RepeatPenalty is { } repeat)
             parts.Add($"pénalité de répétition {Format(repeat)}");
         if (p.PresencePenalty is { } presence)
