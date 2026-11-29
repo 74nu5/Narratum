@@ -71,11 +71,20 @@ public static class StoryContextAssembler
     /// <param name="fixedTokens">What the rest of the prompt weighs (instructions, bible, choice…).</param>
     /// <param name="estimate">The token estimate of a text.</param>
     /// <param name="maxFullPages">Recent pages to give in full at most, budget permitting.</param>
+    /// <param name="afterGlobal">
+    /// A section that changes rarely (the hidden secrets), placed right after the global summary:
+    /// before the parts that change every page, so the server can reuse it from its cache.
+    /// </param>
     public static AssembledContext Assemble(
-        StoryMemoryView memory, int budget, int fixedTokens, Func<string, int> estimate, int maxFullPages = MaxFullPages)
+        StoryMemoryView memory,
+        int budget,
+        int fixedTokens,
+        Func<string, int> estimate,
+        int maxFullPages = MaxFullPages,
+        string? afterGlobal = null)
     {
         if (memory.Pages.Count == 0)
-            return new AssembledContext(string.Empty, null, fixedTokens, budget, 0, 0, 0, false);
+            return new AssembledContext(afterGlobal ?? string.Empty, null, fixedTokens, budget, 0, 0, 0, false);
 
         var nextPage = memory.Pages[^1].PageIndex + 1;
         var global = memory.GlobalBefore(nextPage);
@@ -84,7 +93,7 @@ public static class StoryContextAssembler
 
         var full = new List<PageDigest> { latest };
         int Weight(IReadOnlyList<PageDigest> pages, IReadOnlyList<PageDigest> lines)
-            => fixedTokens + estimate(Render(global, lines, pages));
+            => fixedTokens + estimate(Render(global, afterGlobal, lines, pages));
         List<PageDigest> LinesFor(IReadOnlyList<PageDigest> pages)
             => [.. open.Where(p => !string.IsNullOrWhiteSpace(p.Summary) && pages.All(f => f.PageIndex != p.PageIndex))];
 
@@ -123,7 +132,7 @@ public static class StoryContextAssembler
         }
 
         return new AssembledContext(
-            Render(global, lines, full), RenderSummaries(global, lines), total, budget, full.Count, lines.Count, dropped, cut);
+            Render(global, afterGlobal, lines, full), RenderSummaries(global, lines), total, budget, full.Count, lines.Count, dropped, cut);
     }
 
     /// <summary>The summaries as a prompt section: the global one, then the open chapter page by page.</summary>
@@ -145,11 +154,19 @@ public static class StoryContextAssembler
         return sb.Length == 0 ? null : sb.ToString();
     }
 
-    private static string Render(string? global, IReadOnlyList<PageDigest> lines, IReadOnlyList<PageDigest> fullPages)
+    /// <summary>
+    /// The story context, from what changes least to what changes most: global summary, the rare
+    /// section, the open chapter page by page, then the pages in full.
+    /// </summary>
+    private static string Render(string? global, string? afterGlobal, IReadOnlyList<PageDigest> lines, IReadOnlyList<PageDigest> fullPages)
     {
         var sb = new StringBuilder();
-        if (RenderSummaries(global, lines) is { } summaries)
-            sb.Append(summaries).Append("\n\n");
+        if (RenderSummaries(global, []) is { } globalSection)
+            sb.Append(globalSection).Append("\n\n");
+        if (!string.IsNullOrWhiteSpace(afterGlobal))
+            sb.Append(afterGlobal.Trim()).Append("\n\n");
+        if (RenderSummaries(null, lines) is { } chapterSection)
+            sb.Append(chapterSection).Append("\n\n");
 
         sb.Append("PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :");
         foreach (var page in fullPages)

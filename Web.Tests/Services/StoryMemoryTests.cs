@@ -195,6 +195,18 @@ public sealed class StoryMemoryTests : IDisposable
     }
 
     [Fact]
+    public void Assemble_OrdersTheContextFromWhatChangesLeastToWhatChangesMost()
+    {
+        var result = StoryContextAssembler.Assemble(
+            LongStory(), budget: 100_000, fixedTokens: 500, Estimate, maxFullPages: 1, afterGlobal: "FILS CACHÉS :\n- un secret");
+
+        var s = result.Section;
+        var order = new[] { "le global", "FILS CACHÉS", "- Page 9 : résumé 9", "--- Page 11 ---" }.Select(x => s.IndexOf(x, StringComparison.Ordinal)).ToList();
+        order.Should().OnlyContain(i => i >= 0).And.BeInAscendingOrder();
+        result.SummaryText.Should().NotContain("FILS CACHÉS", "the analysts never see the hidden secrets through the summaries");
+    }
+
+    [Fact]
     public void Assemble_AShortStory_HasNoSummaryYet()
     {
         var memory = new StoryMemoryView([new PageDigest(0, "Ouverture.", null), new PageDigest(1, "Page un.", null)], []);
