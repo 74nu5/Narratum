@@ -19,10 +19,11 @@ public static class PageCorrector
     /// <summary>
     /// The page with the accepted corrections, what was corrected, and what was rejected and why.
     /// </summary>
-    public static CorrectionOutcome Apply(string text, IReadOnlyList<Inconsistency>? issues)
+    public static CorrectionOutcome Apply(string text, IReadOnlyList<Inconsistency>? issues, string? authorDirective = null)
     {
         var applied = new List<PageCorrection>();
         var rejected = new List<string>();
+        var asked = DirectiveWords(authorDirective);
 
         foreach (var issue in issues ?? [])
         {
@@ -41,6 +42,14 @@ public static class PageCorrector
             if (Why(sentence, correction) is { } refusal)
             {
                 rejected.Add($"« {Short(sentence)} » : {refusal}");
+                continue;
+            }
+
+            // Seen live on 29/11/2026: told the author asked for a red silk dress, the agent still
+            // put the grey sweater back, and the page then spoke of both.
+            if (Words(sentence).Intersect(asked).Except(Words(correction)).FirstOrDefault() is { } removed)
+            {
+                rejected.Add($"« {Short(sentence)} » : la correction retire ce que la consigne de l'auteur demande (« {removed.ToLowerInvariant()} »)");
                 continue;
             }
 
@@ -117,6 +126,15 @@ public static class PageCorrector
             .Replace('«', '"').Replace('»', '"').Replace('“', '"').Replace('”', '"');
         return Regex.Replace(Regex.Replace(folded, @"\s+", " "), @" (?=[.,;:!?…""])", string.Empty).Trim(' ', '"');
     }
+
+    /// <summary>Common words of a directive that say nothing of what it asks.</summary>
+    private static readonly HashSet<string> DirectiveStopWords =
+        ["DANS", "CETTE", "PAGE", "DECRIS", "DECRIRE", "SANS", "JAMAIS", "AVEC", "POUR", "PLUS", "ELLE", "MAIS",
+         "COMME", "TOUT", "TOUS", "SONT", "ETRE", "FAIT", "TRES", "QUAND", "PUIS", "AUSSI", "EXPLIQUER", "CHANGEMENT"];
+
+    // The words a correction must keep: those of the author's directive, without the common ones.
+    private static HashSet<string> DirectiveWords(string? directive)
+        => string.IsNullOrWhiteSpace(directive) ? [] : [.. Words(directive).Where(w => !DirectiveStopWords.Contains(w))];
 
     private static HashSet<string> Words(string text)
         => Regex.Split(NarratorNotes.Fold(text), @"[^\p{L}]+").Where(w => w.Length >= 4).ToHashSet(StringComparer.Ordinal);

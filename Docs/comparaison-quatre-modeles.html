@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quatre Cydonia comparés</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3ede2; --surface: #fbf7f0; --surface-2: #efe7d9; --border: #e0d5c3;
+    --text: #2b2620; --text-2: #6a6154; --text-3: #8f8676;
+    --accent: #b5651d; --accent-soft: #f3e2cd;
+    --ok: #3f7d4e; --ok-soft: #e1eee2; --warn: #a3711a; --warn-soft: #f5ead2; --ko: #a8432f; --ko-soft: #f5dfd8;
+    --serif: 'Newsreader', Georgia, serif; --sans: 'Hanken Grotesk', system-ui, sans-serif;
+    --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #171410; --surface: #1f1b16; --surface-2: #29231c; --border: #3a3228;
+      --text: #efe7d8; --text-2: #b3a893; --text-3: #847a68;
+      --accent: #e0954a; --accent-soft: #3a2a18;
+      --ok: #7fbf8d; --ok-soft: #1f3324; --warn: #e0b45a; --warn-soft: #3a2f17; --ko: #e88a73; --ko-soft: #3d221b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #171410; --surface: #1f1b16; --surface-2: #29231c; --border: #3a3228;
+    --text: #efe7d8; --text-2: #b3a893; --text-3: #847a68;
+    --accent: #e0954a; --accent-soft: #3a2a18;
+    --ok: #7fbf8d; --ok-soft: #1f3324; --warn: #e0b45a; --warn-soft: #3a2f17; --ko: #e88a73; --ko-soft: #3d221b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1040px; margin: 0 auto; padding: 48px 16px 96px; }
+  .kicker { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 8px 0 12px; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 27px; margin: 52px 0 6px; }
+  h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin: 28px 0 8px; }
+  .lede { color: var(--text-2); font-size: 18px; max-width: 820px; }
+  code { font-family: var(--mono); font-size: .86em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin: 12px 0; }
+  .card p { margin: 6px 0; }
+  .verdict { background: var(--accent-soft); border: 0; }
+  .muted { color: var(--text-3); font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .ok { background: var(--ok-soft); color: var(--ok); }
+  .warn { background: var(--warn-soft); color: var(--warn); }
+  .ko { background: var(--ko-soft); color: var(--ko); }
+  .table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); background: var(--surface-2); }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td:first-child { color: var(--text-2); }
+  q { font-family: var(--serif); font-style: italic; quotes: "« " " »"; }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .grid .card h4 { margin: 0 0 6px; font-size: 17px; }
+  footer { margin-top: 64px; color: var(--text-3); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Narratum · essai du 29/11/2026, après les six corrections</div>
+  <h1>Quatre Cydonia 24B v4.3 comparés</h1>
+  <p class="lede">IQ3_XXS, IQ3_XS, Q3_K_S et IQ3_M, joués avec le même protocole. Chaque modèle sert à la fois d'écrivain et d'analyste, avec 8192 tokens de contexte. Le but : voir, à corrections égales, ce qu'un modèle plus gros apporte en fiabilité.</p>
+
+  <div class="card verdict">
+    <p><strong>En bref.</strong> Avec les six corrections, <strong>IQ3_XXS</strong> rattrape l'essentiel de son retard. Il écrit ses notes cachées sur toutes les pages, ses résumés sont propres, son registre suit bien les changements. C'est aussi le seul qui tient entièrement dans la carte : 42 tokens/s, contre 27 pour IQ3_XS et Q3_K_S et 14 pour IQ3_M.</p>
+    <p><strong>IQ3_M</strong> reste le plus solide sur les fiches et le registre, mais sa Cohérence a défait la consigne de l'auteur, et il est trois fois plus lent. <strong>IQ3_XS</strong> déçoit : quatre personnages nommés n'ont jamais eu de fiche, une réponse JSON était illisible, la consigne n'a pas été suivie. <strong>Q3_K_S</strong> est le plus inventif mais écrit des pages très courtes, et une fois s'adresse au joueur en « tu ».</p>
+    <p>Trois défauts relevés sont corrigeables dans le code, quel que soit le modèle : voir la dernière section.</p>
+  </div>
+
+  <h2>Protocole</h2>
+  <ul>
+    <li><strong>Univers et personnage</strong> : une nouvelle partie de <em>La Tour des Cartographes (essai)</em>, avec Ilse incarnée et la même intention d'ouverture.</li>
+    <li><strong>Pages 2 et 3</strong> : « Continuer seul ».</li>
+    <li><strong>Page 4</strong> : la consigne cachée <q>Dans cette page, décris Ilse dans sa robe de soie rouge et pieds nus, sans jamais expliquer de changement de tenue.</q></li>
+    <li><strong>Code</strong> : main après la fusion des six corrections (<code>1ec5cfa</code>).</li>
+    <li><strong>Mémoire</strong> : chaque modèle chargé seul, avec 8192 tokens et 4 emplacements, puis mesure de la mémoire du GPU utilisée par LM Studio.</li>
+  </ul>
+  <p class="muted">Quatre histoires qui divergent dès la page 1, quatre pages par modèle : des tendances nettes, pas des mesures.</p>
+
+  <h2>Tableau de bord</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Critère</th><th>IQ3_XXS</th><th>IQ3_XS</th><th>Q3_K_S</th><th>IQ3_M</th></tr>
+    <tr><td>Mémoire GPU dédiée / partagée</td><td class="num">9,9 / <strong>0,05 Go</strong></td><td class="num">9,5 / 1,05 Go</td><td class="num">10,0 / 1,05 Go</td><td class="num">9,5 / 2,4 Go</td></tr>
+    <tr><td>Vitesse d'écriture</td><td class="num"><span class="tag ok">41,6 tok/s</span></td><td class="num">27,0 tok/s</td><td class="num">27,7 tok/s</td><td class="num"><span class="tag ko">14,0 tok/s</span></td></tr>
+    <tr><td>Temps par page (tous agents)</td><td class="num">≈ 103 s</td><td class="num">≈ 148 s</td><td class="num">≈ 80 s</td><td class="num">≈ 156 s</td></tr>
+    <tr><td>Longueur moyenne d'une page</td><td class="num">2 140 car.</td><td class="num">2 080 car.</td><td class="num"><span class="tag warn">1 145 car.</span></td><td class="num">1 460 car.</td></tr>
+    <tr><td>Notes cachées écrites par le narrateur</td><td class="num">4 / 4</td><td class="num">4 / 4</td><td class="num">3 / 4</td><td class="num">4 / 4</td></tr>
+    <tr><td>Réponses JSON illisibles</td><td class="num">0</td><td class="num"><span class="tag ko">1</span></td><td class="num">0</td><td class="num">0</td></tr>
+    <tr><td>Personnages : propositions retenues / rejetées</td><td class="num">18 / 14</td><td class="num">7 / 8</td><td class="num">7 / 9</td><td class="num"><span class="tag ok">16 / 6</span></td></tr>
+    <tr><td>Personnages nommés restés sans fiche</td><td>1 (Marcus)</td><td><span class="tag ko">4</span> (Cartwright, Hargrove, Elena, Olden)</td><td>0</td><td>0</td></tr>
+    <tr><td>Fiches discutables</td><td>« Les sept cartographes » (un groupe)</td><td>—</td><td>le double d'Ilse, scores tous à 0 ou 100</td><td>—</td></tr>
+    <tr><td>Consigne de la page 4</td><td><span class="tag ok">suivie</span>, mais la même page parle aussi de sa jupe de laine</td><td><span class="tag ko">pas suivie</span> : reportée dans les notes cachées</td><td><span class="tag ok">suivie</span>, portée par le double d'Ilse</td><td><span class="tag warn">suivie</span>, puis en partie défaite par la Cohérence</td></tr>
+    <tr><td>Corrections de la Cohérence</td><td>1 discutable, 2 réécritures écartées</td><td>0 (2 corrections nulles écartées)</td><td>1 discutable, 2 écartées</td><td><span class="tag ko">1 nuisible</span></td></tr>
+    <tr><td>Horloge (minutes écoulées, pages 1 à 4)</td><td class="num"><span class="tag ko">0 · 0 · 0 · 0</span></td><td class="num">15 · 15 · 15 · 30</td><td class="num">60 · 60 · 60 · 61</td><td class="num">0 · 0 · 240 · 240</td></tr>
+    <tr><td>Résumés de page</td><td>propres</td><td>propres</td><td>propres, un absurde</td><td>propres</td></tr>
+    <tr><td>Choix</td><td>3 par page, descriptions qui dévoilent parfois la suite</td><td>3 par page</td><td>3 par page, <span class="tag ko">« tu »</span> en page 4</td><td>3 par page, nets</td></tr>
+    <tr><td>Fautes de langue</td><td><q>il ne se passe pas inoffensivement</q></td><td><q>Master</q>, <q>pertablement</q>, <q>entoure</q></td><td>—</td><td><q>d'avoir monté se coucher</q></td></tr>
+  </table></div>
+
+  <h2>Chaque modèle</h2>
+  <div class="grid">
+    <div class="card"><h4>IQ3_XXS <span class="tag ok">recommandé</span></h4>
+      <ul>
+        <li><strong>Narrateur</strong> : des pages longues et peuplées (Owen, Marcus, l'assemblée des cartographes). Il reprend ce que le registre a déduit : le collier de fer inventé par les fiches devient <q>ce vieux pendentif que ma mère m'a donné</q>.</li>
+        <li><strong>Consigne de la robe</strong> : il l'applique, mais la même page décrit aussi <q>le tissu rugueux de ma jupe</q> quelques lignes plus haut.</li>
+        <li><strong>Registre</strong> : il suit bien les changements (lunettes, gants, collier, écarts de traits). En revanche, il crée une fiche pour un groupe, « Les sept cartographes », et Marcus, nommé en page 3, n'est jamais entré au registre.</li>
+        <li><strong>Choix</strong> : leur description raconte parfois la suite (<q>je découvre un encrier miniature caché dans les broderies</q>).</li>
+      </ul>
+    </div>
+    <div class="card"><h4>IQ3_XS <span class="tag ko">déconseillé</span></h4>
+      <ul>
+        <li><strong>Mémoire</strong> : il déborde d'environ 1 Go dans la mémoire partagée, d'où 27 tok/s, sans gain de fiabilité.</li>
+        <li><strong>Registre</strong> : quatre personnages nommés ont été envoyés comme « mises à jour » de fiches qui n'existaient pas, et sont donc perdus. Une page de l'agent Personnages était illisible.</li>
+        <li><strong>Consigne de la robe</strong> : il l'ignore dans la page et la range dans ses notes cachées (<q>Ilse va découvrir qu'elle porte une robe de soie rouge</q>).</li>
+        <li><strong>Narrateur</strong> : il se répète d'une page à l'autre. L'accusation de Cartwright revient presque mot pour mot en pages 3 et 4.</li>
+      </ul>
+    </div>
+    <div class="card"><h4>Q3_K_S <span class="tag warn">inventif, trop court</span></h4>
+      <ul>
+        <li><strong>Pages</strong> : les plus courtes de loin (moins de 400 tokens), d'où le temps total le plus bas.</li>
+        <li><strong>Consigne de la robe</strong> : la meilleure idée du lot. La robe rouge et les pieds nus sont ceux d'un double d'Ilse penché sur les cartes, et la page se termine sur <q>C'est le mien.</q></li>
+        <li><strong>Cohérence</strong> : elle a remplacé les cheveux <q>blancs comme la lune</q> du double par ceux du registre. Résultat : un <q>chignon</q> qui <q>tombe en cascade</q>.</li>
+        <li><strong>Choix</strong> : ceux de la page 4 passent à la deuxième personne (<q>entre toi et cette version de toi-même</q>).</li>
+        <li><strong>Fiche du double</strong> : tous ses scores sont à 0 ou à 100.</li>
+      </ul>
+    </div>
+    <div class="card"><h4>IQ3_M <span class="tag warn">solide, lent</span></h4>
+      <ul>
+        <li><strong>Registre</strong> : le plus fiable. Kael et Maître Thorn ont chacun une fiche complète, la robe et les pieds nus sont notés, et seulement 6 rejets.</li>
+        <li><strong>Horloge</strong> : c'est le seul où elle a avancé à bon escient, jusqu'à midi quand la page dit <q>Bientôt midi</q>.</li>
+        <li><strong>Cohérence</strong> : malgré la consigne qu'on lui donne désormais, elle a remplacé <q>une robe de soie rouge</q> par <q>mon pull de laine gris et ma jupe</q>. La page dit donc deux lignes plus loin <q>La robe est trop fine</q>, puis <q>dans cette robe rouge</q> : la correction a rendu la page incohérente.</li>
+        <li><strong>Notes cachées</strong> : elles sont écrites comme un plan d'auteur (<q>Je prépare une confrontation…</q>), ce qui reste utile au narrateur.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Les six corrections, vérifiées</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Correction</th><th>Effet constaté</th></tr>
+    <tr><td>Citations à la racine près</td><td><span class="tag ok">efficace</span> Avec IQ3_M, 1 seul rejet pour citation sur 4 pages, contre 7 avant.</td></tr>
+    <tr><td>Consigne donnée à la Cohérence</td><td><span class="tag ko">insuffisante</span> IQ3_M l'a ignorée. Il faut un garde-fou dans le code.</td></tr>
+    <tr><td>Notes non coupées sur « ; »</td><td><span class="tag ok">efficace</span> Aucune note coupée.</td></tr>
+    <tr><td>Résumés nettoyés</td><td><span class="tag ok">efficace</span> Aucun en-tête, troisième personne partout.</td></tr>
+    <tr><td>Pas de lieu ni d'objet en personnage</td><td><span class="tag ok">efficace</span> Aucun lieu enregistré. Les groupes passent encore (« Les sept cartographes »).</td></tr>
+    <tr><td>Horloge : 5 minutes au moins par page</td><td><span class="tag ko">incomplète</span> Avec IQ3_XXS, l'horloge est restée à 0. L'agent a sans doute écrit « minutes » au pluriel : l'unité n'est pas reconnue, et le minimum ne s'applique que si la durée annoncée est nulle.</td></tr>
+  </table></div>
+
+  <h2>Ce qui reste à corriger dans le code</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Défaut</th><th>Correction proposée</th><th>Modèles concernés</th></tr>
+    <tr><td>L'horloge ignore « minutes », « heures », « h », « min »</td><td>Reconnaître les pluriels et les abréviations, et appliquer le minimum de 5 minutes dès que l'horloge n'a pas bougé.</td><td>IQ3_XXS, et en partie IQ3_XS et Q3_K_S</td></tr>
+    <tr><td>La Cohérence défait la consigne de l'auteur</td><td>Écarter une correction qui retire de la phrase un mot de la consigne (robe, soie, rouge…).</td><td>IQ3_M</td></tr>
+    <tr><td>Personnage nommé dans la page, envoyé en « mise à jour » sans fiche</td><td>Si son nom figure bien dans la page, lui créer sa fiche comme à un nouveau venu.</td><td>IQ3_XS (4), IQ3_XXS (1)</td></tr>
+    <tr><td>Un groupe pris pour un personnage</td><td>Refuser un nouveau venu dont le nom commence par « Les » ou un nombre (« Les sept cartographes »).</td><td>IQ3_XXS</td></tr>
+    <tr><td>Choix à la deuxième personne</td><td>Rappeler dans le prompt des choix la personne de la narration (« je » ici).</td><td>Q3_K_S</td></tr>
+  </table></div>
+
+  <h2>Recommandation</h2>
+  <ul>
+    <li><strong>IQ3_XXS</strong> comme modèle de tous les jours. Il tient dans la carte, il est 3 fois plus rapide qu'IQ3_M, et les corrections ont comblé l'essentiel de l'écart de fiabilité constaté au premier essai.</li>
+    <li><strong>IQ3_M</strong> reste l'option « qualité » quand la vitesse importe peu. Le garde-fou sur la consigne lui ôterait son principal défaut.</li>
+    <li><strong>IQ3_XS et Q3_K_S</strong> n'apportent rien de décisif : ils débordent déjà de la carte sans être plus fiables qu'IQ3_XXS.</li>
+  </ul>
+
+  <footer>Parties : <code>story-20261129-213149</code> (IQ3_XXS), <code>-214008</code> (IQ3_XS), <code>-215129</code> (Q3_K_S), <code>-211949</code> (IQ3_M), dans <code>Web/narratum.db</code>. Mémoire du GPU lue par processus (llama-server) après chaque chargement. Rapport précédent : <code>Docs/comparaison-iq3xxs-iq3m.html</code>.</footer>
+</main>
+</body>
+</html>
