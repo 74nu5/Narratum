@@ -56,9 +56,10 @@ public static class ModelDisplay
         }
 
         if (LmStudioModelRef.IsLmStudioModel(modelId))
-            return $"🖥 {LmStudioModelRef.Parse(modelId)} · LM Studio (local)";
+            return $"🖥 {LmStudioModelRef.Parse(modelId)} · LM Studio";
 
+        // Foundry Local: say so, « local » alone reads like any local server (LM Studio is local too).
         var label = catalogue.FirstOrDefault(m => m.Id == modelId)?.Label ?? modelId;
-        return $"💻 {label} · local";
+        return label.StartsWith("💻", StringComparison.Ordinal) ? label : $"💻 {label} · Foundry Local";
     }
 }

@@ -172,6 +172,16 @@ public sealed class ModelProfileServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SubscriptionChoice_IsRemembered_LocalIncluded()
+    {
+        (await _service.GetSubscriptionChoiceAsync()).Should().BeNull();
+
+        await _service.SetSubscriptionChoiceAsync(AzureFoundryState.LocalOnly);
+
+        (await _service.GetSubscriptionChoiceAsync()).Should().Be("local");
+    }
+
+    [Fact]
     public void Describe_ListsOnlyTheValuesSent()
     {
         var text = ModelProfileService.Describe(LlmParameters.Default with { Temperature = 0.85, RepeatPenalty = 1.1 });

@@ -70,7 +70,8 @@
                 {
                     <div style="margin-bottom:20px">
                         <label class="fld-label">Souscription Azure</label>
-                        <select class="field" @bind="this.currentSubscription" @bind:after="OnSubscriptionChanged" disabled="@(this.subscriptions.Count < 2)">
+                        <select class="field" @bind="this.currentSubscription" @bind:after="OnSubscriptionChanged">
+                            <option value="@AzureFoundryState.LocalOnly">🖥 Local — sans souscription Azure</option>
                             @foreach (var s in this.subscriptions)
                             {
                                 <option value="@s.SubscriptionId">☁ @s.DisplayName</option>

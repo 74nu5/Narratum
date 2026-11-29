@@ -152,6 +152,10 @@ public sealed class StoryMemoryService
     public async Task<StoryMemoryView> LoadAsync(string slotName, CancellationToken ct = default)
         => new(await this._memory.GetPagesAsync(slotName, ct), await this._memory.GetChaptersAsync(slotName, ct));
 
+    /// <summary>True when writing page <paramref name="lastWrittenPage"/> closes a chapter (or catches one up).</summary>
+    public async Task<bool> WillCloseChapterAsync(string slotName, int lastWrittenPage, CancellationToken ct = default)
+        => ChapterPlan.Pending(await this._memory.GetChaptersAsync(slotName, ct), await this.GetSettingsAsync(ct), lastWrittenPage).Count > 0;
+
     /// <summary>Stores a page's summary.</summary>
     public Task SavePageSummaryAsync(string slotName, int pageIndex, string summary, CancellationToken ct = default)
         => this._memory.SavePageSummaryAsync(slotName, pageIndex, summary, ct);

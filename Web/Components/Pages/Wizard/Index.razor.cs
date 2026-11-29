@@ -52,6 +52,12 @@ public partial class Index
         this.localModels = await this.ModelCatalog.GetModelsAsync(this.LlmClient);
         this.subscriptions = await this.AzureState.GetSubscriptionsAsync();
         this.currentSubscription = this.AzureState.CurrentSubscriptionId;
+        if (await this.Profiles.GetSubscriptionChoiceAsync() is { } saved
+            && (saved == AzureFoundryState.LocalOnly || this.subscriptions.Any(s => s.SubscriptionId == saved)))
+        {
+            this.AzureState.SetCurrentSubscription(saved);
+            this.currentSubscription = saved;
+        }
         await this.RebuildModelListAsync();
 
         // The writer used last is the default here too (decision D4).
@@ -77,7 +83,10 @@ public partial class Index
             return;
 
         this.AzureState.SetCurrentSubscription(this.currentSubscription);
+        await this.Profiles.SetSubscriptionChoiceAsync(this.currentSubscription);
         await this.RebuildModelListAsync();
+        if (this.models.All(m => m.Id != this.model))
+            this.model = this.models.FirstOrDefault()?.Id ?? this.model;
     }
 
     private bool CanProceed => this.currentStep switch

@@ -311,8 +311,12 @@ public class GenerationService : IGenerationService
         SamplingOverride? samplingOverride = null,
         Action<GenerationNotice>? onNotice = null,
         string? analystModel = null,
+        Action<GenerationProgress>? onProgress = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
+        void Started(string step) => onProgress?.Invoke(new GenerationProgress(step));
+        void Ended(string step, AgentTraceInfo result) => onProgress?.Invoke(new GenerationProgress(step, result));
+
         using var scope = _logger.BeginScope(new Dictionary<string, object>
         {
             ["SlotName"] = slotName,
@@ -359,8 +363,12 @@ public class GenerationService : IGenerationService
 
         // 1. The story's memory (step 3): no agent rereads the whole story any more. A story begun
         // before step 3, or a page whose summary failed, catches up here — usually nothing to do.
-        if (_memory is not null)
-            traces.AddRange(await _memory.CatchUpAsync(slotName, world, latestPage.PageIndex, AnalystRunner(analyst), ct));
+        Started(GenerationTimeline.Memory);
+        var memoryTimer = Stopwatch.StartNew();
+        var catchUp = _memory is null
+            ? []
+            : await _memory.CatchUpAsync(slotName, world, latestPage.PageIndex, AnalystRunner(analyst), ct);
+        traces.AddRange(catchUp);
 
         var memory = _memory is null
             ? StoryMemoryView.LatestOnly(latestPage.PageIndex, latestPage.NarrativeText)
@@ -414,6 +422,10 @@ public class GenerationService : IGenerationService
             "Mémoire", "Résumés transmis au narrateur",
             assembled.SummaryText ?? "(histoire encore courte : pages intégrales seulement)", 0));
         traces.Add(new AgentTraceInfo("Contexte", "Budget du narrateur", assembled.Describe(), 0, chosenModel));
+        memoryTimer.Stop();
+        Ended(GenerationTimeline.Memory, new AgentTraceInfo(
+            "Mémoire", "Préparation de la mémoire", assembled.Describe(), memoryTimer.Elapsed.TotalMilliseconds, analyst,
+            Sum(catchUp, t => t.PromptTokens), Sum(catchUp, t => t.CompletionTokens)));
 
         var narratorUsage = new LlmUsage();
         var narratorRequest = new LlmRequest(
@@ -429,6 +441,7 @@ public class GenerationService : IGenerationService
 
         // The loop guard cuts the stream as soon as the narrator repeats itself (decision D3):
         // leaving the loop to run to the token cap would also feed it to every agent below.
+        Started(GenerationTimeline.Narrator);
         var narratorTimer = Stopwatch.StartNew();
         var builder = new StringBuilder();
         var loopGuard = new RepetitionLoopDetector();
@@ -462,6 +475,7 @@ public class GenerationService : IGenerationService
         traces.Add(new AgentTraceInfo(
             "Narrateur", "Écrit la prose (texte affiché)", fullText, narratorTimer.Elapsed.TotalMilliseconds, chosenModel,
             Tokens(narratorUsage).Prompt, Tokens(narratorUsage).Completion, firstTokenMs));
+        Ended(GenerationTimeline.Narrator, traces[^1]);
         Observe(narratorRequest, narratorUsage);
         if (narratorUsage.HasData)
         {
@@ -498,6 +512,8 @@ public class GenerationService : IGenerationService
         // just watched it stream in — the post-generation agents below must never cost them
         // that page (a slow/failing agent used to abort before the save ran).
         var newPageIndex = latestPage.PageIndex + 1;
+        Started(GenerationTimeline.Save);
+        var saveTimer = Stopwatch.StartNew();
         var saveResult = await _storyRepository.SavePageAsync(
             slotName, newPageIndex, fullText, intentDescription, chosenModel, storyState, ct);
 
@@ -507,30 +523,39 @@ public class GenerationService : IGenerationService
             throw new InvalidOperationException(saveFailure.Message);
         }
 
+        saveTimer.Stop();
+        traces.Add(new AgentTraceInfo("Enregistrement", "Page enregistrée", $"Page {newPageIndex}", saveTimer.Elapsed.TotalMilliseconds));
+        Ended(GenerationTimeline.Save, traces[^1]);
+
         // From here on, every agent runs on the analyst and opens its message with the same context
         // (bible › summary › intent › page): the model reads it once, then reuses it (design 2.E).
         var pageContext = AnalystPrompts.PageContext(
             world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
 
         // The page's own summary first (step 3): the memory's first level, on the warm prefix.
+        Started(GenerationTimeline.PageSummary);
         var pageSummary = await RunAgentAsync(
             AgentType.Summary, "Résumé de page", "Résume la page pour la mémoire de l'histoire",
             AnalystPrompts.Request(pageContext, "Résumé de page", AnalystPrompts.PageSummary()), analyst, ct);
         traces.Add(pageSummary);
+        Ended(GenerationTimeline.PageSummary, pageSummary);
         if (_memory is not null && UsableOutput(pageSummary.Output) is { } pageSummaryText)
             await _memory.SavePageSummaryAsync(slotName, newPageIndex, pageSummaryText, ct);
 
         // 3. Consistency agent — checks the page against the bible and the previous page (in the
         // context), and against the facts the characters' sheets have gathered so far.
         var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
+        Started(GenerationTimeline.Consistency);
         traces.Add(await RunAgentAsync(
             AgentType.Consistency, "Cohérence", "Vérifie le texte contre les faits établis",
             AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(EstablishedFacts(previousRoster, storyState))),
             analyst, ct));
+        Ended(GenerationTimeline.Consistency, traces[^1]);
 
         // 4. Character agent — maintains an evolving roster (role, description, arc, key facts per
         // character): the previous page's roster, updated with this page, persisted for the UI.
         var knownNames = storyState.Characters.Values.Select(c => c.Name).ToList();
+        Started(GenerationTimeline.Characters);
         var characterTimer = Stopwatch.StartNew();
         var characterUsage = new LlmUsage();
         var roster = StoryCharacters.Merge(
@@ -553,9 +578,11 @@ public class GenerationService : IGenerationService
             analyst,
             Tokens(characterUsage).Prompt,
             Tokens(characterUsage).Completion));
+        Ended(GenerationTimeline.Characters, traces[^1]);
 
         // 5. Choice agent — proposes exactly 3 next-step options (structured output), persisted
         // for the UI. Best effort: the page is already saved, so a failure just yields fallbacks.
+        Started(GenerationTimeline.Choices);
         var choiceTimer = Stopwatch.StartNew();
         var choiceUsage = new LlmUsage();
         var choices = await GenerateChoicesAsync(pageContext, analyst, choiceUsage, ct);
@@ -576,9 +603,11 @@ public class GenerationService : IGenerationService
             analyst,
             Tokens(choiceUsage).Prompt,
             Tokens(choiceUsage).Completion));
+        Ended(GenerationTimeline.Choices, traces[^1]);
 
         // 6. Secret agent — tracks revealed/hidden information (structured), persisted. Hidden
         // secrets feed later pages' narrator for genuine continuity (see above).
+        Started(GenerationTimeline.Secrets);
         var secretTimer = Stopwatch.StartNew();
         var secretUsage = new LlmUsage();
         var secrets = await GenerateSecretsAsync(pageContext, analyst, secretUsage, ct);
@@ -599,11 +628,13 @@ public class GenerationService : IGenerationService
             analyst,
             Tokens(secretUsage).Prompt,
             Tokens(secretUsage).Completion));
+        Ended(GenerationTimeline.Secrets, traces[^1]);
 
         // 7. Image — two-stage: an ImagePrompt agent turns the page into a visual prompt, then the
         // chosen image model renders it. Only when the user picked an image model; best-effort.
         if (_imageGenerator.CanHandle(imageModel))
         {
+            Started(GenerationTimeline.Image);
             var imageTimer = Stopwatch.StartNew();
             var (imagePath, imagePrompt) = await GenerateImageAsync(
                 slotName, newPageIndex, fullText, pageContext, imageModel!, analyst, ct);
@@ -624,15 +655,22 @@ public class GenerationService : IGenerationService
                 imagePath is not null ? $"{imagePath}\n« {imagePrompt} »" : $"(échec) prompt : {imagePrompt}",
                 imageTimer.Elapsed.TotalMilliseconds,
                 analyst));
+            Ended(GenerationTimeline.Image, traces[^1]);
         }
 
         // A chapter whose last page this is closes now (decision D8): its summary and the new global
         // summary are ready for the next page, whose narrator then starts at once.
-        if (_memory is not null)
+        if (_memory is not null && await _memory.WillCloseChapterAsync(slotName, newPageIndex, ct))
         {
             try
             {
-                traces.AddRange(await _memory.CatchUpAsync(slotName, world, newPageIndex, AnalystRunner(analyst), ct));
+                Started(GenerationTimeline.Chapter);
+                var closing = await _memory.CatchUpAsync(slotName, world, newPageIndex, AnalystRunner(analyst), ct);
+                traces.AddRange(closing);
+                Ended(GenerationTimeline.Chapter, new AgentTraceInfo(
+                    "Clôture du chapitre", "Résumé du chapitre et résumé global",
+                    string.Join("\n\n", closing.Select(t => t.Output)), closing.Sum(t => t.DurationMs), analyst,
+                    Sum(closing, t => t.PromptTokens), Sum(closing, t => t.CompletionTokens)));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -734,6 +772,13 @@ public class GenerationService : IGenerationService
     private static IEnumerable<string> EstablishedFacts(IReadOnlyList<CharacterProfile> roster, StoryState state)
         => roster.SelectMany(c => c.KeyFacts.Select(f => $"{c.Name} : {f}"))
             .Concat(state.Characters.Values.SelectMany(c => c.KnownFacts));
+
+    /// <summary>A token total over several traces, null when none had a count.</summary>
+    private static int? Sum(IEnumerable<AgentTraceInfo> traces, Func<AgentTraceInfo, int?> tokens)
+    {
+        var counted = traces.Select(tokens).Where(t => t is not null).ToList();
+        return counted.Count == 0 ? null : counted.Sum();
+    }
 
     /// <summary>A usage as trace fields: nulls when the server gave no count.</summary>
     private static (int? Prompt, int? Completion) Tokens(LlmUsage usage)
