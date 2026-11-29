@@ -207,6 +207,7 @@ public static class AnalystPrompts
           .Append("« Scene » :\n")
           .Append("- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page ")
           .Append("depuis la fin de la précédente ; 0 si elle enchaîne sans pause ; un saut annoncé (« trois semaines plus tard ») se compte en entier ;\n")
+          .Append("- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), même s'il ne change pas ;\n")
           .Append("- « Place » : le lieu à la fin de la page ;\n")
           .Append("- « Present » : les personnages présents à la fin de la page, sous leur nom de fiche.\n")
           .Append("« Updates » : seulement les personnages connus qui apparaissent dans la page, sous leur nom de fiche exact :\n")

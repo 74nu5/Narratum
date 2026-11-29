@@ -19,7 +19,8 @@ public sealed record SceneReport(
 /// <param name="ElapsedUnit">minute, heure, jour, semaine, mois or année.</param>
 /// <param name="Place">The place at the end of the page.</param>
 /// <param name="Present">Who is present at the end of the page.</param>
-public sealed record SceneUpdate(int ElapsedAmount, string? ElapsedUnit, string? Place, IReadOnlyList<string>? Present);
+/// <param name="Moment">The moment of the day at the end of the page (aube, matin, midi, après-midi, soir, nuit).</param>
+public sealed record SceneUpdate(int ElapsedAmount, string? ElapsedUnit, string? Place, IReadOnlyList<string>? Present, string? Moment = null);
 
 /// <summary>What the page changes for a character already known.</summary>
 /// <param name="Name">The name or another name of a register sheet.</param>

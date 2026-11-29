@@ -28,6 +28,7 @@ public sealed record SceneSettings(
     public static SceneSettings Default { get; } = new();
 
     /// <summary>Gets a value indicating whether this universe counts with a calendar.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsCalendar => this.Mode == CalendarMode && this.StartDateTime is not null;
 }
 
@@ -107,6 +108,45 @@ public static class StoryClock
         var moment = Moments.Last(m => m.StartHour <= hourOfDay).Name;
         return $"Jour {day}, {moment}";
     }
+
+    /// <summary>
+    /// Moves the clock on to the moment of the day the page ends at, when it is not there yet: to
+    /// the next start of that moment, never backwards. Seen live on 29/11/2026: the analyst said no
+    /// time had passed on a page where « la lumière grise du matin a cédé à l'obscurité » — naming
+    /// the moment is easier for a model than measuring a duration.
+    /// </summary>
+    public static long? SnapToMoment(SceneSettings settings, long? elapsedMinutes, string? moment)
+    {
+        if (elapsedMinutes is not { } elapsed || string.IsNullOrWhiteSpace(moment))
+            return elapsedMinutes;
+
+        var target = moment.Trim();
+        var starts = Moments.Where(m => string.Equals(m.Name, target, StringComparison.OrdinalIgnoreCase)).Select(m => m.StartHour).ToList();
+        if (starts.Count == 0)
+            return elapsed;
+
+        var absolute = OriginMinuteOfDay(settings) + elapsed;
+        var hourOfDay = (int)(absolute % 1440 / 60);
+        if (string.Equals(Moments.Last(m => m.StartHour <= hourOfDay).Name, target, StringComparison.OrdinalIgnoreCase))
+            return elapsed;
+
+        var dayStart = absolute - (absolute % 1440);
+        for (var day = 0; day <= 1; day++)
+        {
+            foreach (var hour in starts.Order())
+            {
+                var at = dayStart + (day * 1440) + (hour * 60);
+                if (at > absolute)
+                    return elapsed + (at - absolute);
+            }
+        }
+
+        return elapsed;
+    }
+
+    /// <summary>The minute of the day the clock's zero falls on.</summary>
+    private static long OriginMinuteOfDay(SceneSettings settings)
+        => settings.IsCalendar ? (long)settings.StartDateTime!.Value.TimeOfDay.TotalMinutes : StartMinuteOfDay(settings);
 
     /// <summary>
     /// Moves the clock forward: a negative or unknown duration moves nothing, a duration beyond

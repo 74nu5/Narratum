@@ -210,7 +210,8 @@ public static class CharacterRegister
         // 4. The scene: the clock moves by what the agent measured, the place follows.
         var before = input.SceneBefore;
         var elapsed = report?.Scene is { } s
-            ? StoryClock.Advance(input.Settings, before.ElapsedMinutes, s.ElapsedAmount, s.ElapsedUnit)
+            ? StoryClock.SnapToMoment(
+                input.Settings, StoryClock.Advance(input.Settings, before.ElapsedMinutes, s.ElapsedAmount, s.ElapsedUnit), s.Moment)
             : before.ElapsedMinutes;
         var place = PlaceOf(report?.Scene?.Place, input.PlaceNames) ?? before.Place;
         var scene = new SceneState(elapsed, place, present);

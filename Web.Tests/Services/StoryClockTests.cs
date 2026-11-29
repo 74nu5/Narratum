@@ -63,4 +63,18 @@ public sealed class StoryClockTests
         noDate.CalendarWithoutDate.Should().BeTrue();
         noDate.ToSettings().IsCalendar.Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData(0, "nuit", "Jour 1, nuit")]
+    [InlineData(0, "matin", "Jour 1, matin")]
+    [InlineData(12 * 60, "matin", "Jour 2, matin")]
+    [InlineData(60, "soir", "Jour 1, soir")]
+    [InlineData(0, "crépuscule", "Jour 1, matin")]
+    [InlineData(0, null, "Jour 1, matin")]
+    public void SnapToMoment_MovesOnToTheMomentThePageEndsAt_NeverBack(long elapsed, string? moment, string expected)
+        => StoryClock.Describe(SceneSettings.Default, StoryClock.SnapToMoment(SceneSettings.Default, elapsed, moment)).Should().Be(expected);
+
+    [Fact]
+    public void SnapToMoment_WorksOnTheCalendarToo()
+        => StoryClock.Describe(Calendar, StoryClock.SnapToMoment(Calendar, 0, "soir")).Should().StartWith("lundi 12 mars 1888, 18 h 00");
 }
