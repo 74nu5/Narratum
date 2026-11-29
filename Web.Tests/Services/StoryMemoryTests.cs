@@ -223,7 +223,7 @@ public sealed class StoryMemoryTests : IDisposable
         var second = StoryContextAssembler.Assemble(after, 100_000, 500, Estimate, maxFullPages: 1, afterGlobal: "FILS CACHÉS DES CHAPITRES CLOS", withSecrets: true).Section;
 
         first.Should().Contain("- Page 10 : résumé 10 — en secret : secret 10").And.NotContain("révélé");
-        first.Should().Contain("--- Page 11 ---\nTexte de la page 11.\n(En secret, à ne pas révéler : secret 11)");
+        first.Should().Contain("--- Page 11 ---\nTexte de la page 11.\n=== NOTES CACHÉES ===\n- secret 11");
         var stable = first[..first.IndexOf("PAGES RÉCENTES", StringComparison.Ordinal)].TrimEnd();
         second.Should().StartWith(stable, "the next page's prompt only adds a line before the latest page");
     }

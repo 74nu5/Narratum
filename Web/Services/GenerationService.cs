@@ -418,7 +418,10 @@ public class GenerationService : IGenerationService
 
         // 2. Narrator agent — the user-visible prose, streamed live, on the writer. Its story context
         // is assembled under the budget of the model's loaded context (design 3.C).
-        const string narratorSystem = "Tu es un maître conteur qui écrit une narration immersive et vivante. " + FrenchOnly;
+        // The narrator writes its own hidden notes after the page (lot 9; decision Q14): stable, so
+        // in the system prompt, never in the part that changes from page to page.
+        var narratorSystem = "Tu es un maître conteur qui écrit une narration immersive et vivante. "
+            + NarratorNotes.Instruction + " " + FrenchOnly;
         var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
         // The prompt runs from what changes least to what changes most: header and bible (never),
         // global summary (once a chapter), hidden secrets and the open chapter's summaries (one line
@@ -436,7 +439,9 @@ public class GenerationService : IGenerationService
         var narratorTail = SceneSection(sceneLine)
             + SceneCharactersSection(CharacterRegister.DescribeForNarrator(sceneCharacters))
             + NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)
-            + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly;
+            + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly
+            // Seen live on 29/11/2026: given in the system prompt only, Cydonia never wrote its notes.
+            + "\n\n" + NarratorNotes.Reminder;
         var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
         var assembled = StoryContextAssembler.Assemble(
             memory,
@@ -474,26 +479,43 @@ public class GenerationService : IGenerationService
         // leaving the loop to run to the token cap would also feed it to every agent below.
         Started(GenerationTimeline.Narrator);
         var narratorTimer = Stopwatch.StartNew();
-        var builder = new StringBuilder();
         var loopGuard = new RepetitionLoopDetector();
+        var splitter = new NotesSplitter();
         double? firstTokenMs = null;
         await foreach (var chunk in streamingClient.GenerateStreamingAsync(narratorRequest, ct).WithCancellation(ct))
         {
             firstTokenMs ??= narratorTimer.Elapsed.TotalMilliseconds;
-            builder.Append(chunk);
-            yield return chunk;
 
-            if (loopGuard.Append(chunk))
+            // The page streams to the player up to the separator; the notes after it stay hidden.
+            var shown = splitter.Append(chunk);
+            if (shown.Length > 0)
+            {
+                yield return shown;
+                if (loopGuard.Append(shown))
+                    break;
+            }
+
+            if (splitter.NotesFull)
                 break;
+        }
+        if (!splitter.Found && splitter.Flush() is { Length: > 0 } rest)
+        {
+            yield return rest;
+            loopGuard.Append(rest);
         }
         narratorTimer.Stop();
 
-        var fullText = NarrativeCleanup.StripLeadingHeadings(
-            loopGuard.LoopDetected ? loopGuard.KeptText() : builder.ToString());
+        var pageText = loopGuard.LoopDetected ? loopGuard.KeptText() : splitter.Page;
+        var notesText = splitter.Notes;
+        if (!splitter.Found && !loopGuard.LoopDetected && NarratorNotes.SplitInline(pageText) is { } inline)
+            (pageText, notesText) = inline; // the separator was written inside a line: the stream showed it
+        var narratorNotes = NarratorNotes.Parse(notesText);
+        var fullText = NarrativeCleanup.StripLeadingHeadings(pageText).TrimEnd();
 
         // The narrator ran into its token limit: never keep a page cut in mid-sentence. Seen live on
-        // 29/11/2026 (« … Les bâtiments se »).
+        // 29/11/2026 (« … Les bâtiments se »). Not when it reached its notes: the page was whole.
         var lengthCut = !loopGuard.LoopDetected
+            && !splitter.Found
             && narratorUsage.HasData
             && narratorUsage.CompletionTokens >= narratorParameters.MaxTokens
             && NarrativeCleanup.TrimToLastSentence(fullText) is { } trimmed
@@ -700,10 +722,12 @@ public class GenerationService : IGenerationService
 
         // 6. Secret agent — tracks revealed/hidden information (structured), persisted. Hidden
         // secrets feed later pages' narrator for genuine continuity (see above).
+        // The narrator's own notes when it wrote them (lot 9; decision Q14), else the agent guesses.
         Started(GenerationTimeline.Secrets);
         var secretTimer = Stopwatch.StartNew();
         var secretUsage = new LlmUsage();
-        var secrets = await GenerateSecretsAsync(pageContext, analyst, secretUsage, ct);
+        var fromNarrator = narratorNotes.Count > 0;
+        var secrets = fromNarrator ? narratorNotes : await GenerateSecretsAsync(pageContext, analyst, secretUsage, ct);
         secretTimer.Stop();
         try
         {
@@ -715,10 +739,10 @@ public class GenerationService : IGenerationService
             _logger.LogWarning(ex, "Failed to persist secrets for page {PageIndex}", newPageIndex);
         }
         traces.Add(new AgentTraceInfo(
-            "Secrets", "Infos révélées + cachées",
+            "Secrets", fromNarrator ? "Notes cachées écrites par le narrateur après sa page" : "Infos révélées + cachées (le narrateur n'a pas écrit de notes)",
             string.Join("\n", secrets.Select(s => $"• [{s.Category}] {(s.IsRevealed ? "révélé" : "caché")} — {s.Content}")),
             secretTimer.Elapsed.TotalMilliseconds,
-            analyst,
+            fromNarrator ? chosenModel : analyst,
             Tokens(secretUsage).Prompt,
             Tokens(secretUsage).Completion));
         Ended(GenerationTimeline.Secrets, traces[^1]);
@@ -1633,6 +1657,15 @@ public class GenerationService : IGenerationService
     /// <summary>
     /// Reads the secrets stored for a page (both revealed and hidden; the UI shows only revealed).
     /// </summary>
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<StorySecret>> UpdatePageSecretsAsync(
+        string slotName, int pageIndex, IReadOnlyList<StorySecret> secrets, CancellationToken ct = default)
+    {
+        var cleaned = StorySecrets.Clean(secrets);
+        await _storyRepository.SavePageSecretsAsync(slotName, pageIndex, JsonSerializer.Serialize(cleaned), ct);
+        return cleaned;
+    }
+
     public async Task<IReadOnlyList<StorySecret>> GetPageSecretsAsync(
         string slotName, int pageIndex, CancellationToken ct = default)
     {
