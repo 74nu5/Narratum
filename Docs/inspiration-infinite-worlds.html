@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspiration Infinite Worlds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3ede2; --surface: #fbf7f0; --surface-2: #efe7d9; --border: #e0d5c3;
+    --text: #2b2620; --text-2: #6a6154; --text-3: #8f8676;
+    --accent: #b5651d; --accent-soft: #f3e2cd;
+    --ok: #3f7d4e; --ok-soft: #e1eee2; --warn: #a3711a; --warn-soft: #f5ead2; --ko: #a8432f; --ko-soft: #f5dfd8;
+    --serif: 'Newsreader', Georgia, serif; --sans: 'Hanken Grotesk', system-ui, sans-serif;
+    --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #171410; --surface: #1f1b16; --surface-2: #29231c; --border: #3a3228;
+      --text: #efe7d8; --text-2: #b3a893; --text-3: #847a68;
+      --accent: #e0954a; --accent-soft: #3a2a18;
+      --ok: #7fbf8d; --ok-soft: #1f3324; --warn: #e0b45a; --warn-soft: #3a2f17; --ko: #e88a73; --ko-soft: #3d221b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #171410; --surface: #1f1b16; --surface-2: #29231c; --border: #3a3228;
+    --text: #efe7d8; --text-2: #b3a893; --text-3: #847a68;
+    --accent: #e0954a; --accent-soft: #3a2a18;
+    --ok: #7fbf8d; --ok-soft: #1f3324; --warn: #e0b45a; --warn-soft: #3a2f17; --ko: #e88a73; --ko-soft: #3d221b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; padding-bottom: 96px; }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 16px 96px; }
+  header .kicker { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(32px, 5vw, 46px); line-height: 1.1; margin: 8px 0 12px; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 28px; margin: 56px 0 6px; }
+  h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin: 32px 0 10px; }
+  .lede { color: var(--text-2); font-size: 18px; max-width: 780px; }
+  .sec-lede { color: var(--text-2); margin: 0 0 18px; }
+  code { font-family: var(--mono); font-size: .86em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  a { color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin: 12px 0; }
+  .card h4 { margin: 0 0 8px; font-size: 17px; }
+  .card p { margin: 6px 0; }
+  .muted { color: var(--text-3); font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; vertical-align: 1px; }
+  .ok { background: var(--ok-soft); color: var(--ok); }
+  .warn { background: var(--warn-soft); color: var(--warn); }
+  .ko { background: var(--ko-soft); color: var(--ko); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 16px; margin: 10px 0 4px; }
+  .cols > div { font-size: 14.5px; }
+  .cols .h { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 2px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  .sections { columns: 2; column-gap: 24px; padding-left: 20px; }
+  .sections li { break-inside: avoid; margin: 3px 0; }
+  @media (max-width: 640px) { .sections { columns: 1; } }
+  .howto { background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; font-size: 15px; margin-top: 18px; }
+  .answer { display: grid; grid-template-columns: 200px 1fr; gap: 8px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); align-items: start; }
+  @media (max-width: 640px) { .answer { grid-template-columns: 1fr; } }
+  .answer .label { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  textarea, select { width: 100%; font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  textarea { min-height: 44px; resize: vertical; }
+  textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .bottombar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); z-index: 10; }
+  .bottombar .wrap { max-width: 980px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bottombar .stat { flex: 1; min-width: 160px; font-size: 14px; color: var(--text-2); }
+  .btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff8ef; }
+  .toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 11; }
+  .toast.show { opacity: 1; }
+  footer { margin-top: 64px; color: var(--text-3); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">Narratum · inspiration</div>
+  <h1>Ce qu'Infinite Worlds fait, et ce que Narratum peut en prendre</h1>
+  <p class="lede">L'éditeur de monde d'Infinite Worlds, section par section, face à ce que Narratum sait déjà faire, avec une proposition pour chacune. Les personnages ont leur document à part ; ce qui les concerne ici y renvoie.</p>
+  <p class="muted">Sources : ta capture de l'éditeur (pour l'ordre et la présence des sections ; les intitulés des champs y sont illisibles à cette résolution) et le wiki communautaire d'Infinite Worlds (<a href="https://infiniteworlds.mywikis.wiki/wiki/World_editing">World editing</a>, <a href="https://infiniteworlds.mywikis.wiki/wiki/Player_character_options">Player character options</a>, <a href="https://infiniteworlds.mywikis.wiki/wiki/Items_to_track">Items to track</a>, <a href="https://infiniteworlds.mywikis.wiki/wiki/Trigger_events">Trigger events</a>, <a href="https://infiniteworlds.mywikis.wiki/wiki/Main_instructions">Main instructions</a>, <a href="https://infiniteworlds.mywikis.wiki/wiki/Shakshuka_Man%27s_beginner-friendly_tutorial">tutoriel</a>), écrit par des joueurs et peut-être en retard sur l'application. Rédigé le 29/11/2026.</p>
+  <div class="howto"><b>Pour répondre :</b> pour chaque fonction, choisis une suite (à faire, plus tard, pas utile, à discuter) et ajoute une note si besoin. Tout est gardé dans ce navigateur. Clique ensuite <b>Copier mes réponses</b> en bas et colle le texte dans la conversation.</div>
+</header>
+
+<!-- ======================================================================= -->
+<h2>1. L'éditeur, tel que ta capture le montre</h2>
+<p class="sec-lede">Dans l'ordre de la page. Les sections marquées « avancée » n'apparaissent qu'avec la case des fonctions facultatives.</p>
+<div class="card">
+<ol class="sections">
+  <li>Présentation de l'histoire</li>
+  <li>Instructions principales</li>
+  <li>Style d'image</li>
+  <li>Options des personnages jouables</li>
+  <li>Victoire et défaite</li>
+  <li>Autres personnages <span class="muted">(avancée)</span></li>
+  <li>Blocs d'instructions par mots-clés <span class="muted">(avancée)</span></li>
+  <li>Éléments suivis <span class="muted">(avancée)</span></li>
+  <li>Déclencheurs <span class="muted">(avancée)</span></li>
+  <li>Instructions spécialisées <span class="muted">(avancée)</span></li>
+  <li>Fonctions avancées diverses</li>
+  <li>Permissions</li>
+</ol>
+</div>
+
+<div class="card">
+  <h4>Ce que Narratum fait déjà comme Infinite Worlds</h4>
+  <p><b>La mémoire.</b> Infinite Worlds garde quelques tours récents en entier et résume les plus anciens à partir du tour 8, puis tous les 6 tours. C'est exactement notre rythme de chapitres (décision D8 : pages 0 à 8, puis tous les 6), trouvé indépendamment.</p>
+  <p><b>Les informations secrètes.</b> Chaque tour y produit des informations cachées au joueur, relues ensuite : ce sont nos secrets cachés, rendus au narrateur page par page.</p>
+  <p><b>Le mode conteur et le coût par tour.</b> Une vue de débogage et un détail du coût par tour : c'est notre mode Expert et la frise des étapes.</p>
+</div>
+
+<!-- ======================================================================= -->
+<h2>2. Fonction par fonction</h2>
+
+<h3>Présentation de l'histoire</h3>
+
+<div class="card" data-lot="F01" data-title="Prologue montré au joueur">
+  <h4>Prologue montré au joueur <span class="tag warn">partiel</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Un texte de contexte affiché au joueur avant le premier tour.</div>
+    <div><div class="h">Narratum</div>La description du monde va aux modèles, pas au joueur ; la page 1 sert d'ouverture.</div>
+    <div><div class="h">Proposition</div>Un champ « Prologue » dans l'univers, affiché en tête de la page 1 et donné au narrateur.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour le prologue"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F02" data-title="Première action">
+  <h4>Première action <span class="tag ok">en place</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>L'action qui ouvre le tour 1.</div>
+    <div><div class="h">Narratum</div>« Première page » de l'assistant : générée dès la création.</div>
+    <div><div class="h">Proposition</div>Rien à faire.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour la première action"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F03" data-title="Objectif de l'histoire">
+  <h4>Objectif de l'histoire <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Un but que le conteur poursuit fortement ; un déclencheur peut le changer en cours de route.</div>
+    <div><div class="h">Narratum</div>Aucun : le récit avance sans direction, d'où des histoires qui tournent en rond.</div>
+    <div><div class="h">Proposition</div>Un champ « Objectif » dans l'univers, donné au narrateur (dans l'en-tête stable) et à l'agent Choix, pour que les suites proposées y mènent.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour l'objectif"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<h3>Instructions</h3>
+
+<div class="card" data-lot="F04" data-title="Instructions principales (règles du monde)">
+  <h4>Instructions principales <span class="tag warn">partiel</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Le grand texte envoyé à chaque tour : cadre, ton, règles, mécaniques. C'est la plus grosse part du coût.</div>
+    <div><div class="h">Narratum</div>La description du monde joue ce rôle, mélangée au décor.</div>
+    <div><div class="h">Proposition</div>Séparer « Description du monde » (le décor) et « Règles et consignes au narrateur » (ce qu'il doit faire ou éviter), les deux dans l'en-tête stable.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour les instructions principales"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F05" data-title="Style d'auteur">
+  <h4>Style d'auteur <span class="tag ok">en place</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Rôle, style, ton, auteurs à imiter ; effet fort sur la voix.</div>
+    <div><div class="h">Narratum</div>« Style narratif » de l'univers.</div>
+    <div><div class="h">Proposition</div>Le garder ; suggérer dans l'aide d'y mettre des auteurs à imiter et la personne grammaticale.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour le style d'auteur"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F06" data-title="Blocs d'instructions supplémentaires">
+  <h4>Blocs d'instructions supplémentaires <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Des blocs ajoutés aux instructions, modifiables par les déclencheurs, réservables à certains modèles.</div>
+    <div><div class="h">Narratum</div>Aucun.</div>
+    <div><div class="h">Proposition</div>Plus tard : utile surtout avec des déclencheurs. Le réglage « par modèle » a un écho chez nous (consignes différentes pour Cydonia et pour Azure).</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour les blocs supplémentaires"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F07" data-title="Instructions spécialisées (évaluation, description, résumé)">
+  <h4>Instructions spécialisées <span class="tag warn">partiel</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Trois textes : comment juger la réussite d'une action, comment décrire, ce que le résumé doit garder.</div>
+    <div><div class="h">Narratum</div>Les consignes des résumés sont fixes, les mêmes pour tous les univers.</div>
+    <div><div class="h">Proposition</div>Un champ « Ce que la mémoire doit retenir » par univers (relations, objets, progression d'une évasion…), ajouté aux consignes des résumés.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour les instructions spécialisées"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<h3>Images</h3>
+
+<div class="card" data-lot="F08" data-title="Style d'image par univers">
+  <h4>Style d'image par univers <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Des styles prédéfinis ou un style libre ; l'apparence des personnages vient de leur fiche, pour rester la même d'une image à l'autre.</div>
+    <div><div class="h">Narratum</div>Le style est écrit en dur dans le prompt (« illustration, art numérique, cinématographique ») ; l'apparence des personnages n'est pas transmise.</div>
+    <div><div class="h">Proposition</div>Un style d'image choisi dans l'univers (liste + texte libre), et l'apparence des personnages présents ajoutée au prompt d'image. À faire avec le chantier des images locales.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour le style d'image"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<h3>Personnages <span class="muted" style="text-transform:none;letter-spacing:0">(détail dans le document Personnages)</span></h3>
+
+<div class="card" data-lot="F09" data-title="Personnages jouables, choisis au début d'une partie">
+  <h4>Personnages jouables, choisis au début d'une partie <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Plusieurs personnages jouables par monde (3 ou 4 en général) : on en choisit un au lancement. Nom, description, portrait, compétences ; le joueur peut les retoucher si l'auteur l'autorise. Seul celui choisi est envoyé au modèle.</div>
+    <div><div class="h">Narratum</div>Aucun personnage incarné. Mais notre « univers / partie » s'y prête : « Nouvelle partie » est le bon moment pour choisir qui on joue.</div>
+    <div><div class="h">Proposition</div>Dans l'univers, cocher les personnages <b>jouables</b> ; à chaque nouvelle partie, choisir lequel on incarne, ou aucun (histoire de groupe). Le choix fixe le point de vue du narrateur.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour les personnages jouables"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F10" data-title="Compétences et réussite des actions">
+  <h4>Compétences et réussite des actions <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Chaque personnage jouable a des compétences notées de 0 à 5 ; des consignes d'évaluation décident si une action réussit.</div>
+    <div><div class="h">Narratum</div>Le choix du joueur se réalise toujours (c'est même une consigne du narrateur).</div>
+    <div><div class="h">Proposition</div>Plus tard, et optionnel par univers : ça transforme l'histoire en jeu. Un agent « Évaluation » trancherait avant le narrateur.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour les compétences"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F11" data-title="Autres personnages : résumé toujours, détails quand ils sont en scène">
+  <h4>Autres personnages : résumé toujours, détails quand ils sont en scène <span class="tag warn">partiel</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Chaque personnage non joué a un résumé court, toujours envoyé, et des détails envoyés seulement quand son nom ou son lieu apparaît dans les derniers tours. Au lancement, ces fiches remplissent un registre propre à la partie, tenu à jour ensuite (apparence, tenue).</div>
+    <div><div class="h">Narratum</div>Nom + description dans la bible, toujours envoyés ; des fiches de page tenues par l'agent, que le narrateur ne voit pas.</div>
+    <div><div class="h">Proposition</div>La même mécanique, qui répond à nos lots 3 et 4 : résumé court dans l'en-tête stable ; détails des personnages « en scène » (nom, autre nom ou lieu trouvés dans la dernière page ou le choix du joueur) ajoutés en fin de prompt, sans casser le cache ; registre de partie copié de l'univers au lancement.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour les autres personnages"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<h3>Monde et mémoire</h3>
+
+<div class="card" data-lot="F12" data-title="Lore activé par mots-clés">
+  <h4>Lore activé par mots-clés <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Des fiches de lore (mots-clés + contenu) ajoutées au prompt seulement quand un mot-clé apparaît dans les 3 derniers tours ou l'action du joueur. But : ne pas payer à chaque tour ce qui sert rarement.</div>
+    <div><div class="h">Narratum</div>Les lieux de l'univers sont toujours envoyés, en entier ; pas de lore séparé.</div>
+    <div><div class="h">Proposition</div>Des entrées de lore (factions, objets, histoire, magie) et des lieux détaillés, activés par mots-clés comme les personnages ; un nom court reste toujours dans l'en-tête. Gain de contexte direct sur nos 8 192 tokens.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour le lore par mots-clés"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F13" data-title="Éléments suivis (inventaire, relations, jauges)">
+  <h4>Éléments suivis : inventaire, relations, jauges <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Des variables (texte, nombre, YAML) : inventaire, argent, jour, attitude d'un personnage envers le joueur… Chacune est visible par le joueur, par le modèle, par les deux ou par personne, et mise à jour par le modèle ou par script. Le wiki note que le modèle se trompe souvent dans les nombres.</div>
+    <div><div class="h">Narratum</div>Rien d'équivalent ; les secrets et les faits des fiches en tiennent lieu, sans structure.</div>
+    <div><div class="h">Proposition</div>Plus tard, après les personnages : quelques éléments suivis par univers, montrés sous la page et tenus par un agent d'analyse, avec un état exact pour les nombres (calcul fait par le code, pas par le modèle).</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour les éléments suivis"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F14" data-title="Déclencheurs">
+  <h4>Déclencheurs <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Des règles « si… alors… » vérifiées à la fin de chaque tour : situation jugée par le modèle, numéro de tour, valeur d'un élément suivi, hasard… Effets : message, consigne pour le tour suivant, changement d'objectif ou d'instructions, fin de partie, choix imposé au joueur.</div>
+    <div><div class="h">Narratum</div>Rien. Les chapitres sont le seul événement automatique.</div>
+    <div><div class="h">Proposition</div>Une version simple plus tard : « à partir de la page N » ou « quand telle situation arrive », avec pour effet une consigne au narrateur ou un nouvel objectif. Le reste suppose les éléments suivis.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour les déclencheurs"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F15" data-title="Victoire et défaite">
+  <h4>Victoire et défaite <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Des conditions de victoire et de défaite facultatives, avec leur texte de fin ; le wiki les dit capricieuses.</div>
+    <div><div class="h">Narratum</div>Les histoires n'ont pas de fin.</div>
+    <div><div class="h">Proposition</div>Avec l'objectif : un agent vérifie après chaque page si l'objectif est atteint ou devenu impossible, et propose de clore la partie. À rapprocher des embranchements (étape 4).</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour victoire et défaite"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<h3>Création et confort</h3>
+
+<div class="card" data-lot="F16" data-title="Générer un univers depuis une idée">
+  <h4>Générer un univers depuis une idée <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Une description, un style d'image et un modèle suffisent : le générateur remplit les sections principales, que l'auteur retouche.</div>
+    <div><div class="h">Narratum</div>L'assistant se remplit à la main.</div>
+    <div><div class="h">Proposition</div>Un bouton « Proposer à partir d'une idée » dans l'assistant : le modèle remplit monde, style, personnages, lieux et objectif, en sortie structurée ; tu corriges avant de créer.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour la génération d'univers"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F17" data-title="Import / export de l'univers en JSON">
+  <h4>Import / export de l'univers en JSON <span class="tag ko">absent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Le monde entier visible et modifiable en JSON, puis réimporté.</div>
+    <div><div class="h">Narratum</div>Export des histoires en EPUB et Markdown ; rien pour les univers.</div>
+    <div><div class="h">Proposition</div>Exporter et importer un univers en JSON : sauvegarde, partage, et reprise d'un monde écrit ailleurs.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour l'import / export"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<div class="card" data-lot="F18" data-title="Notes de conception, avertissements, partage">
+  <h4>Notes de conception, avertissements de contenu, partage, permissions <span class="tag ok">non pertinent</span></h4>
+  <div class="cols">
+    <div><div class="h">Infinite Worlds</div>Des notes pour qui copie le monde, des avertissements affichés avant de jouer, une galerie publique et des permissions de partage.</div>
+    <div><div class="h">Narratum</div>Application personnelle, sans partage.</div>
+    <div><div class="h">Proposition</div>Rien, sauf peut-être un champ « Notes » libre dans l'univers, jamais envoyé aux modèles.</div>
+  </div>
+  <div class="answer"><div class="label">Ta réponse</div><select data-prio aria-label="Suite pour notes et partage"></select><textarea data-notes placeholder="Note…"></textarea></div>
+</div>
+
+<!-- ======================================================================= -->
+<h2>3. Ce que ça change pour le chantier Personnages</h2>
+<div class="card">
+  <p>Infinite Worlds confirme la direction du document <code>Docs/etat-des-lieux-personnages.html</code>, avec trois apports :</p>
+  <p><b>Les personnages jouables se choisissent à chaque partie.</b> Plutôt qu'un seul personnage incarné fixé dans l'univers, plusieurs personnages cochés « jouables », et le choix au lancement d'une partie (ou aucun, pour une histoire de groupe). Notre modèle univers / partie s'y prête bien.</p>
+  <p><b>Résumé toujours, détails en scène.</b> La fiche d'un personnage a un résumé court toujours envoyé, et ses détails (apparence, secret, localisation…) seulement quand il est en scène, repéré par son nom, un autre de ses noms ou son lieu. Les « autres noms » servent donc aussi au repérage, et la localisation en texte libre fonctionne aussi (question Q4).</p>
+  <p><b>Un registre propre à chaque partie.</b> Au lancement, les fiches de l'univers sont copiées dans la partie, puis tenues à jour (tenue, apparence, lieu) ; modifier l'univers ne touche pas une partie en cours. C'est notre séparation « fiche fixe / état de la partie ».</p>
+</div>
+
+<h2>4. Autre chose ?</h2>
+<div class="card" data-lot="G00" data-title="Remarques générales">
+  <div class="answer" style="margin-top:0;padding-top:0;border-top:0;grid-template-columns:1fr"><div class="label">Ta réponse</div><textarea data-notes style="min-height:110px" placeholder="Une fonction d'Infinite Worlds oubliée, un ordre de priorité, une idée à toi…"></textarea></div>
+</div>
+
+<footer>Narratum · <code>Docs/inspiration-infinite-worlds.html</code> · 29/11/2026 · tes réponses sont gardées dans ce navigateur jusqu'à ce que tu les copies.</footer>
+</main>
+
+<div class="bottombar">
+  <div class="wrap">
+    <div class="stat" id="stat"></div>
+    <button class="btn" id="reset" type="button" title="Effacer toutes mes réponses">Réinitialiser</button>
+    <button class="btn primary" id="copy" type="button">Copier mes réponses</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const KEY = 'narratum-inspiration-iw-v1';
+  const CHOICES = ['', 'À faire', 'Plus tard', 'Pas utile', 'À discuter'];
+
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+  const save = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage unavailable */ } };
+  let data = load();
+
+  document.querySelectorAll('select[data-prio]').forEach(sel => {
+    CHOICES.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c;
+      o.textContent = c === '' ? 'Suite à donner…' : c;
+      sel.appendChild(o);
+    });
+  });
+
+  const blocks = [...document.querySelectorAll('[data-lot]')];
+  const features = blocks.filter(b => b.querySelector('select[data-prio]'));
+
+  blocks.forEach(block => {
+    const id = block.dataset.lot;
+    const saved = data[id] || {};
+    const notes = block.querySelector('[data-notes]');
+    const prio = block.querySelector('[data-prio]');
+    if (notes) notes.value = saved.notes || '';
+    if (prio) prio.value = saved.prio || '';
+
+    block.addEventListener('input', () => {
+      const entry = {};
+      if (notes && notes.value.trim()) entry.notes = notes.value;
+      if (prio && prio.value) entry.prio = prio.value;
+      data[id] = entry;
+      save(data);
+      updateStat();
+    });
+  });
+
+  function updateStat() {
+    const done = features.filter(b => (data[b.dataset.lot] || {}).prio).length;
+    document.getElementById('stat').textContent = `${done} / ${features.length} fonctions tranchées`;
+  }
+  updateStat();
+
+  function exportText() {
+    const lines = ['Réponses — inspiration Infinite Worlds', ''];
+    blocks.forEach(block => {
+      const entry = data[block.dataset.lot] || {};
+      if (!entry.prio && !entry.notes) return;
+      lines.push('## ' + block.dataset.title);
+      if (entry.prio) lines.push('Suite : ' + entry.prio);
+      if (entry.notes) lines.push('Notes : ' + entry.notes.trim());
+      lines.push('');
+    });
+    if (lines.length === 2) lines.push('(aucune réponse)');
+    return lines.join('\n');
+  }
+
+  const toast = msg => {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  };
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    const text = exportText();
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Réponses copiées : colle-les dans la conversation');
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      toast(ok ? 'Réponses copiées : colle-les dans la conversation' : 'Copie impossible : sélectionne le texte à la main');
+    }
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    if (!confirm('Effacer toutes tes réponses ?')) return;
+    data = {};
+    save(data);
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
