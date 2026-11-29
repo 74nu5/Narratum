@@ -617,17 +617,6 @@ public class GenerationService : IGenerationService
                 [.. (world?.Locations ?? []).Select(l => l.Name)], played),
             report);
         characterTimer.Stop();
-        try
-        {
-            await _storyRepository.SavePageCharactersAsync(
-                slotName, newPageIndex, JsonSerializer.Serialize(outcome.Register), ct);
-            await _storyRepository.SavePageSceneAsync(
-                slotName, newPageIndex, JsonSerializer.Serialize(outcome.Scene), ct);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to persist the register and scene for page {PageIndex}", newPageIndex);
-        }
         traces.Add(new AgentTraceInfo(
             "Personnages", "Scène et personnages : propositions vérifiées par le code",
             (report is null ? "Réponse de l'agent illisible : seuls les personnages nommés dans la page sont marqués rencontrés.\n" : string.Empty)
@@ -637,6 +626,52 @@ public class GenerationService : IGenerationService
             Tokens(characterUsage).Prompt,
             Tokens(characterUsage).Completion));
         Ended(GenerationTimeline.Characters, traces[^1]);
+
+        // Full sheets before the player's first choice (author's rule of 29/11/2026): on page 1 every
+        // sheet, later each character at their first appearance, gets a value for every appearance
+        // field and every trait. Only empty values are filled; what the model leaves stays neutral.
+        var registerAfter = outcome.Register;
+        var toComplete = CharacterRegister.NeedingCompletion(
+            registerAfter, register, newPageIndex, traits, fields, outcome.Scene.Present ?? [], played);
+        if (toComplete.Count > 0)
+        {
+            Started(GenerationTimeline.Sheets);
+            var sheetsTimer = Stopwatch.StartNew();
+            var sheetsUsage = new LlmUsage();
+            var completed = new List<string>();
+            foreach (var group in toComplete.Chunk(CharacterRegister.CompletedPerCall))
+            {
+                var completion = await GenerateSheetCompletionAsync(
+                    AnalystPrompts.Request(pageContext, "Fiches", AnalystPrompts.CompleteSheets(group, fields, traits)),
+                    analyst, sheetsUsage, ct);
+                if (completion is null)
+                    completed.Add("Réponse de l'agent illisible : valeurs neutres pour " + string.Join(", ", group.Select(c => c.Name)) + ".");
+                registerAfter = CharacterRegister.Complete(
+                    registerAfter, [.. group.Select(c => c.Name)], completion, traits, fields, newPageIndex, completed);
+            }
+
+            sheetsTimer.Stop();
+            traces.Add(new AgentTraceInfo(
+                GenerationTimeline.SheetsAgent, "Complète les fiches avant le premier choix, puis à chaque première apparition",
+                string.Join("\n", completed),
+                sheetsTimer.Elapsed.TotalMilliseconds,
+                analyst,
+                Tokens(sheetsUsage).Prompt,
+                Tokens(sheetsUsage).Completion));
+            Ended(GenerationTimeline.Sheets, traces[^1]);
+        }
+
+        try
+        {
+            await _storyRepository.SavePageCharactersAsync(
+                slotName, newPageIndex, JsonSerializer.Serialize(registerAfter), ct);
+            await _storyRepository.SavePageSceneAsync(
+                slotName, newPageIndex, JsonSerializer.Serialize(outcome.Scene), ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to persist the register and scene for page {PageIndex}", newPageIndex);
+        }
 
         // 5. Choice agent — proposes exactly 3 next-step options (structured output), persisted
         // for the UI. Best effort: the page is already saved, so a failure just yields fallbacks.
@@ -1424,6 +1459,31 @@ public class GenerationService : IGenerationService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Scene and characters agent failed");
+        }
+
+        return null;
+    }
+
+    /// <summary>The sheets agent's completion, or null when it gave nothing usable (values then stay neutral).</summary>
+    private async Task<SheetCompletion?> GenerateSheetCompletionAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
+    {
+        var request = await AnalystRequestAsync(AgentType.Character, prompt, model, ct, usage);
+
+        try
+        {
+            var result = await _llmClient.GenerateStructuredAsync<SheetCompletion>(request, ct);
+            if (result is Result<SheetCompletion>.Success success)
+                return success.Value;
+
+            _logger.LogWarning("Sheets agent produced no valid structured output");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Sheets agent failed");
         }
 
         return null;

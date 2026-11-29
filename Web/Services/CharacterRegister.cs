@@ -294,8 +294,9 @@ public static class CharacterRegister
             if (!c.Met)
                 sb.Append(" (pas encore rencontré)");
             sb.Append(" : porte ");
-            sb.Append(c.Appearance is { Count: > 0 } appearance
-                ? string.Join(" ; ", appearance.Select(a => $"{a.Key} = {a.Value}"))
+            var worn = (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)).ToList();
+            sb.Append(worn.Count > 0
+                ? string.Join(" ; ", worn.Select(a => $"{a.Key} = {a.Value}"))
                 : "(rien de noté)");
             if (c.Personality is { Count: > 0 } personality)
                 sb.Append(" | personnalité (0 = pas du tout, 100 = extrêmement) : ")
@@ -317,8 +318,107 @@ public static class CharacterRegister
     /// <summary>What the characters of the scene wear, as facts for the consistency agent (lot 5).</summary>
     public static IEnumerable<string> AppearanceFacts(IReadOnlyList<CharacterProfile> characters)
         => characters
-            .Where(c => c.Appearance is { Count: > 0 })
-            .Select(c => $"Au début de la page, {c.Name} porte : {string.Join(" ; ", c.Appearance!.Select(a => $"{a.Key} = {a.Value}"))}");
+            .Select(c => (c.Name, Worn: (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)).ToList()))
+            .Where(c => c.Worn.Count > 0)
+            .Select(c => $"Au début de la page, {c.Name} porte : {string.Join(" ; ", c.Worn.Select(a => $"{a.Key} = {a.Value}"))}");
+
+    // ---------- Full sheets before the first choice (author's rule of 29/11/2026) ----------
+
+    /// <summary>An appearance field no page and no guess could fill: not empty, but nothing known.</summary>
+    public const string Unspecified = "non précisé";
+
+    /// <summary>The score of a trait the model could not infer: neither low nor high.</summary>
+    public const int NeutralScore = 50;
+
+    /// <summary>The most characters one call of the sheets agent asks about (a small model loses track beyond).</summary>
+    public const int CompletedPerCall = 4;
+
+    /// <summary>
+    /// The sheets to complete after a page: on page 1, every sheet of the register (the player's
+    /// first choice comes next); later, the characters met on this page for the first time (a value
+    /// emptied since, by a gesture or by hand, stays empty). Only sheets with a missing field or
+    /// trait; the played character first, then those present.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> NeedingCompletion(
+        IReadOnlyList<CharacterProfile> register, IReadOnlyList<CharacterProfile> before, int pageIndex,
+        IReadOnlyList<string> traits, IReadOnlyList<string> fields, IReadOnlyList<string> present, string? played)
+        => [.. register
+            .Where(c => pageIndex <= 1 || (c.Met && !before.Any(b => b.Met && b.Name == c.Name)))
+            .Where(c => Lacks(c, traits, fields))
+            .OrderByDescending(c => IsPlayed(c, played))
+            .ThenByDescending(c => present.Contains(c.Name))];
+
+    /// <summary>True when a field or a trait of the universe's lists has no value yet.</summary>
+    public static bool Lacks(CharacterProfile c, IReadOnlyList<string> traits, IReadOnlyList<string> fields)
+        => fields.Any(f => !HasValue(c.Appearance, f)) || traits.Any(t => !(c.Personality?.Keys.Any(k => string.Equals(k, t, StringComparison.OrdinalIgnoreCase)) ?? false));
+
+    /// <summary>
+    /// Fills the missing values of the sheets asked about: what the agent inferred first (a field or
+    /// trait of the lists only, a score clamped to 0–100), then a neutral value for what is still
+    /// missing, so no sheet is left with a hole. A value already there is never touched.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> Complete(
+        IReadOnlyList<CharacterProfile> register, IReadOnlyCollection<string> names, SheetCompletion? completion,
+        IReadOnlyList<string> traits, IReadOnlyList<string> fields, int page, List<string> applied)
+    {
+        var list = register.ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            var entry = list[i];
+            if (!names.Contains(entry.Name))
+                continue;
+
+            var answer = completion?.Characters?.FirstOrDefault(c => StoryCharacters.SameCharacter(c.Name ?? string.Empty, entry.Name));
+            var appearance = new Dictionary<string, string>(entry.Appearance ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            var scores = new Dictionary<string, int>(entry.Personality ?? new Dictionary<string, int>(), StringComparer.OrdinalIgnoreCase);
+            var inferred = 0;
+            var neutral = 0;
+
+            foreach (var pair in answer?.Appearance ?? [])
+            {
+                if (FieldOf(pair.Field, fields) is not { } field || HasValue(appearance, field) || string.IsNullOrWhiteSpace(pair.Value))
+                    continue;
+                appearance[field] = Clip(pair.Value.Trim(), MaxValueLength);
+                entry = Note(entry, new RegisterChange(page, "apparence", field, null, appearance[field], "valeur de départ déduite"));
+                inferred++;
+            }
+
+            foreach (var score in answer?.Personality ?? [])
+            {
+                if (TraitOf(score.Trait, traits) is not { } trait || scores.ContainsKey(trait))
+                    continue;
+                scores[trait] = Math.Clamp(score.Score, CharacterSheet.MinScore, CharacterSheet.MaxScore);
+                entry = Note(entry, new RegisterChange(page, "trait", trait, null, scores[trait].ToString(CultureInfo.InvariantCulture), "valeur de départ déduite"));
+                inferred++;
+            }
+
+            foreach (var field in fields.Where(f => !HasValue(appearance, f)))
+            {
+                appearance[field] = Unspecified;
+                neutral++;
+            }
+
+            foreach (var trait in traits.Where(t => !scores.ContainsKey(t)))
+            {
+                scores[trait] = NeutralScore;
+                entry = Note(entry, new RegisterChange(page, "trait", trait, null, NeutralScore.ToString(CultureInfo.InvariantCulture), "valeur neutre, non déduite"));
+                neutral++;
+            }
+
+            list[i] = entry with { Appearance = appearance, Personality = scores };
+            applied.Add($"{entry.Name} · fiche complétée : {inferred} valeur{(inferred > 1 ? "s" : string.Empty)} déduite{(inferred > 1 ? "s" : string.Empty)}"
+                + (neutral > 0 ? $", {neutral} neutre{(neutral > 1 ? "s" : string.Empty)}" : string.Empty));
+        }
+
+        return list;
+    }
+
+    /// <summary>A placeholder rather than an item: « non précisé ».</summary>
+    public static bool IsPlaceholder(string? value)
+        => string.Equals(value?.Trim(), Unspecified, StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasValue(IReadOnlyDictionary<string, string>? appearance, string field)
+        => appearance?.FirstOrDefault(a => string.Equals(a.Key, field, StringComparison.OrdinalIgnoreCase)) is { Value: { Length: > 0 } };
 
     // ---------- By hand (lot 6; decision Q6: correct, merge, remove) ----------
 
@@ -532,6 +632,7 @@ public static class CharacterRegister
 
             appearance.TryGetValue(field, out var before);
             var items = Items(before);
+            items.RemoveAll(IsPlaceholder); // « non précisé » gives way to what the page shows.
             string after;
             switch (action)
             {

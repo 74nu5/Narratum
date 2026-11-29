@@ -43,6 +43,18 @@ public sealed class UiProgressTests
     }
 
     [Fact]
+    public void Apply_TheSheetsStep_ComesRightAfterTheCharacters()
+    {
+        var steps = GenerationTimeline.Planned(withImage: false);
+
+        GenerationTimeline.Apply(steps, new GenerationProgress(GenerationTimeline.Sheets));
+
+        steps.Select(s => s.Key).Should().Equal(
+            "memoire", "narrateur", "enregistrement", "resume", "coherence", "personnages", "fiches", "choix", "secrets");
+        steps.Single(s => s.Key == "fiches").Name.Should().Be("Fiches complétées");
+    }
+
+    [Fact]
     public void Apply_AnUnplannedStep_IsAddedAtTheEnd()
     {
         var steps = GenerationTimeline.Planned(withImage: false);

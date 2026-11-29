@@ -92,6 +92,10 @@ public static class GenerationTimeline
     public const string Secrets = "secrets";
     public const string Image = "image";
     public const string Chapter = "chapitre";
+    public const string Sheets = "fiches";
+
+    /// <summary>The trace of the sheets agent.</summary>
+    public const string SheetsAgent = "Fiches";
 
     /// <summary>The trace that records a page's hidden directive: not a step of its own.</summary>
     public const string DirectiveAgent = "Consigne cachée";
@@ -104,6 +108,7 @@ public static class GenerationTimeline
         (PageSummary, "Résumé de page", "Résumé de la page…"),
         (Consistency, "Cohérence", "Vérification de la cohérence…"),
         (Characters, "Scène et personnages", "Mise à jour de la scène et des personnages…"),
+        (Sheets, "Fiches complétées", "Complétion des fiches de personnages…"),
         (Choices, "Choix", "Préparation des choix…"),
         (Secrets, "Secrets", "Repérage des secrets…"),
         (Image, "Illustration", "Création de l'illustration…"),
@@ -119,7 +124,7 @@ public static class GenerationTimeline
         =>
         [
             .. Known
-                .Where(k => k.Key != Chapter && (withImage || k.Key != Image))
+                .Where(k => k.Key != Chapter && k.Key != Sheets && (withImage || k.Key != Image))
                 .Select(k => new TimelineStep { Key = k.Key, Name = k.Name }),
         ];
 
@@ -131,7 +136,13 @@ public static class GenerationTimeline
         {
             var known = Known.FirstOrDefault(k => k.Key == progress.Step);
             step = new TimelineStep { Key = progress.Step, Name = known.Name ?? progress.Step };
-            steps.Add(step);
+
+            // The sheets step comes right after the scene and the characters, not after the choices.
+            var after = progress.Step == Sheets ? steps.FindIndex(s => s.Key == Characters) : -1;
+            if (after >= 0)
+                steps.Insert(after + 1, step);
+            else
+                steps.Add(step);
         }
 
         if (progress.Result is not { } result)
@@ -183,6 +194,9 @@ public static class GenerationTimeline
                     break;
                 case "Personnages":
                     steps.Add(Done(Characters, trace));
+                    break;
+                case SheetsAgent:
+                    steps.Add(Done(Sheets, trace));
                     break;
                 case "Choix":
                     steps.Add(Done(Choices, trace));
