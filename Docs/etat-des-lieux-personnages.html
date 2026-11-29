@@ -101,6 +101,30 @@
 </header>
 
 <!-- ======================================================================= -->
+<h2>Décisions consignées</h2>
+<p class="sec-lede">Tes réponses du 29/11/2026. Elles font foi pour la suite ; le détail de chaque question reste plus bas.</p>
+<div class="table-wrap"><table>
+  <tr><th>Question</th><th>Décision</th></tr>
+  <tr><td>Vision</td><td>Bien comprise.</td></tr>
+  <tr><td>Q1 · Personne grammaticale</td><td>Un réglage par univers : « je », « tu » ou « il / elle ».</td></tr>
+  <tr><td>Q2 · Nombre de personnages</td><td>Aucun minimum : zéro personnage et zéro jouable possibles.</td></tr>
+  <tr><td>Q3 · Ce qui est fixe</td><td>La proposition telle quelle : nom, autres noms, résumé court, description, secret et localisation de départ fixes ; apparence, personnalité, lieu, « rencontré », évolution et faits suivis dans le registre.</td></tr>
+  <tr><td>Q4 · Localisation</td><td>Un lieu de l'univers, plus une précision libre.</td></tr>
+  <tr><td>Q5 · Secrets d'un personnage</td><td>Visibles dans l'éditeur d'univers et en mode Expert.</td></tr>
+  <tr><td>Q6 · Registre à la main</td><td>Oui : corriger apparence et traits, fusionner, retirer.</td></tr>
+  <tr><td>Q7 · Champs d'apparence</td><td>Une liste par univers, la tienne par défaut.</td></tr>
+  <tr><td>Q8 · Traits de personnalité</td><td>Une liste par univers, la tienne par défaut.</td></tr>
+  <tr><td>Q9 · Évolution d'un trait</td><td>5 points au plus par page.</td></tr>
+  <tr><td>Q10 · Valeurs de départ manquantes</td><td>Déduites par l'agent à la première apparition.</td></tr>
+  <tr><td>Q11 · Affichage</td><td>Sous la page, dans la carte du personnage, repliables.</td></tr>
+  <tr><td>Q12 · Forme du temps</td><td>Au choix par univers (« Jour 3, soir » ou date et heure d'un calendrier propre). <b>Les sauts dans le temps doivent être possibles</b> (« avancer de 3 semaines ») : l'agent rend donc une <b>durée écoulée quelconque</b> (quantité + unité, de la minute à l'année), et le code l'ajoute à l'horloge.</td></tr>
+  <tr><td>Q13 · Consigne cachée</td><td>La page suivante, ou plus longtemps avec une case « garder ».</td></tr>
+  <tr><td>Q14 · Auteur des secrets</td><td>Essayer le narrateur ; l'agent Secrets en secours si le format n'est pas respecté.</td></tr>
+  <tr><td>Q15 · Effet de la Cohérence</td><td>Correction ciblée automatique, phrase par phrase, visible et annulable.</td></tr>
+  <tr><td>Lots</td><td>Non classés : ordre proposé dans la section 8.</td></tr>
+</table></div>
+
+<!-- ======================================================================= -->
 <h2>1. La gestion voulue</h2>
 <p class="sec-lede">Ta demande de départ, complétée par tes choix sur Infinite Worlds.</p>
 
@@ -557,6 +581,20 @@
 
 <!-- ======================================================================= -->
 <h2>8. Un découpage possible</h2>
+<div class="card" style="border-left:3px solid var(--ok)">
+  <h4>Ordre proposé, selon les dépendances</h4>
+  <ol>
+    <li><b>Lot 1 · Univers : prologue, objectif, règles</b> : petit, indépendant, donne tout de suite une direction aux histoires.</li>
+    <li><b>Lot 8 · Deux saisies</b> : petit, indépendant, change l'usage au quotidien.</li>
+    <li><b>Lot 2 · Fiche de personnage enrichie</b> : la base de tout le reste (jouable, autres noms, apparence et traits de départ, listes par univers).</li>
+    <li><b>Lot 3 · Registre de partie</b> et <b>lot 7 · État de la scène</b>, ensemble : l'état tenu par le code ; l'agent Personnages ne voit que les personnages en scène et ne rend que les changements. C'est là que le principe « le code porte l'état » prend forme.</li>
+    <li><b>Lot 4 · Personnage incarné et point de vue</b> : demande la case « jouable » (lot 2) et le registre (lot 3).</li>
+    <li><b>Lot 5 · Le narrateur voit les personnages en scène</b> : demande le registre et l'état de la scène.</li>
+    <li><b>Lot 6 · Interface du registre</b> : jauges, apparence, corriger, fusionner, retirer.</li>
+    <li><b>Lot 9 · Secrets modifiables, notes du narrateur.</b></li>
+    <li><b>Lot 10 · Une Cohérence qui agit</b> : en dernier, quand elle a l'état de la scène et le registre pour juger.</li>
+  </ol>
+</div>
 <p class="sec-lede">Pour chaque lot, choisis une priorité (1 = en premier) ou écarte-le. Le lot 1 est petit et donne vite une direction aux histoires ; le lot 3 règle la lenteur et les doublons de l'agent.</p>
 
 <div class="card lot" data-lot="L1" data-title="Lot 1 · Univers : prologue, objectif, règles">
