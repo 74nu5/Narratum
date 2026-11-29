@@ -23,7 +23,7 @@ public sealed class StoryMemoryRepository : IStoryMemoryRepository
             .AsNoTracking()
             .Where(p => p.SlotName == slotName)
             .OrderBy(p => p.PageIndex)
-            .Select(p => new PageDigest(p.PageIndex, p.NarrativeText ?? string.Empty, p.PageSummary))
+            .Select(p => new PageDigest(p.PageIndex, p.NarrativeText ?? string.Empty, p.PageSummary, p.SerializedSecrets))
             .ToListAsync(ct);
     }
 

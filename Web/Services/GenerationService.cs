@@ -369,8 +369,12 @@ public class GenerationService : IGenerationService
 
         // Hidden secrets planted in earlier pages, fed back so the narrator can make them
         // subtly present without revealing them — the real hidden-state continuity that
-        // story-maker generated but never re-consumed.
-        var hiddenSecrets = await GetHiddenSecretsAsync(slotName, ct);
+        // story-maker generated but never re-consumed. With a memory, those of the closed chapters
+        // come here (they change only when a chapter closes); the open chapter's ride on their
+        // page's line, so the prompt stays one that only grows.
+        var hiddenSecrets = _memory is null
+            ? await GetHiddenSecretsAsync(slotName, ct)
+            : ClosedChapterSecrets(memory, latestPage.PageIndex + 1);
         if (hiddenSecrets.Count > 0)
             _logger.LogInformation("Feeding {Count} hidden secret(s) into the narrator for continuity", hiddenSecrets.Count);
         var hiddenSecretsSection = hiddenSecrets.Count > 0
@@ -401,7 +405,8 @@ public class GenerationService : IGenerationService
             _estimator.Estimate(chosenModel, narratorSystem + narratorHeader + narratorTail),
             text => _estimator.Estimate(chosenModel, text),
             _memory is null ? StoryContextAssembler.MaxFullPages : await _memory.GetFullPagesAsync(ct),
-            afterGlobal: hiddenSecretsSection);
+            afterGlobal: hiddenSecretsSection,
+            withSecrets: _memory is not null);
         var narratorPrompt = narratorHeader + "\n\n" + assembled.Section + narratorTail;
 
         // Expert mode: what the narrator was given (decision D9) and the context gauge.
@@ -1141,6 +1146,20 @@ public class GenerationService : IGenerationService
         }
 
         return [];
+    }
+
+    /// <summary>
+    /// The hidden secrets of the chapters closed before <paramref name="nextPage"/>, the most recent
+    /// <see cref="MaxHiddenSecrets"/>: a list that only changes when a chapter closes.
+    /// </summary>
+    private static IReadOnlyList<string> ClosedChapterSecrets(StoryMemoryView memory, int nextPage)
+    {
+        var closedUpTo = memory.Chapters.LastOrDefault(c => c.LastPage < nextPage)?.LastPage ?? -1;
+        return [.. memory.Pages
+            .Where(p => p.PageIndex <= closedUpTo)
+            .SelectMany(StoryContextAssembler.HiddenSecretsOf)
+            .Distinct()
+            .TakeLast(MaxHiddenSecrets)];
     }
 
     /// <summary>

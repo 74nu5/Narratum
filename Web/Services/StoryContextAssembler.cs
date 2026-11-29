@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using Narratum.Core;
+using Narratum.Orchestration.Models;
 
 namespace Narratum.Web.Services;
 
@@ -72,8 +74,12 @@ public static class StoryContextAssembler
     /// <param name="estimate">The token estimate of a text.</param>
     /// <param name="maxFullPages">Recent pages to give in full at most, budget permitting.</param>
     /// <param name="afterGlobal">
-    /// A section that changes rarely (the hidden secrets), placed right after the global summary:
-    /// before the parts that change every page, so the server can reuse it from its cache.
+    /// A section that changes only when a chapter closes (the hidden secrets of the closed
+    /// chapters), placed right after the global summary.
+    /// </param>
+    /// <param name="withSecrets">
+    /// Attach each open page's hidden secrets to its line, and the latest page's after it: the
+    /// prompt then only grows by one line from a page to the next, which is all the server rereads.
     /// </param>
     public static AssembledContext Assemble(
         StoryMemoryView memory,
@@ -81,7 +87,8 @@ public static class StoryContextAssembler
         int fixedTokens,
         Func<string, int> estimate,
         int maxFullPages = MaxFullPages,
-        string? afterGlobal = null)
+        string? afterGlobal = null,
+        bool withSecrets = false)
     {
         if (memory.Pages.Count == 0)
             return new AssembledContext(afterGlobal ?? string.Empty, null, fixedTokens, budget, 0, 0, 0, false);
@@ -93,7 +100,7 @@ public static class StoryContextAssembler
 
         var full = new List<PageDigest> { latest };
         int Weight(IReadOnlyList<PageDigest> pages, IReadOnlyList<PageDigest> lines)
-            => fixedTokens + estimate(Render(global, afterGlobal, lines, pages));
+            => fixedTokens + estimate(Render(global, afterGlobal, lines, pages, withSecrets));
         List<PageDigest> LinesFor(IReadOnlyList<PageDigest> pages)
             => [.. open.Where(p => !string.IsNullOrWhiteSpace(p.Summary) && pages.All(f => f.PageIndex != p.PageIndex))];
 
@@ -132,11 +139,32 @@ public static class StoryContextAssembler
         }
 
         return new AssembledContext(
-            Render(global, afterGlobal, lines, full), RenderSummaries(global, lines), total, budget, full.Count, lines.Count, dropped, cut);
+            Render(global, afterGlobal, lines, full, withSecrets), RenderSummaries(global, lines), total, budget, full.Count, lines.Count, dropped, cut);
     }
 
     /// <summary>The summaries as a prompt section: the global one, then the open chapter page by page.</summary>
     public static string? RenderSummaries(string? global, IReadOnlyList<PageDigest> lines)
+        => RenderSummaries(global, lines, withSecrets: false);
+
+    /// <summary>The hidden secrets a page planted (those only the narrator knows).</summary>
+    public static IReadOnlyList<string> HiddenSecretsOf(PageDigest page)
+    {
+        if (string.IsNullOrWhiteSpace(page.SecretsJson))
+            return [];
+
+        try
+        {
+            return [.. (JsonSerializer.Deserialize<List<StorySecret>>(page.SecretsJson) ?? [])
+                .Where(s => !s.IsRevealed && !string.IsNullOrWhiteSpace(s.Content))
+                .Select(s => s.Content.Trim())];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static string? RenderSummaries(string? global, IReadOnlyList<PageDigest> lines, bool withSecrets)
     {
         var sb = new StringBuilder();
         if (!string.IsNullOrWhiteSpace(global))
@@ -148,7 +176,11 @@ public static class StoryContextAssembler
                 sb.Append("\n\n");
             sb.Append("CHAPITRE EN COURS, PAGE PAR PAGE :");
             foreach (var line in lines)
+            {
                 sb.Append("\n- Page ").Append(line.PageIndex).Append(" : ").Append(line.Summary!.Trim());
+                if (withSecrets && HiddenSecretsOf(line) is { Count: > 0 } secrets)
+                    sb.Append(" — en secret : ").Append(string.Join(" ; ", secrets));
+            }
         }
 
         return sb.Length == 0 ? null : sb.ToString();
@@ -158,19 +190,24 @@ public static class StoryContextAssembler
     /// The story context, from what changes least to what changes most: global summary, the rare
     /// section, the open chapter page by page, then the pages in full.
     /// </summary>
-    private static string Render(string? global, string? afterGlobal, IReadOnlyList<PageDigest> lines, IReadOnlyList<PageDigest> fullPages)
+    private static string Render(
+        string? global, string? afterGlobal, IReadOnlyList<PageDigest> lines, IReadOnlyList<PageDigest> fullPages, bool withSecrets)
     {
         var sb = new StringBuilder();
         if (RenderSummaries(global, []) is { } globalSection)
             sb.Append(globalSection).Append("\n\n");
         if (!string.IsNullOrWhiteSpace(afterGlobal))
             sb.Append(afterGlobal.Trim()).Append("\n\n");
-        if (RenderSummaries(null, lines) is { } chapterSection)
+        if (RenderSummaries(null, lines, withSecrets) is { } chapterSection)
             sb.Append(chapterSection).Append("\n\n");
 
         sb.Append("PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :");
         foreach (var page in fullPages)
+        {
             sb.Append("\n--- Page ").Append(page.PageIndex).Append(" ---\n").Append(page.Text.Trim());
+            if (withSecrets && HiddenSecretsOf(page) is { Count: > 0 } secrets)
+                sb.Append("\n(En secret, à ne pas révéler : ").Append(string.Join(" ; ", secrets)).Append(')');
+        }
 
         return sb.ToString();
     }

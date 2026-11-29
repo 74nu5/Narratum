@@ -24,7 +24,8 @@ public interface IStoryMemoryRepository
 /// <param name="PageIndex">Its index (0 is the opening).</param>
 /// <param name="Text">Its prose.</param>
 /// <param name="Summary">Its summary, or null when not written yet.</param>
-public sealed record PageDigest(int PageIndex, string Text, string? Summary);
+/// <param name="SecretsJson">The secrets found on the page (JSON), or null.</param>
+public sealed record PageDigest(int PageIndex, string Text, string? Summary, string? SecretsJson = null);
 
 /// <summary>A closed chapter.</summary>
 /// <param name="SlotName">The story.</param>

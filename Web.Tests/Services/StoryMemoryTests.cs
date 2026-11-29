@@ -207,6 +207,28 @@ public sealed class StoryMemoryTests : IDisposable
     }
 
     [Fact]
+    public void Assemble_WithSecrets_OnlyGrowsFromOnePageToTheNext()
+    {
+        static string Secret(string content) => System.Text.Json.JsonSerializer.Serialize(new[]
+        {
+            new Narratum.Orchestration.Models.StorySecret(content, "plot", false),
+            new Narratum.Orchestration.Models.StorySecret("révélé", "plot", true),
+        });
+        PageDigest Page(int i) => new(i, $"Texte de la page {i}.", $"résumé {i}", Secret($"secret {i}"));
+        var chapter = new ClosedChapter(Slot, 1, 0, 8, "c1", "le global");
+        var before = new StoryMemoryView([.. Enumerable.Range(0, 12).Select(Page)], [chapter]);
+        var after = new StoryMemoryView([.. Enumerable.Range(0, 13).Select(Page)], [chapter]);
+
+        var first = StoryContextAssembler.Assemble(before, 100_000, 500, Estimate, maxFullPages: 1, afterGlobal: "FILS CACHÉS DES CHAPITRES CLOS", withSecrets: true).Section;
+        var second = StoryContextAssembler.Assemble(after, 100_000, 500, Estimate, maxFullPages: 1, afterGlobal: "FILS CACHÉS DES CHAPITRES CLOS", withSecrets: true).Section;
+
+        first.Should().Contain("- Page 10 : résumé 10 — en secret : secret 10").And.NotContain("révélé");
+        first.Should().Contain("--- Page 11 ---\nTexte de la page 11.\n(En secret, à ne pas révéler : secret 11)");
+        var stable = first[..first.IndexOf("PAGES RÉCENTES", StringComparison.Ordinal)].TrimEnd();
+        second.Should().StartWith(stable, "the next page's prompt only adds a line before the latest page");
+    }
+
+    [Fact]
     public void Assemble_AShortStory_HasNoSummaryYet()
     {
         var memory = new StoryMemoryView([new PageDigest(0, "Ouverture.", null), new PageDigest(1, "Page un.", null)], []);
