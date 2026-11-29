@@ -905,7 +905,7 @@ const TASKS = [
   { id: '0.4', step: 0, who: 'Claude', status: 'done', title: 'Retirer les paquets entrés dans le framework et l\'analyseur épinglé', note: 'Aucun NU1510.' },
   { id: '0.5', step: 0, who: 'Claude', status: 'done', title: 'EF Core 11 et bundle SQLite selon la documentation EF 11', note: 'bundle_e_sqlite3 n\'est pas concerné par les bundles abandonnés : simple montée en 3.0.5.' },
   { id: '0.6', step: 0, who: 'Claude', status: 'done', title: 'Correctifs : Foundry Local 1.2.4, Azure Resource Manager, outillage de test (selon D0)' },
-  { id: '0.7', step: 0, who: 'Claude', status: 'blocked', title: 'Build propre et 1017 tests verts', note: '0 erreur, 1017 tests verts. 34 nouveaux avertissements des analyseurs Blazor de .NET 11, tous dans 3 composants inutilisés : attend D13.' },
+  { id: '0.7', step: 0, who: 'Claude', status: 'done', title: 'Build propre et 1017 tests verts', note: '0 erreur, 0 avertissement, 1017 tests verts, après suppression des trois composants inutilisés (D13).' },
   { id: '0.8', step: 0, who: 'Claude', status: 'done', title: 'Vérification en vrai : démarrage, migrations, une page locale', note: 'Base existante reconnue sans migration ; page 4 enregistrée via Foundry Local 1.2.4 (~5-6 min sur phi-4-mini CPU, agent Secrets sans JSON valide, comme avant).' },
 
   { id: '1.1', step: 1, who: 'Claude', status: 'todo', title: 'Preuve technique : envoyer top_k et repeat_penalty via JsonPatch', note: 'Dépend de l\'étape 0 (OpenAI 2.15).' },
@@ -1073,6 +1073,7 @@ const CONSIGNED = {
   D10: { key: 'A' },
   D11: { key: 'A' },
   D12: { key: 'A' },
+  D13: { key: 'A' },
 };
 for (const d of DECISIONS)
   if (CONSIGNED[d.id]) d.decided = { date: '29/11/2026', ...CONSIGNED[d.id] };
@@ -1089,6 +1090,7 @@ const LOG = [
   { date: '29/11/2026', text: 'Cadrage images reçu, pour après l\'étape 4 : ComfyUI avec ROCm, garde-fou en trois temps (prompt, construction, image avec ShieldGemma 2), règle dure sur l\'âge, ordonnanceur de mémoire vidéo, fiche visuelle des personnages. Rapproché de l\'existant : IImageGenerator prévoit déjà le local ; le contrôle du prompt couvre aussi les prompts réécrits par l\'auteur ; le contrôle de l\'image passe avant l\'écriture sur disque ; les chapitres de l\'étape 3 permettent d\'illustrer par lots. Conception v1.5.' },
   { date: '29/11/2026', text: 'Après l\'étape 4, deux chantiers séparés : les images en local d\'abord, testées sans garde-fou pour ton usage personnel ; les garde-fous texte et image en tout dernier, en décorateurs. Chargement et déchargement des modèles automatiques dès la première version du chantier images ; D6 inchangé pour les étapes 1 à 4. Conception v1.6.' },
   { date: '29/11/2026', text: 'Étape 0 sur la branche feat/dotnet11 : .NET 11 et SDK épinglé, Microsoft.Extensions.AI 11.0.1 et OpenAI 2.15.0 sans changement de code, EF Core 11, bundle SQLite 3.0.5 (non concerné par les bundles abandonnés), paquets inclus au framework retirés. Build sans erreur, 1017 tests verts, base existante reconnue, page locale enregistrée. Reste : 34 avertissements Blazor de .NET 11 dans trois composants inutilisés (décision D13).' },
+  { date: '29/11/2026', text: 'D13 consignée : NarrativeEditor, InteractiveTimeline et NarrativeVisualization supprimés, avec leurs styles et le script narrative-editor.js qu\'aucune page ne chargeait. Build à 0 avertissement, 1017 tests verts. Étape 0 close, mergée dans main.' },
 ];
 
 /* ==========================================================================
