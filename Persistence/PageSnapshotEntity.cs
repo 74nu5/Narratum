@@ -87,6 +87,12 @@ public record PageSnapshotEntity
     public string? PromptsSent { get; init; }
 
     /// <summary>
+    /// Résumé de la page en 2 à 3 phrases factuelles, écrit une fois à l'enregistrement (étape 3) :
+    /// les chapitres et le résumé global se construisent à partir de lui.
+    /// </summary>
+    public string? PageSummary { get; init; }
+
+    /// <summary>
     /// Output brut LLM avant validation (mode expert).
     /// </summary>
     public string? RawLlmOutput { get; init; }

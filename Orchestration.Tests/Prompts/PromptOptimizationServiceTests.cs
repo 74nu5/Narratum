@@ -275,6 +275,18 @@ public class PromptOptimizationServiceTests
     }
 
     [Fact]
+    public void BuildOptimizedNarratorPrompt_WithoutIntent_IsTheSameForEveryPage()
+    {
+        var state = StoryState.Create(Id.New(), "Test World");
+
+        var first = _service.BuildOptimizedNarratorPrompt(state, NarrativeIntent.Continue("Fuir vers le lac"), includeIntent: false);
+        var second = _service.BuildOptimizedNarratorPrompt(state, NarrativeIntent.Continue("Se cacher"), includeIntent: false);
+
+        first.Should().Be(second, "a stable header lets the server reuse its cached beginning");
+        first.Should().NotContain("Intention");
+    }
+
+    [Fact]
     public void BuildOptimizedNarratorPrompt_KeepsTheEndOfALongPreviousPage()
     {
         var state = StoryState.Create(Id.New(), "Test World");

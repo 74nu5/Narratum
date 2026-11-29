@@ -460,7 +460,7 @@ public class GenerationServiceTests
         capturedExpertJson.Should().NotBeNull();
         var traces = System.Text.Json.JsonSerializer.Deserialize<List<AgentTraceInfo>>(capturedExpertJson!);
         traces.Should().NotBeNull();
-        traces!.Select(t => t.Agent).Should().Contain(new[] { "Résumé", "Narrateur", "Cohérence" });
+        traces!.Select(t => t.Agent).Should().Contain(new[] { "Résumé de page", "Narrateur", "Cohérence", "Contexte" });
         traces!.Should().Contain(t => t.Agent.StartsWith("Personnage"));
         traces!.Single(t => t.Agent == "Narrateur").Output.Should().Be("Il était une fois.");
         _mockRepository.Verify(r => r.SavePageExpertDataAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -507,6 +507,13 @@ public class GenerationServiceTests
             .Callback<string, int, string, CancellationToken>((_, _, json, _) => savedRoster = json)
             .Returns(Task.CompletedTask);
 
+        // Twenty hidden secrets over the earlier pages.
+        _mockRepository
+            .Setup(r => r.GetAllPageSecretsAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Enumerable.Range(1, 20)
+                .Select(i => System.Text.Json.JsonSerializer.Serialize(new[] { new Narratum.Orchestration.Models.StorySecret($"Secret {i:00}", "plot", false) }))
+                .ToList());
+
         var fakeClient = new FakeStreamingLlmClient("Il ", "était ", "une fois.");
         var service = new GenerationService(
             new FullOrchestrationService(new Mock<ILlmClient>().Object),
@@ -531,11 +538,16 @@ public class GenerationServiceTests
         narrator[0].Metadata["llm.model"].Should().Be(writer);
 
         // The player's choice closes the narrator's prompt, as an order (it was ignored when buried
-        // at the top), after the bible and the summary.
+        // at the top), after the story context.
         var prompt = narrator[0].UserPrompt;
         prompt.Should().Contain("CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« Souffler »");
         prompt.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal)
-            .Should().BeGreaterThan(prompt.IndexOf("RÉSUMÉ DU CONTEXTE", StringComparison.Ordinal));
+            .Should().BeGreaterThan(prompt.IndexOf("PAGES RÉCENTES", StringComparison.Ordinal));
+
+        // Hidden secrets: the 15 most recent, before the latest page (the stable part of the prompt).
+        var secretsSection = prompt.IndexOf("FILS CACHÉS", StringComparison.Ordinal);
+        secretsSection.Should().BeGreaterThan(0).And.BeLessThan(prompt.IndexOf("PAGES RÉCENTES", StringComparison.Ordinal));
+        prompt.Should().Contain("- Secret 20").And.Contain("- Secret 06").And.NotContain("- Secret 05");
 
         var analysis = fakeClient.Requests.Where(r => AgentOf(r) != AgentType.Narrator).ToList();
         analysis.Should().NotBeEmpty();
@@ -568,7 +580,7 @@ public class GenerationServiceTests
         // The backstage says which model ran each agent.
         var traces = System.Text.Json.JsonSerializer.Deserialize<List<AgentTraceInfo>>(capturedExpertJson!)!;
         traces.Single(t => t.Agent == "Paramètres").Model.Should().Be(writer);
-        traces.Where(t => t.Agent is "Résumé" or "Cohérence" or "Personnages" or "Choix" or "Secrets")
+        traces.Where(t => t.Agent is "Résumé de page" or "Cohérence" or "Personnages" or "Choix" or "Secrets")
             .Should().HaveCount(5).And.OnlyContain(t => t.Model == analyst);
     }
 

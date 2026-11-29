@@ -32,6 +32,18 @@ public class GenerationService : IGenerationService
 
     // Model profiles (decision D2). Optional so the service still runs on agent defaults alone.
     private readonly ModelProfileService? _profiles;
+
+    // The story's memory and the context budget (step 3). Optional: without them, the narrator gets
+    // the last page alone, as tests and stories without memory expect.
+    private readonly StoryMemoryService? _memory;
+    private readonly LmStudioState? _lmStudio;
+    private readonly TokenEstimator _estimator;
+
+    /// <summary>Context assumed for a model whose loaded context is unknown (not LM Studio).</summary>
+    private const int DefaultLocalContext = 8192;
+
+    /// <summary>Context of a cloud deployment: far beyond what a page needs.</summary>
+    private const int CloudContext = 128_000;
     private readonly PromptOptimizationService _promptOptimizer = new();
     private readonly AgentTemperatureConfig _temperatures = AgentTemperatureConfig.Default;
 
@@ -44,6 +56,9 @@ public class GenerationService : IGenerationService
     /// <summary>The most secrets a page keeps, as its prompt asks.</summary>
     private const int MaxSecretsPerPage = 3;
 
+    /// <summary>Hidden secrets the narrator is reminded of: the most recent ones.</summary>
+    internal const int MaxHiddenSecrets = 15;
+
     public GenerationService(
         FullOrchestrationService orchestrator,
         IStoryRepository storyRepository,
@@ -53,9 +68,15 @@ public class GenerationService : IGenerationService
         ImageStorageService imageStorage,
         IUniverseRepository universes,
         ILogger<GenerationService> logger,
-        ModelProfileService? profiles = null)
+        ModelProfileService? profiles = null,
+        StoryMemoryService? memory = null,
+        LmStudioState? lmStudio = null,
+        TokenEstimator? estimator = null)
     {
         _profiles = profiles;
+        _memory = memory;
+        _lmStudio = lmStudio;
+        _estimator = estimator ?? new TokenEstimator();
         _orchestrator = orchestrator ?? throw new ArgumentNullException(nameof(orchestrator));
         _storyRepository = storyRepository ?? throw new ArgumentNullException(nameof(storyRepository));
         _modelSelector = modelSelector ?? throw new ArgumentNullException(nameof(modelSelector));
@@ -336,44 +357,67 @@ public class GenerationService : IGenerationService
         // Without it the narrator only ever sees names, and the setting stops constraining anything.
         var world = await GetStoryWorldAsync(slotName, ct);
 
-        // 1. Summary agent — condenses the story so far to ground the Narrator (runs before streaming).
-        // Grounded on the actual page text (source of truth), not the event history.
-        var storySoFar = await _storyRepository.GetStoryTextAsync(slotName, ct);
-        var summary = await RunAgentAsync(
-            AgentType.Summary, "Résumé", "Condense l'histoire jusqu'ici",
-            AnalystPrompts.Summary(world, storySoFar), analyst, ct);
-        traces.Add(summary);
-        var summaryText = UsableOutput(summary.Output);
+        // 1. The story's memory (step 3): no agent rereads the whole story any more. A story begun
+        // before step 3, or a page whose summary failed, catches up here — usually nothing to do.
+        if (_memory is not null)
+            traces.AddRange(await _memory.CatchUpAsync(slotName, world, latestPage.PageIndex, AnalystRunner(analyst), ct));
+
+        var memory = _memory is null
+            ? StoryMemoryView.LatestOnly(latestPage.PageIndex, latestPage.NarrativeText)
+            : await _memory.LoadAsync(slotName, ct);
+        var summaryText = memory.SummaryTextBefore(latestPage.PageIndex + 1);
 
         // Hidden secrets planted in earlier pages, fed back so the narrator can make them
         // subtly present without revealing them — the real hidden-state continuity that
-        // story-maker generated but never re-consumed.
-        var hiddenSecrets = await GetHiddenSecretsAsync(slotName, ct);
+        // story-maker generated but never re-consumed. With a memory, those of the closed chapters
+        // come here (they change only when a chapter closes); the open chapter's ride on their
+        // page's line, so the prompt stays one that only grows.
+        var hiddenSecrets = _memory is null
+            ? await GetHiddenSecretsAsync(slotName, ct)
+            : ClosedChapterSecrets(memory, latestPage.PageIndex + 1);
         if (hiddenSecrets.Count > 0)
             _logger.LogInformation("Feeding {Count} hidden secret(s) into the narrator for continuity", hiddenSecrets.Count);
         var hiddenSecretsSection = hiddenSecrets.Count > 0
-            ? "\n\nFILS CACHÉS À FAIRE VIVRE (contexte secret : fais-les affleurer subtilement, ne les révèle PAS explicitement) :\n"
+            ? "FILS CACHÉS À FAIRE VIVRE (contexte secret : fais-les affleurer subtilement, ne les révèle PAS explicitement) :\n"
                 + string.Join("\n", hiddenSecrets.Select(s => $"- {s}"))
-            : string.Empty;
+            : null;
 
         var worldSection = world is null
             ? string.Empty
             : "\n\nBIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :\n"
                 + world.ToPromptSection();
 
-        // 2. Narrator agent — the user-visible prose, streamed live, on the writer.
-        var narratorPrompt = _promptOptimizer.BuildOptimizedNarratorPrompt(
-                storyState, intent, previousNarrative: latestPage.NarrativeText)
-            + worldSection
-            + $"\n\nRÉSUMÉ DU CONTEXTE (référence, ne pas recopier) :\n{summaryText ?? "(indisponible)"}"
-            + hiddenSecretsSection
-            + PlayerActionSection(intentDescription)
-            + "\n\n" + FrenchOnly;
-
+        // 2. Narrator agent — the user-visible prose, streamed live, on the writer. Its story context
+        // is assembled under the budget of the model's loaded context (design 3.C).
+        const string narratorSystem = "Tu es un maître conteur qui écrit une narration immersive et vivante. " + FrenchOnly;
         var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
+        // The prompt runs from what changes least to what changes most: header and bible (never),
+        // global summary (once a chapter), hidden secrets and the open chapter's summaries (one line
+        // more per page), then the latest page and the player's choice. LM Studio rereads only what
+        // follows the first difference with the previous page's prompt (measured on 29/11/2026: the
+        // rest comes back from its cache even in an emptied slot), so that is all it rereads.
+        var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false) + worldSection;
+        var narratorTail = PlayerActionSection(intentDescription) + "\n\n" + FrenchOnly;
+        var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
+        var assembled = StoryContextAssembler.Assemble(
+            memory,
+            budget,
+            _estimator.Estimate(chosenModel, narratorSystem + narratorHeader + narratorTail),
+            text => _estimator.Estimate(chosenModel, text),
+            _memory is null ? StoryContextAssembler.MaxFullPages : await _memory.GetFullPagesAsync(ct),
+            afterGlobal: hiddenSecretsSection,
+            withSecrets: _memory is not null);
+        var narratorPrompt = narratorHeader + "\n\n" + assembled.Section + narratorTail;
+
+        // Expert mode: what the narrator was given (decision D9) and the context gauge.
+        traces.Add(new AgentTraceInfo(
+            "Mémoire", "Résumés transmis au narrateur",
+            assembled.SummaryText ?? "(histoire encore courte : pages intégrales seulement)", 0));
+        traces.Add(new AgentTraceInfo("Contexte", "Budget du narrateur", assembled.Describe(), 0, chosenModel));
+
         var narratorUsage = new LlmUsage();
         var narratorRequest = new LlmRequest(
-            "Tu es un maître conteur qui écrit une narration immersive et vivante. " + FrenchOnly,
+            narratorSystem,
             narratorPrompt,
             narratorParameters,
             new Dictionary<string, object>
@@ -402,13 +446,41 @@ public class GenerationService : IGenerationService
 
         var fullText = NarrativeCleanup.StripLeadingHeadings(
             loopGuard.LoopDetected ? loopGuard.KeptText() : builder.ToString());
+
+        // The narrator ran into its token limit: never keep a page cut in mid-sentence. Seen live on
+        // 29/11/2026 (« … Les bâtiments se »).
+        var lengthCut = !loopGuard.LoopDetected
+            && narratorUsage.HasData
+            && narratorUsage.CompletionTokens >= narratorParameters.MaxTokens
+            && NarrativeCleanup.TrimToLastSentence(fullText) is { } trimmed
+            && trimmed.Length < fullText.Length;
+        if (lengthCut)
+            fullText = NarrativeCleanup.TrimToLastSentence(fullText)!;
         if (string.IsNullOrWhiteSpace(fullText))
             throw new InvalidOperationException("La génération n'a produit aucun texte");
 
         traces.Add(new AgentTraceInfo(
             "Narrateur", "Écrit la prose (texte affiché)", fullText, narratorTimer.Elapsed.TotalMilliseconds, chosenModel,
             Tokens(narratorUsage).Prompt, Tokens(narratorUsage).Completion, firstTokenMs));
+        Observe(narratorRequest, narratorUsage);
+        if (narratorUsage.HasData)
+        {
+            _logger.LogInformation(
+                "Narrator prompt: {Estimated} tokens estimated, {Actual} counted, budget {Budget}",
+                assembled.EstimatedTokens, narratorUsage.PromptTokens, budget);
+            if (narratorUsage.PromptTokens > budget)
+                _logger.LogWarning("Narrator prompt over budget: {Actual} > {Budget} tokens", narratorUsage.PromptTokens, budget);
+        }
         traces.Add(new AgentTraceInfo("Paramètres", "Envoyés au narrateur", ModelProfileService.Describe(narratorParameters), 0, chosenModel));
+
+        if (lengthCut)
+        {
+            _logger.LogWarning("Narrator hit its token limit for slot {SlotName}; page trimmed to its last sentence", slotName);
+            onNotice?.Invoke(new GenerationNotice(
+                GenerationNoticeKind.LengthCut,
+                "La page a atteint sa longueur maximale : elle a été coupée à sa dernière phrase complète.",
+                fullText));
+        }
 
         if (loopGuard.LoopDetected)
         {
@@ -439,6 +511,14 @@ public class GenerationService : IGenerationService
         // (bible › summary › intent › page): the model reads it once, then reuses it (design 2.E).
         var pageContext = AnalystPrompts.PageContext(
             world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
+
+        // The page's own summary first (step 3): the memory's first level, on the warm prefix.
+        var pageSummary = await RunAgentAsync(
+            AgentType.Summary, "Résumé de page", "Résume la page pour la mémoire de l'histoire",
+            AnalystPrompts.Request(pageContext, "Résumé de page", AnalystPrompts.PageSummary()), analyst, ct);
+        traces.Add(pageSummary);
+        if (_memory is not null && UsableOutput(pageSummary.Output) is { } pageSummaryText)
+            await _memory.SavePageSummaryAsync(slotName, newPageIndex, pageSummaryText, ct);
 
         // 3. Consistency agent — checks the page against the bible and the previous page (in the
         // context), and against the facts the characters' sheets have gathered so far.
@@ -546,6 +626,20 @@ public class GenerationService : IGenerationService
                 analyst));
         }
 
+        // A chapter whose last page this is closes now (decision D8): its summary and the new global
+        // summary are ready for the next page, whose narrator then starts at once.
+        if (_memory is not null)
+        {
+            try
+            {
+                traces.AddRange(await _memory.CatchUpAsync(slotName, world, newPageIndex, AnalystRunner(analyst), ct));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Failed to update the story memory after page {PageIndex}", newPageIndex);
+            }
+        }
+
         // Persist the Expert traces — best effort: the page is already saved.
         try
         {
@@ -597,9 +691,29 @@ public class GenerationService : IGenerationService
         }
 
         timer.Stop();
+        Observe(request, usage);
         return new AgentTraceInfo(
             displayName, role, output, timer.Elapsed.TotalMilliseconds, model, Tokens(usage).Prompt, Tokens(usage).Completion);
     }
+
+    /// <summary>The memory's way to run an analysis agent on the analyst.</summary>
+    private AgentRunner AnalystRunner(string analyst)
+        => (agent, displayName, role, prompt, ct) => RunAgentAsync(agent, displayName, role, prompt, analyst, ct);
+
+    /// <summary>Calibrates the token estimate on what the server counted.</summary>
+    private void Observe(LlmRequest request, LlmUsage usage)
+    {
+        if (usage.HasData && request.Metadata.TryGetValue("llm.model", out var model) && model is string id)
+            _estimator.Observe(id, request.SystemPrompt.Length + request.UserPrompt.Length, usage.PromptTokens);
+    }
+
+    /// <summary>
+    /// The context a model works with: what LM Studio loaded it with, else a cautious default for a
+    /// local model, or a cloud deployment's large window.
+    /// </summary>
+    private int ContextLength(string model)
+        => _lmStudio?.Find(model)?.LoadedContextLength
+           ?? (Narratum.Llm.Azure.AzureModelRef.IsAzureModel(model) ? CloudContext : DefaultLocalContext);
 
     /// <summary>
     /// What the player chose, last in the narrator's prompt and as an order. Seen live on
@@ -664,8 +778,9 @@ public class GenerationService : IGenerationService
     private async Task<string> PageContextAsync(string slotName, Core.PageSnapshot page, CancellationToken ct)
     {
         var world = await GetStoryWorldAsync(slotName, ct);
-        var traces = await GetAgentTraceAsync(slotName, page.PageIndex, ct);
-        var summary = UsableOutput(traces.FirstOrDefault(t => t.Agent == "Résumé")?.Output);
+        var summary = _memory is null
+            ? UsableOutput((await GetAgentTraceAsync(slotName, page.PageIndex, ct)).FirstOrDefault(t => t.Agent == "Résumé")?.Output)
+            : (await _memory.LoadAsync(slotName, ct)).SummaryTextBefore(page.PageIndex);
         var previous = page.PageIndex > 0 && await _storyRepository.LoadPageAsync(slotName, page.PageIndex - 1, ct)
             is Result<Core.PageSnapshot>.Success p
             ? p.Value.NarrativeText
@@ -1034,6 +1149,20 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
+    /// The hidden secrets of the chapters closed before <paramref name="nextPage"/>, the most recent
+    /// <see cref="MaxHiddenSecrets"/>: a list that only changes when a chapter closes.
+    /// </summary>
+    private static IReadOnlyList<string> ClosedChapterSecrets(StoryMemoryView memory, int nextPage)
+    {
+        var closedUpTo = memory.Chapters.LastOrDefault(c => c.LastPage < nextPage)?.LastPage ?? -1;
+        return [.. memory.Pages
+            .Where(p => p.PageIndex <= closedUpTo)
+            .SelectMany(StoryContextAssembler.HiddenSecretsOf)
+            .Distinct()
+            .TakeLast(MaxHiddenSecrets)];
+    }
+
+    /// <summary>
     /// Accumulates the hidden secrets (IsRevealed = false) from every prior page, so they can be
     /// fed back into the narrator prompt for continuity.
     /// </summary>
@@ -1060,7 +1189,9 @@ public class GenerationService : IGenerationService
             }
         }
 
-        return hidden.Distinct().ToList();
+        // The most recent ones: older setups have had their pages to surface, and the list would
+        // otherwise grow with every page (29 secrets, ~1 200 tokens, by page 18 on 29/11/2026).
+        return [.. hidden.Distinct().TakeLast(MaxHiddenSecrets)];
     }
 
     /// <summary>

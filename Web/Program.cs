@@ -28,6 +28,7 @@ builder.Services.AddScoped<IStoryRepository, StoryRepository>();
 builder.Services.AddScoped<IUniverseRepository, UniverseRepository>();
 builder.Services.AddScoped<IModelProfileRepository, ModelProfileRepository>();
 builder.Services.AddScoped<IAppSettingsRepository, AppSettingsRepository>();
+builder.Services.AddScoped<IStoryMemoryRepository, StoryMemoryRepository>();
 builder.Services.AddScoped<PersistenceService>();
 
 // Add Narratum LLM. Foundry Local stays the default local provider for bare model ids; LM Studio
@@ -50,6 +51,8 @@ builder.Services.AddSingleton<ModelCatalogService>();
 builder.Services.AddSingleton<AzureFoundryState>();
 builder.Services.AddSingleton(sp => new LmStudioState(sp.GetRequiredService<Narratum.Llm.LmStudio.ILmStudioCatalog>(), llmConfig.LmStudio));
 builder.Services.AddScoped<ModelProfileService>();
+builder.Services.AddScoped<StoryMemoryService>();
+builder.Services.AddSingleton<TokenEstimator>();
 builder.Services.AddSingleton<ImageStorageService>();
 builder.Services.AddScoped<IModelResolver>(sp => sp.GetRequiredService<ModelSelectionService>());
 builder.Services.AddScoped<IGenerationService, GenerationService>();

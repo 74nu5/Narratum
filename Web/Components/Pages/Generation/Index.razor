@@ -751,7 +751,7 @@
     private static readonly System.Globalization.CultureInfo French = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
 
     // Traces that are not a model call.
-    private static bool IsModelCall(AgentTraceInfo t) => t.Agent is not ("Paramètres" or "Anti-boucle");
+    private static bool IsModelCall(AgentTraceInfo t) => t.Agent is not ("Paramètres" or "Anti-boucle" or "Mémoire" or "Contexte");
 
     /// « 36,1 s », « 4 min 01 s ».
     private static string Duration(double ms)
@@ -809,6 +809,11 @@
         }
 
         parts.Add($"page complète {Duration(calls.Sum(t => t.DurationMs))}");
+
+        // The context gauge (task 3.7): what the narrator's prompt weighed against its budget.
+        if (_agentTraces.FirstOrDefault(t => t.Agent == "Contexte")?.Output.Split(" · ")[0] is { Length: > 0 } gauge)
+            parts.Add($"contexte {gauge}");
+
         return string.Join(" · ", parts);
     }
 
