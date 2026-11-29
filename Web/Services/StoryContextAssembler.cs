@@ -52,7 +52,7 @@ public sealed record AssembledContext(
 /// </summary>
 public static class StoryContextAssembler
 {
-    /// <summary>Pages given in full at most: more would slow the first word for little gain.</summary>
+    /// <summary>Pages given in full at most (the setting goes from 1 to this).</summary>
     public const int MaxFullPages = 3;
 
     /// <summary>Share of the free context kept in reserve (design 3.C: −15 %).</summary>
@@ -70,7 +70,9 @@ public static class StoryContextAssembler
     /// <param name="budget">The most the whole prompt may weigh, in tokens.</param>
     /// <param name="fixedTokens">What the rest of the prompt weighs (instructions, bible, choice…).</param>
     /// <param name="estimate">The token estimate of a text.</param>
-    public static AssembledContext Assemble(StoryMemoryView memory, int budget, int fixedTokens, Func<string, int> estimate)
+    /// <param name="maxFullPages">Recent pages to give in full at most, budget permitting.</param>
+    public static AssembledContext Assemble(
+        StoryMemoryView memory, int budget, int fixedTokens, Func<string, int> estimate, int maxFullPages = MaxFullPages)
     {
         if (memory.Pages.Count == 0)
             return new AssembledContext(string.Empty, null, fixedTokens, budget, 0, 0, 0, false);
@@ -87,7 +89,7 @@ public static class StoryContextAssembler
             => [.. open.Where(p => !string.IsNullOrWhiteSpace(p.Summary) && pages.All(f => f.PageIndex != p.PageIndex))];
 
         // As many recent pages in full as the budget allows.
-        for (var i = memory.Pages.Count - 2; i >= 0 && full.Count < MaxFullPages; i--)
+        for (var i = memory.Pages.Count - 2; i >= 0 && full.Count < Math.Clamp(maxFullPages, 1, MaxFullPages); i--)
         {
             var candidate = new List<PageDigest>(full);
             candidate.Insert(0, memory.Pages[i]);

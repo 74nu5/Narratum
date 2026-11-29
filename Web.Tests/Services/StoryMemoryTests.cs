@@ -173,6 +173,28 @@ public sealed class StoryMemoryTests : IDisposable
     }
 
     [Fact]
+    public void Assemble_WithOneFullPage_SummarisesTheOthers()
+    {
+        var result = StoryContextAssembler.Assemble(LongStory(), budget: 100_000, fixedTokens: 500, Estimate, maxFullPages: 1);
+
+        result.FullPages.Should().Be(1);
+        result.Section.Should().Contain("--- Page 11 ---").And.NotContain("--- Page 10 ---");
+        result.Section.Should().Contain("- Page 9 : résumé 9").And.Contain("- Page 10 : résumé 10");
+    }
+
+    [Fact]
+    public async Task FullPagesSetting_DefaultsTo1_AndStaysWithinBounds()
+    {
+        (await _service.GetFullPagesAsync()).Should().Be(StoryMemoryService.DefaultFullPages);
+
+        await _service.SaveFullPagesAsync(2);
+        (await _service.GetFullPagesAsync()).Should().Be(2);
+
+        await _service.SaveFullPagesAsync(9);
+        (await _service.GetFullPagesAsync()).Should().Be(StoryContextAssembler.MaxFullPages);
+    }
+
+    [Fact]
     public void Assemble_AShortStory_HasNoSummaryYet()
     {
         var memory = new StoryMemoryView([new PageDigest(0, "Ouverture.", null), new PageDigest(1, "Page un.", null)], []);

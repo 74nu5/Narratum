@@ -110,7 +110,17 @@ public sealed class AnalystPromptsTests
 
         instruction.Should().Contain("FICHES ACTUELLES");
         instruction.Should().Contain("- Livia (protagoniste) : Apprentie souffleuse | Évolution : Gagne en assurance | Faits : A promis le pont");
-        instruction.Should().Contain("garde TOUS les personnages déjà recensés");
+        instruction.Should().Contain("UNIQUEMENT ce que la DERNIÈRE PAGE apporte").And.Contain("sans recopier");
+    }
+
+    [Fact]
+    public void Characters_ShowsOnlyTheLatestFactsOfALongSheet()
+    {
+        var facts = Enumerable.Range(1, 20).Select(i => $"Fait {i:00}").ToArray();
+        var instruction = AnalystPrompts.Characters([new("Livia", "protagoniste", "", "", facts)], []);
+
+        instruction.Should().Contain("Fait 20").And.Contain($"Fait {20 - AnalystPrompts.FactsShownPerCharacter + 1:00}");
+        instruction.Should().NotContain($"Fait {20 - AnalystPrompts.FactsShownPerCharacter:00}");
     }
 
     [Fact]

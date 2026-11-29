@@ -100,6 +100,14 @@ public sealed class StoryMemoryService
 {
     private const string FirstChapterKey = "chapters.firstLength";
     private const string NextChapterKey = "chapters.nextLength";
+    private const string FullPagesKey = "narrator.fullPages";
+
+    /// <summary>
+    /// Recent pages the narrator gets in full, by default: one. Measured on 29/11/2026, on 8 192 tokens
+    /// of context: the server can't keep the narrator's cache between pages (the analysts' calls evict
+    /// it), so every token of the prompt is reread — three full pages put the first word at 20-27 s.
+    /// </summary>
+    public const int DefaultFullPages = 1;
 
     private readonly IStoryMemoryRepository _memory;
     private readonly IAppSettingsRepository _settings;
@@ -125,6 +133,20 @@ public sealed class StoryMemoryService
         await this._settings.SetAsync(FirstChapterKey, s.FirstChapterPages.ToString(System.Globalization.CultureInfo.InvariantCulture), ct);
         await this._settings.SetAsync(NextChapterKey, s.NextChapterPages.ToString(System.Globalization.CultureInfo.InvariantCulture), ct);
     }
+
+    /// <summary>How many recent pages the narrator gets in full (1 to <see cref="StoryContextAssembler.MaxFullPages"/>).</summary>
+    public async Task<int> GetFullPagesAsync(CancellationToken ct = default)
+        => Math.Clamp(
+            int.TryParse(await this._settings.GetAsync(FullPagesKey, ct), out var n) ? n : DefaultFullPages,
+            1,
+            StoryContextAssembler.MaxFullPages);
+
+    /// <summary>Saves how many recent pages the narrator gets in full.</summary>
+    public Task SaveFullPagesAsync(int fullPages, CancellationToken ct = default)
+        => this._settings.SetAsync(
+            FullPagesKey,
+            Math.Clamp(fullPages, 1, StoryContextAssembler.MaxFullPages).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ct);
 
     /// <summary>The story's memory as it is stored.</summary>
     public async Task<StoryMemoryView> LoadAsync(string slotName, CancellationToken ct = default)

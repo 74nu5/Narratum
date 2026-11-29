@@ -20,24 +20,29 @@ public class PromptOptimizationService
     /// <summary>
     /// Builds an optimized prompt for narrative generation.
     /// </summary>
+    /// <remarks>
+    /// With <c>includeIntent</c> false, the caller states the intent itself, last in the prompt:
+    /// the header then stays the same from one page to the next.
+    /// </remarks>
     public string BuildOptimizedNarratorPrompt(
         StoryState state,
         NarrativeIntent intent,
         string? previousNarrative = null,
         string? genre = null,
-        string? tone = null)
+        string? tone = null,
+        bool includeIntent = true)
     {
         var worldName = state.WorldState.WorldName;
         var eventCount = state.EventHistory.Count;
         var characterCount = state.Characters.Count;
+        var intentLine = includeIntent ? $"\n- Intention : {intent.Description}" : string.Empty;
 
         var prompt = $@"Tu es un maître conteur qui écrit le récit de « {worldName} ».
 
 CONTEXTE :
 - Genre : {genre ?? "Fantasy"}
 - Ton : {tone ?? "Atmosphérique et prenant"}
-- Avancement : {eventCount} événements, {characterCount} personnages
-- Intention : {intent.Description}
+- Avancement : {eventCount} événements, {characterCount} personnages{intentLine}
 
 PERSONNAGES PRÉSENTS :
 {BuildCharacterContext(state, intent)}
@@ -56,6 +61,7 @@ CONSIGNES D'ÉCRITURE :
 - La voix active de préférence
 - Un récit fluide et naturel
 - Ni titre ni numéro de page : uniquement le texte du récit
+- Une page de 300 à 450 mots, qui se termine sur une phrase complète
 
 Écris une narration prenante qui fait avancer l'histoire, en respectant les faits établis et la cohérence des personnages.";
 

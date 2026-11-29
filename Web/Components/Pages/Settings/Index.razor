@@ -39,6 +39,32 @@
         <p style="margin:14px 0 0;font-size:12px;color:var(--text-3)">Les résumés se consultent dans les coulisses des agents, en mode expert.</p>
     </div>
 
+    <div class="card" style="padding:26px 28px;margin-bottom:22px">
+        <h2 style="font-size:22px;margin-bottom:6px">Mémoire du narrateur</h2>
+        <p style="margin:0 0 18px;font-size:13px;color:var(--text-3);line-height:1.55">
+            Le narrateur reçoit les dernières pages en entier, les autres sous forme de résumés. Plus de pages
+            entières, c'est plus de continuité mais un premier mot plus lent : il relit tout son contexte à chaque page
+            (mesuré : 1 page ≈ 9 s, 3 pages ≈ 25 s avant le premier mot, sur Cydonia avec 8 192 tokens).
+        </p>
+        <div class="params-grid" style="max-width:420px">
+            <label>Pages récentes en entier
+                <select class="field" @bind="_fullPages">
+                    @for (var n = 1; n <= StoryContextAssembler.MaxFullPages; n++)
+                    {
+                        <option value="@n">@n@(n == StoryMemoryService.DefaultFullPages ? " (par défaut)" : "")</option>
+                    }
+                </select>
+            </label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap">
+            <button class="btn btn-accent btn-sm" @onclick="SaveFullPagesAsync">✓ Enregistrer</button>
+            @if (!string.IsNullOrEmpty(_memoryMessage))
+            {
+                <span style="font-size:12px;color:var(--text-3)">@_memoryMessage</span>
+            }
+        </div>
+    </div>
+
     <div class="card" style="padding:26px 28px">
         <h2 style="font-size:22px;margin-bottom:6px">Connexions</h2>
         <p style="margin:0 0 16px;font-size:13px;color:var(--text-3);line-height:1.55">
@@ -80,11 +106,14 @@
     private int _next = ChapterSettings.DefaultNext;
     private string _message = string.Empty;
     private LmStudioCatalogResult? _catalog;
+    private int _fullPages = StoryMemoryService.DefaultFullPages;
+    private string _memoryMessage = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
         var settings = await Memory.GetSettingsAsync();
         (_first, _next) = (settings.FirstChapterPages, settings.NextChapterPages);
+        _fullPages = await Memory.GetFullPagesAsync();
         _catalog = await LmStudio.GetCatalogAsync();
     }
 
@@ -100,6 +129,13 @@
     {
         (_first, _next) = (ChapterSettings.DefaultFirst, ChapterSettings.DefaultNext);
         _message = "Valeurs par défaut rétablies : enregistrez pour les appliquer.";
+    }
+
+    private async Task SaveFullPagesAsync()
+    {
+        await Memory.SaveFullPagesAsync(_fullPages);
+        _fullPages = await Memory.GetFullPagesAsync();
+        _memoryMessage = _fullPages == 1 ? "Enregistré : 1 page en entier." : $"Enregistré : {_fullPages} pages en entier.";
     }
 
     private async Task RefreshCatalogAsync() => _catalog = await LmStudio.GetCatalogAsync(refresh: true);

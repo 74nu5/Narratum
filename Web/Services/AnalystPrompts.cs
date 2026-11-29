@@ -151,9 +151,12 @@ public static class AnalystPrompts
             + "ou écris « Aucune incohérence ».";
     }
 
+    /// <summary>Facts of a sheet shown to the character agent: the latest ones, the rest is kept by the merge.</summary>
+    public const int FactsShownPerCharacter = 8;
+
     /// <summary>
-    /// The character agent: updates the previous roster with the new page, so a character's
-    /// evolution carries over without rereading the whole story.
+    /// The character agent: reports what the new page adds to the sheets, which code then merges
+    /// (task 2.8), so a character's evolution carries over without rereading the whole story.
     /// </summary>
     /// <param name="previousRoster">The roster after the previous page; empty on the first pages.</param>
     /// <param name="knownNames">The characters the story started with.</param>
@@ -177,13 +180,19 @@ public static class AnalystPrompts
                 if (!string.IsNullOrWhiteSpace(c.Evolution))
                     sb.Append(" | Évolution : ").Append(c.Evolution);
                 if (c.KeyFacts.Count > 0)
-                    sb.Append(" | Faits : ").Append(string.Join(" ; ", c.KeyFacts));
+                    sb.Append(" | Faits : ").Append(string.Join(" ; ", c.KeyFacts.TakeLast(FactsShownPerCharacter)));
                 sb.Append('\n');
             }
 
+            // The sheets are merged by code (task 2.8): the agent only reports what the page adds. Seen
+            // live on 29/11/2026: rewriting every sheet in full had reached 2 249 tokens and 82 s,
+            // past the answer's limit.
             sb.Append('\n')
-              .Append("Mets ces fiches à jour avec la dernière page : garde TOUS les personnages déjà recensés, ")
-              .Append("ajoute ceux qui apparaissent, et complète leur évolution et leurs faits marquants.\n");
+              .Append("Donne UNIQUEMENT ce que la DERNIÈRE PAGE apporte : les personnages qui y apparaissent ou y agissent, ")
+              .Append("et pour chacun ses NOUVEAUX faits marquants (0 à 3), sans recopier ceux déjà listés. ")
+              .Append("Les personnages absents de la page peuvent être omis : leurs fiches sont conservées. ")
+              .Append("Ne mets à jour le rôle, la description ou l'évolution que s'ils changent (sinon laisse-les vides). ")
+              .Append("Garde le nom exact d'une fiche existante.\n");
         }
         else
         {
@@ -191,7 +200,7 @@ public static class AnalystPrompts
         }
 
         sb.Append("Pour chacun :\n")
-          .Append("- « Name » : le nom ou un descripteur (ex. « Le Gardien ») ;\n")
+          .Append("- « Name » : le nom ou un descripteur (ex. « Le Gardien ») ; uniquement des personnes ou des créatures, pas des objets ;\n")
           .Append("- « Role » : sa fonction narrative (protagoniste, allié, adversaire, mentor…) ;\n")
           .Append("- « Description » : une description concise (5 à 15 mots) ;\n")
           .Append("- « Evolution » : comment il évolue au fil de l'histoire (vide si trop tôt) ;\n")

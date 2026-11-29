@@ -384,14 +384,18 @@ public class GenerationService : IGenerationService
         // is assembled under the budget of the model's loaded context (design 3.C).
         const string narratorSystem = "Tu es un maître conteur qui écrit une narration immersive et vivante. " + FrenchOnly;
         var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
-        var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent) + worldSection;
+        // The header holds nothing that changes from page to page: the player's choice comes last
+        // (PlayerActionSection), so the server reuses the cached beginning of the prompt. Seen live
+        // on 29/11/2026: with the intent at the top, every page reread ~3 500 tokens (first word at 20 s).
+        var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false) + worldSection;
         var narratorTail = hiddenSecretsSection + PlayerActionSection(intentDescription) + "\n\n" + FrenchOnly;
         var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
         var assembled = StoryContextAssembler.Assemble(
             memory,
             budget,
             _estimator.Estimate(chosenModel, narratorSystem + narratorHeader + narratorTail),
-            text => _estimator.Estimate(chosenModel, text));
+            text => _estimator.Estimate(chosenModel, text),
+            _memory is null ? StoryContextAssembler.MaxFullPages : await _memory.GetFullPagesAsync(ct));
         var narratorPrompt = narratorHeader + "\n\n" + assembled.Section + narratorTail;
 
         // Expert mode: what the narrator was given (decision D9) and the context gauge.
@@ -431,6 +435,16 @@ public class GenerationService : IGenerationService
 
         var fullText = NarrativeCleanup.StripLeadingHeadings(
             loopGuard.LoopDetected ? loopGuard.KeptText() : builder.ToString());
+
+        // The narrator ran into its token limit: never keep a page cut in mid-sentence. Seen live on
+        // 29/11/2026 (« … Les bâtiments se »).
+        var lengthCut = !loopGuard.LoopDetected
+            && narratorUsage.HasData
+            && narratorUsage.CompletionTokens >= narratorParameters.MaxTokens
+            && NarrativeCleanup.TrimToLastSentence(fullText) is { } trimmed
+            && trimmed.Length < fullText.Length;
+        if (lengthCut)
+            fullText = NarrativeCleanup.TrimToLastSentence(fullText)!;
         if (string.IsNullOrWhiteSpace(fullText))
             throw new InvalidOperationException("La génération n'a produit aucun texte");
 
@@ -447,6 +461,15 @@ public class GenerationService : IGenerationService
                 _logger.LogWarning("Narrator prompt over budget: {Actual} > {Budget} tokens", narratorUsage.PromptTokens, budget);
         }
         traces.Add(new AgentTraceInfo("Paramètres", "Envoyés au narrateur", ModelProfileService.Describe(narratorParameters), 0, chosenModel));
+
+        if (lengthCut)
+        {
+            _logger.LogWarning("Narrator hit its token limit for slot {SlotName}; page trimmed to its last sentence", slotName);
+            onNotice?.Invoke(new GenerationNotice(
+                GenerationNoticeKind.LengthCut,
+                "La page a atteint sa longueur maximale : elle a été coupée à sa dernière phrase complète.",
+                fullText));
+        }
 
         if (loopGuard.LoopDetected)
         {

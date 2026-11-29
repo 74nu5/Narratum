@@ -20,6 +20,9 @@ public enum GenerationNoticeKind
 {
     /// <summary>The narrator looped: the stream was cut and the text trimmed to its last sane sentence.</summary>
     LoopCut,
+
+    /// <summary>The narrator ran into its token limit: the text was trimmed to its last full sentence.</summary>
+    LengthCut,
 }
 
 /// <summary>A notice raised while a page is generated, with the text actually kept when it changed.</summary>
