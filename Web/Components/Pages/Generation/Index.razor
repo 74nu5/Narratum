@@ -389,8 +389,11 @@
                                         <label>Top-k
                                             <input class="field" type="number" step="1" min="0" @bind="_sampling.TopK" placeholder="serveur" />
                                         </label>
+                                        <label>Min-p
+                                            <input class="field" type="number" step="0.01" min="0" max="1" @bind="_sampling.MinP" placeholder="serveur" />
+                                        </label>
                                         <label>Pénalité de répétition
-                                            <input class="field" type="number" step="0.01" min="0" max="2" @bind="_sampling.RepeatPenalty" placeholder="1,1" />
+                                            <input class="field" type="number" step="0.01" min="0" max="2" @bind="_sampling.RepeatPenalty" placeholder="1,05" />
                                         </label>
                                     }
                                     <label>Pénalité de présence
@@ -408,7 +411,7 @@
                                 </div>
                                 @if (!IsLmStudioSelected)
                                 {
-                                    <p class="params-note" style="margin:8px 0 0">Top-k et pénalité de répétition : LM Studio uniquement.</p>
+                                    <p class="params-note" style="margin:8px 0 0">Top-k, min-p et pénalité de répétition : LM Studio uniquement.</p>
                                 }
                                 <div style="display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap">
                                     <button class="btn btn-quiet btn-sm" @onclick="SaveProfileAsync">✓ Enregistrer pour ce modèle</button>
@@ -932,6 +935,7 @@
         public double? FrequencyPenalty { get; set; }
         public int? MaxTokens { get; set; }
         public long? Seed { get; set; }
+        public double? MinP { get; set; }
 
         public static SamplingForm From(Narratum.Core.ModelProfile? p) => p is null ? new() : new()
         {
@@ -943,13 +947,14 @@
             FrequencyPenalty = p.FrequencyPenalty,
             MaxTokens = p.MaxTokens,
             Seed = p.Seed,
+            MinP = p.MinP,
         };
 
         public SamplingOverride ToOverride()
-            => new(Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed);
+            => new(Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed, MinP);
 
         public Narratum.Core.ModelProfile ToProfile(string modelId)
-            => new(modelId, Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed);
+            => new(modelId, Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed, MinP: MinP);
     }
 
     private async Task LoadImage(int pageIndex)

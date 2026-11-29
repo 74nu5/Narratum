@@ -91,6 +91,26 @@ public sealed class LmStudioCatalogTests
     }
 
     [Fact]
+    public void LoadedInstanceId_TellsAKeyFromAnAlias()
+    {
+        var models = LmStudioCatalog.Parse("""
+            {"models":[
+              {"type":"llm","key":"cydonia-24b-v4.3","display_name":"Cydonia","loaded_instances":[{"id":"cydonia-24b-v4.3","config":{"context_length":8192}}]},
+              {"type":"llm","key":"thedrummer_cydonia-24b-v4.3","display_name":"Cydonia IQ3_XXS","loaded_instances":[{"id":"cydonia-writer","config":{"context_length":8192}}]},
+              {"type":"llm","key":"huihui","display_name":"Huihui","loaded_instances":[]}
+            ]}
+            """)!;
+
+        models[0].LoadedIdentifier.Should().Be("cydonia-24b-v4.3");
+        models[0].IsLoadedUnderAlias.Should().BeFalse();
+        models[1].LoadedIdentifier.Should().Be("cydonia-writer");
+        models[1].IsLoadedUnderAlias.Should().BeTrue();
+        models[1].LoadedContextLength.Should().Be(8192);
+        models[2].IsLoaded.Should().BeFalse();
+        models[2].LoadedIdentifier.Should().BeNull();
+    }
+
+    [Fact]
     public async Task LegacyStateField_IsUnderstood()
     {
         var catalog = Create(new() { [NativeUrl] = """{"data":[{"id":"m1","state":"loaded"},{"id":"m2","state":"not-loaded"}]}""" });

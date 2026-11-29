@@ -12,7 +12,8 @@ public sealed record SamplingOverride(
     double? PresencePenalty = null,
     double? FrequencyPenalty = null,
     int? MaxTokens = null,
-    long? Seed = null);
+    long? Seed = null,
+    double? MinP = null);
 
 /// <summary>Something the author should know about the page that was just written.</summary>
 public enum GenerationNoticeKind

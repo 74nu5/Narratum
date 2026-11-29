@@ -227,7 +227,7 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
     }
 
     /// <summary>
-    /// <c>top_k</c> and <c>repeat_penalty</c> are not part of the OpenAI API: only servers built on
+    /// <c>top_k</c>, <c>min_p</c> and <c>repeat_penalty</c> are not part of the OpenAI API: only servers built on
     /// llama.cpp (LM Studio) understand them. Sending them anywhere else would just earn a 400.
     /// </summary>
     private bool SupportsExtendedSampling => _config.Provider == LlmProviderType.LmStudio;
@@ -241,7 +241,8 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
     {
         var topK = unsupported.HasFlag(SamplingParameter.TopK) ? null : parameters.TopK;
         var repeatPenalty = unsupported.HasFlag(SamplingParameter.RepeatPenalty) ? null : parameters.RepeatPenalty;
-        if (topK is null && repeatPenalty is null)
+        var minP = unsupported.HasFlag(SamplingParameter.MinP) ? null : parameters.MinP;
+        if (topK is null && repeatPenalty is null && minP is null)
             return;
 
         options.RawRepresentationFactory = _ =>
@@ -253,6 +254,9 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
 
             if (repeatPenalty is { } penalty)
                 raw.Patch.Set("$.repeat_penalty"u8, penalty);
+
+            if (minP is { } p)
+                raw.Patch.Set("$.min_p"u8, p);
 #pragma warning restore SCME0001
             return raw;
         };

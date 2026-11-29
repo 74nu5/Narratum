@@ -108,6 +108,15 @@ public sealed class LmStudioState
 
         foreach (var (model, role) in new[] { (writer, "L'écrivain"), (analystIsWriter ? null : analyst, "L'analyste") })
         {
+            if (model is { IsLoadedUnderAlias: true })
+            {
+                advice.Add(new LmStudioAdvice(
+                    $"{role} est chargé sous l'alias « {model.LoadedIdentifier} » : Narratum envoie la clé du modèle, "
+                    + "et LM Studio pourrait en charger une seconde copie. Décharge-le, puis recharge-le sans --identifier "
+                    + "(la commande s'affichera après « Revérifier ») :",
+                    $"lms unload {model.LoadedIdentifier}"));
+            }
+
             if (model is { ReasonsByDefault: true })
             {
                 advice.Add(new LmStudioAdvice(

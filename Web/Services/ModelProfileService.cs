@@ -20,9 +20,10 @@ public sealed class ModelProfileService
 {
     /// <summary>
     /// Applied to LM Studio models without a profile value: a mild penalty is the first defence
-    /// against the loops small models fall into. Other providers don't accept the field.
+    /// against the loops small models fall into. 1.05 is the value validated on Cydonia 24B in
+    /// LM Studio (29/11/2026). Other providers don't accept the field.
     /// </summary>
-    public const double DefaultLmStudioRepeatPenalty = 1.1;
+    public const double DefaultLmStudioRepeatPenalty = 1.05;
 
     private const string LastWriterModelKey = "writer.lastModel";
     private const string LastAnalystModelKey = "analyst.lastModel";
@@ -88,6 +89,7 @@ public sealed class ModelProfileService
             TopP = page?.TopP ?? profile?.TopP ?? defaults.TopP,
             MaxTokens = page?.MaxTokens ?? profile?.MaxTokens ?? defaults.MaxTokens,
             TopK = page?.TopK ?? profile?.TopK,
+            MinP = page?.MinP ?? profile?.MinP,
             RepeatPenalty = page?.RepeatPenalty ?? profile?.RepeatPenalty
                 ?? (LmStudioModelRef.IsLmStudioModel(modelId) ? DefaultLmStudioRepeatPenalty : null),
             PresencePenalty = page?.PresencePenalty ?? profile?.PresencePenalty,
@@ -108,6 +110,8 @@ public sealed class ModelProfileService
 
         if (p.TopK is { } topK)
             parts.Add($"top-k {topK}");
+        if (p.MinP is { } minP)
+            parts.Add($"min-p {Format(minP)}");
         if (p.RepeatPenalty is { } repeat)
             parts.Add($"pénalité de répétition {Format(repeat)}");
         if (p.PresencePenalty is { } presence)

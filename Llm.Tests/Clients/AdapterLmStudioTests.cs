@@ -56,6 +56,32 @@ public sealed class AdapterLmStudioTests
     }
 
     [Fact]
+    public async Task LmStudio_BodyCarriesTopKMinPAndRepeatPenalty()
+    {
+        ChatOptions? sent = null;
+        var chat = Respond("ok", o => sent = o);
+        var adapter = Adapter(chat, LlmProviderType.LmStudio);
+
+        await adapter.GenerateAsync(Request(Extended with { MinP = 0.08 }));
+
+        var raw = (OpenAI.Chat.ChatCompletionOptions)sent!.RawRepresentationFactory!(chat)!;
+        var body = System.ClientModel.Primitives.ModelReaderWriter.Write(raw).ToString();
+        body.Should().Contain("\"top_k\":40").And.Contain("\"repeat_penalty\":1.1").And.Contain("\"min_p\":0.08");
+    }
+
+    [Fact]
+    public async Task MinPAlone_StillGoesThroughTheRawOptions()
+    {
+        ChatOptions? sent = null;
+        var chat = Respond("ok", o => sent = o);
+        var adapter = Adapter(chat, LlmProviderType.LmStudio);
+
+        await adapter.GenerateAsync(Request(LlmParameters.Default with { MinP = 0.05 }));
+
+        sent!.RawRepresentationFactory.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task NoExtendedKnob_NoRawOptions()
     {
         ChatOptions? sent = null;

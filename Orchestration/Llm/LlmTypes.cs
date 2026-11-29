@@ -39,6 +39,13 @@ public sealed record LlmParameters
     /// </summary>
     public double? RepeatPenalty { get; init; }
 
+    /// <summary>
+    /// Min-p : écarte les tokens dont la probabilité est inférieure à cette fraction de celle du
+    /// plus probable. Hors API OpenAI ; envoyé seulement à LM Studio. Sur Cydonia, 0,08 limite les
+    /// mots anglais parasites au milieu du français. Null = valeur du serveur.
+    /// </summary>
+    public double? MinP { get; init; }
+
     /// <summary>Pénalité de présence (OpenAI, -2 à 2). Null = valeur du serveur.</summary>
     public double? PresencePenalty { get; init; }
 

@@ -103,6 +103,23 @@ public sealed class ModelProfileServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task MinP_IsStoredAndLayeredLikeTheOtherKnobs()
+    {
+        await _service.SaveProfileAsync(new ModelProfile(LmStudioModel, Temperature: 0.8, TopP: 1, TopK: 40,
+            RepeatPenalty: 1.05, MaxTokens: 1200, MinP: 0.08));
+
+        (await _service.GetProfileAsync(LmStudioModel))!.MinP.Should().Be(0.08);
+
+        var fromProfile = await _service.BuildAsync(LmStudioModel, AgentType.Narrator, 0.7, pageOverride: null);
+        fromProfile.MinP.Should().Be(0.08);
+        ModelProfileService.Describe(fromProfile).Should()
+            .Be("température 0,8 · top-p 1 · tokens max 1200 · top-k 40 · min-p 0,08 · pénalité de répétition 1,05");
+
+        var fromPage = await _service.BuildAsync(LmStudioModel, AgentType.Narrator, 0.7, new SamplingOverride(MinP: 0.12));
+        fromPage.MinP.Should().Be(0.12);
+    }
+
+    [Fact]
     public async Task SaveProfileAsync_Twice_UpdatesTheSameRow()
     {
         await _service.SaveProfileAsync(new ModelProfile(LmStudioModel, 0.9, null, null, null, null, null, null, null));

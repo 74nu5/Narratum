@@ -72,6 +72,17 @@ public sealed class LmStudioStateTests
     }
 
     [Fact]
+    public async Task WriterLoadedUnderAnAlias_IsFlagged()
+    {
+        var state = await StateWithAsync(
+            Cydonia(loaded: true) with { LoadedIdentifier = "cydonia-writer" });
+
+        var advice = state.Check(Writer, null).Should().ContainSingle().Subject;
+        advice.Message.Should().Contain("alias « cydonia-writer »");
+        advice.Command.Should().Be("lms unload cydonia-writer");
+    }
+
+    [Fact]
     public async Task ModelsOutsideLmStudio_OrUnknownLoadState_AreNotChecked()
     {
         var state = await StateWithAsync(new LmStudioModel("cydonia-24b-v4.3", "Cydonia 24B", IsLoaded: null));
