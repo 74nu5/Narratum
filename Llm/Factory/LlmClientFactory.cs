@@ -73,6 +73,7 @@ public sealed class LlmClientFactory : ILlmClientFactory, IAsyncDisposable
                 LlmProviderType.FoundryLocal => await CreateFoundryLocalClientAsync(cancellationToken),
                 LlmProviderType.Ollama => CreateOllamaClient(),
                 LlmProviderType.AzureFoundry => CreateAzureFoundryClient(),
+                LlmProviderType.LmStudio => CreateLmStudioClient(),
                 _ => throw new InvalidOperationException($"Unknown provider: {Config.Provider}")
             };
 
@@ -118,6 +119,29 @@ public sealed class LlmClientFactory : ILlmClientFactory, IAsyncDisposable
     {
         var baseUrl = Config.BaseUrl ?? "http://localhost:11434";
         return new OllamaApiClient(new Uri(baseUrl), Config.DefaultModel);
+    }
+
+    /// <summary>
+    /// LM Studio (local, llama.cpp) via its OpenAI-compatible endpoint. No key is needed; the SDK
+    /// just requires one. Retries are off: a local server that fails (context full, model not
+    /// loaded) will fail again, and a retry would only pile work onto it — possibly while the
+    /// author is using it in LM Studio itself.
+    /// </summary>
+    private IChatClient CreateLmStudioClient()
+    {
+        var baseUrl = Config.LmStudio.BaseUrl.TrimEnd('/') + "/";
+        var openAiClient = new OpenAIClient(
+            new ApiKeyCredential("lm-studio"),
+            new OpenAIClientOptions
+            {
+                Endpoint = new Uri(baseUrl),
+                NetworkTimeout = TimeSpan.FromSeconds(Config.TimeoutSeconds),
+                RetryPolicy = new ClientRetryPolicy(maxRetries: 0)
+            });
+
+        return openAiClient
+            .GetChatClient(Config.DefaultModel)
+            .AsIChatClient();
     }
 
     /// <summary>

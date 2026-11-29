@@ -29,6 +29,9 @@ public class GenerationService : IGenerationService
     private readonly ImageStorageService _imageStorage;
     private readonly IUniverseRepository _universes;
     private readonly ILogger<GenerationService> _logger;
+
+    // Model profiles (decision D2). Optional so the service still runs on agent defaults alone.
+    private readonly ModelProfileService? _profiles;
     private readonly PromptOptimizationService _promptOptimizer = new();
     private readonly AgentTemperatureConfig _temperatures = AgentTemperatureConfig.Default;
 
@@ -47,8 +50,10 @@ public class GenerationService : IGenerationService
         IImageGenerator imageGenerator,
         ImageStorageService imageStorage,
         IUniverseRepository universes,
-        ILogger<GenerationService> logger)
+        ILogger<GenerationService> logger,
+        ModelProfileService? profiles = null)
     {
+        _profiles = profiles;
         _orchestrator = orchestrator ?? throw new ArgumentNullException(nameof(orchestrator));
         _storyRepository = storyRepository ?? throw new ArgumentNullException(nameof(storyRepository));
         _modelSelector = modelSelector ?? throw new ArgumentNullException(nameof(modelSelector));
@@ -280,6 +285,8 @@ public class GenerationService : IGenerationService
         string intentDescription,
         string? model = null,
         string? imageModel = null,
+        SamplingOverride? samplingOverride = null,
+        Action<GenerationNotice>? onNotice = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         using var scope = _logger.BeginScope(new Dictionary<string, object>
@@ -355,30 +362,50 @@ public class GenerationService : IGenerationService
             + hiddenSecretsSection
             + "\n\n" + FrenchOnly;
 
+        var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
         var narratorRequest = new LlmRequest(
             "Tu es un maître conteur qui écrit une narration immersive et vivante. " + FrenchOnly,
             narratorPrompt,
-            LlmParameters.Default with { Temperature = _temperatures.GetTemperature(AgentType.Narrator) },
+            narratorParameters,
             new Dictionary<string, object>
             {
                 ["llm.agentType"] = AgentType.Narrator,
                 ["llm.model"] = chosenModel
             });
 
+        // The loop guard cuts the stream as soon as the narrator repeats itself (decision D3):
+        // leaving the loop to run to the token cap would also feed it to every agent below.
         var narratorTimer = Stopwatch.StartNew();
         var builder = new StringBuilder();
+        var loopGuard = new RepetitionLoopDetector();
         await foreach (var chunk in streamingClient.GenerateStreamingAsync(narratorRequest, ct).WithCancellation(ct))
         {
             builder.Append(chunk);
             yield return chunk;
+
+            if (loopGuard.Append(chunk))
+                break;
         }
         narratorTimer.Stop();
 
-        var fullText = builder.ToString();
+        var fullText = loopGuard.LoopDetected ? loopGuard.KeptText() : builder.ToString();
         if (string.IsNullOrWhiteSpace(fullText))
             throw new InvalidOperationException("La génération n'a produit aucun texte");
 
         traces.Add(new AgentTraceInfo("Narrateur", "Écrit la prose (texte affiché)", fullText, narratorTimer.Elapsed.TotalMilliseconds));
+        traces.Add(new AgentTraceInfo("Paramètres", "Envoyés au narrateur", ModelProfileService.Describe(narratorParameters), 0));
+
+        if (loopGuard.LoopDetected)
+        {
+            _logger.LogWarning("Narrator loop detected for slot {SlotName}; stream cut at character {Position}", slotName, loopGuard.LoopStart);
+            traces.Add(new AgentTraceInfo(
+                "Anti-boucle", "Coupe le flux quand le narrateur se répète",
+                "Boucle détectée : le flux a été coupé et le texte ramené à sa dernière phrase complète.", 0));
+            onNotice?.Invoke(new GenerationNotice(
+                GenerationNoticeKind.LoopCut,
+                "Le narrateur s'est mis à se répéter : le texte a été coupé à sa dernière phrase complète.",
+                fullText));
+        }
 
         // Save the page NOW. The narrative is the only user-visible output, and the user
         // just watched it stream in — the post-generation agents below must never cost them
@@ -515,7 +542,7 @@ public class GenerationService : IGenerationService
         var request = new LlmRequest(
             AgentSystemPrompt(agent),
             userPrompt + "\n\n" + FrenchOnly,
-            LlmParameters.Default with { Temperature = _temperatures.GetTemperature(agent) },
+            await ParametersAsync(agent, model, null, ct),
             new Dictionary<string, object>
             {
                 ["llm.agentType"] = agent,
@@ -546,6 +573,19 @@ public class GenerationService : IGenerationService
 
         timer.Stop();
         return new AgentTraceInfo(displayName, role, output, timer.Elapsed.TotalMilliseconds);
+    }
+
+    /// <summary>
+    /// The parameters of one agent's request: its own temperature, then the model's profile, then —
+    /// for the narrator only — the author's settings for this page.
+    /// </summary>
+    private async Task<LlmParameters> ParametersAsync(
+        AgentType agent, string model, SamplingOverride? pageOverride, CancellationToken ct)
+    {
+        var agentTemperature = _temperatures.GetTemperature(agent);
+        return _profiles is null
+            ? LlmParameters.Default with { Temperature = agentTemperature }
+            : await _profiles.BuildAsync(model, agent, agentTemperature, pageOverride, ct);
     }
 
     private static string AgentSystemPrompt(AgentType agent) => agent switch
@@ -896,7 +936,7 @@ public class GenerationService : IGenerationService
         var request = new LlmRequest(
             AgentSystemPrompt(AgentType.Secret),
             BuildSecretsPrompt(narrative, chosenPath) + "\n\n" + FrenchOnly,
-            LlmParameters.Default with { Temperature = _temperatures.GetTemperature(AgentType.Secret) },
+            await ParametersAsync(AgentType.Secret, model, null, ct),
             new Dictionary<string, object>
             {
                 ["llm.agentType"] = AgentType.Secret,
@@ -983,7 +1023,7 @@ public class GenerationService : IGenerationService
         var request = new LlmRequest(
             AgentSystemPrompt(AgentType.Choice),
             BuildChoicesPrompt(narrative) + "\n\n" + FrenchOnly,
-            LlmParameters.Default with { Temperature = _temperatures.GetTemperature(AgentType.Choice) },
+            await ParametersAsync(AgentType.Choice, model, null, ct),
             new Dictionary<string, object>
             {
                 ["llm.agentType"] = AgentType.Choice,
@@ -1037,7 +1077,7 @@ public class GenerationService : IGenerationService
         var request = new LlmRequest(
             AgentSystemPrompt(AgentType.Character),
             BuildCharacterRosterPrompt(fullStory, knownNames) + "\n\n" + FrenchOnly,
-            LlmParameters.Default with { Temperature = _temperatures.GetTemperature(AgentType.Character) },
+            await ParametersAsync(AgentType.Character, model, null, ct),
             new Dictionary<string, object>
             {
                 ["llm.agentType"] = AgentType.Character,

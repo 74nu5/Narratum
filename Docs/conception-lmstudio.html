@@ -896,7 +896,7 @@ const TASKS = [
   { id: 'P.1', step: 'P', who: 'Toi', status: 'done', title: 'Démarrer le serveur LM Studio', note: 'Fait le 29/11 (lms server start), pour la mesure du cache.' },
   { id: 'P.2', step: 'P', who: 'Toi', status: 'todo', title: 'Supprimer le patch Mistral Large 4 (6,22 Go)', note: 'LM Studio › My Models.' },
   { id: 'P.3', step: 'P', who: 'Toi', status: 'done', title: 'Télécharger l\'analyste, si D5 le demande', note: 'Inutile : D5 = B, Huihui Qwen3.8 27B est déjà téléchargé.' },
-  { id: 'P.4', step: 'P', who: 'Claude', status: 'blocked', title: 'Supprimer la branche feat/promote-canon (locale et GitHub)', note: 'Attend ton accord.' },
+  { id: 'P.4', step: 'P', who: 'Claude', status: 'done', title: 'Supprimer la branche feat/promote-canon (locale et GitHub)', note: 'Déjà supprimée le 29/11 ; feat/dotnet11 supprimée après son merge.' },
   { id: 'P.5', step: 'P', who: 'Claude', status: 'blocked', title: 'Dossier reviews/ : le suivre dans Git ou l\'ignorer', note: 'Attend ton avis.' },
 
   { id: '0.1', step: 0, who: 'Claude', status: 'done', title: 'Branche dédiée et global.json sur le SDK 11.0.100', note: 'Branche feat/dotnet11.' },
@@ -908,15 +908,15 @@ const TASKS = [
   { id: '0.7', step: 0, who: 'Claude', status: 'done', title: 'Build propre et 1017 tests verts', note: '0 erreur, 0 avertissement, 1017 tests verts, après suppression des trois composants inutilisés (D13).' },
   { id: '0.8', step: 0, who: 'Claude', status: 'done', title: 'Vérification en vrai : démarrage, migrations, une page locale', note: 'Base existante reconnue sans migration ; page 4 enregistrée via Foundry Local 1.2.4 (~5-6 min sur phi-4-mini CPU, agent Secrets sans JSON valide, comme avant).' },
 
-  { id: '1.1', step: 1, who: 'Claude', status: 'todo', title: 'Preuve technique : envoyer top_k et repeat_penalty via JsonPatch', note: 'Dépend de l\'étape 0 (OpenAI 2.15).' },
-  { id: '1.2', step: 1, who: 'Claude', status: 'todo', title: 'Connecteur lmstudio: dans le routeur, URL dans appsettings.json' },
-  { id: '1.3', step: 1, who: 'Claude', status: 'todo', title: 'Catalogue /api/v1/models : état chargé, contexte, santé du serveur' },
-  { id: '1.4', step: 1, who: 'Claude', status: 'todo', title: 'Profils de paramètres : modèle, table ModelProfiles, migration' },
-  { id: '1.5', step: 1, who: 'Claude', status: 'todo', title: 'Panneau expert des paramètres, déplié par défaut' },
-  { id: '1.6', step: 1, who: 'Claude', status: 'todo', title: 'Détecteur de boucle sur le flux + repeat_penalty par défaut' },
-  { id: '1.7', step: 1, who: 'Claude', status: 'todo', title: 'Nettoyage des balises <think>' },
-  { id: '1.8', step: 1, who: 'Claude', status: 'todo', title: 'Vérification en vrai avec Cydonia, temps consigné' },
-  { id: '1.9', step: 1, who: 'Claude', status: 'todo', title: 'Message clair quand le contexte du modèle est saturé', note: 'Erreur « Context size has been exceeded » (2.F).' },
+  { id: '1.1', step: 1, who: 'Claude', status: 'done', title: 'Preuve technique : envoyer top_k et repeat_penalty via JsonPatch', note: 'Prouvé par un test sans réseau : les deux champs partent dans le corps de la requête, en flux comme sans flux.' },
+  { id: '1.2', step: 1, who: 'Claude', status: 'done', title: 'Connecteur lmstudio: dans le routeur, URL dans appsettings.json', note: 'Section Narratum:LmStudio ; aucune relance automatique.' },
+  { id: '1.3', step: 1, who: 'Claude', status: 'done', title: 'Catalogue /api/v1/models : état chargé, contexte, santé du serveur', note: 'Lecture tolérante (format v1, puis /v1/models) ; serveur absent → message « lms server start ». Format réel à confirmer en 1.8.' },
+  { id: '1.4', step: 1, who: 'Claude', status: 'done', title: 'Profils de paramètres : modèle, table ModelProfiles, migration', note: 'Tables ModelProfiles et AppSettings ; le dernier rédacteur utilisé est mémorisé (D4).' },
+  { id: '1.5', step: 1, who: 'Claude', status: 'done', title: 'Panneau expert des paramètres, déplié par défaut', note: 'Valeurs du profil, modifiables pour la page en cours (D2) ; top-k et pénalité de répétition affichés pour LM Studio seulement.' },
+  { id: '1.6', step: 1, who: 'Claude', status: 'done', title: 'Détecteur de boucle sur le flux + repeat_penalty par défaut', note: 'Bloc de 6 à 40 mots répété 3 fois, ou de 3 à 5 mots répété 4 fois ; texte sain gardé et bouton « Régénérer » (D3) ; repeat_penalty 1,1 par défaut.' },
+  { id: '1.7', step: 1, who: 'Claude', status: 'done', title: 'Nettoyage des balises <think>', note: 'Y compris une balise coupée entre deux fragments du flux.' },
+  { id: '1.8', step: 1, who: 'Claude', status: 'blocked', title: 'Vérification en vrai avec Cydonia, temps consigné', note: 'En attente : tu me passes la main quand tes tests LM Studio sont finis.' },
+  { id: '1.9', step: 1, who: 'Claude', status: 'done', title: 'Message clair quand le contexte du modèle est saturé', note: 'Erreur « Context size has been exceeded » (2.F) traduite en message français, sans relance.' },
 
   { id: '2.1', step: 2, who: 'Claude', status: 'todo', title: 'Résolution du modèle par rôle dans GenerationService' },
   { id: '2.2', step: 2, who: 'Claude', status: 'todo', title: 'Composer : écrivain visible, analyste en mode expert' },
@@ -1091,6 +1091,7 @@ const LOG = [
   { date: '29/11/2026', text: 'Après l\'étape 4, deux chantiers séparés : les images en local d\'abord, testées sans garde-fou pour ton usage personnel ; les garde-fous texte et image en tout dernier, en décorateurs. Chargement et déchargement des modèles automatiques dès la première version du chantier images ; D6 inchangé pour les étapes 1 à 4. Conception v1.6.' },
   { date: '29/11/2026', text: 'Étape 0 sur la branche feat/dotnet11 : .NET 11 et SDK épinglé, Microsoft.Extensions.AI 11.0.1 et OpenAI 2.15.0 sans changement de code, EF Core 11, bundle SQLite 3.0.5 (non concerné par les bundles abandonnés), paquets inclus au framework retirés. Build sans erreur, 1017 tests verts, base existante reconnue, page locale enregistrée. Reste : 34 avertissements Blazor de .NET 11 dans trois composants inutilisés (décision D13).' },
   { date: '29/11/2026', text: 'D13 consignée : NarrativeEditor, InteractiveTimeline et NarrativeVisualization supprimés, avec leurs styles et le script narrative-editor.js qu\'aucune page ne chargeait. Build à 0 avertissement, 1017 tests verts. Étape 0 close, mergée dans main.' },
+  { date: '29/11/2026', text: 'Étape 1 codée sur la branche feat/lmstudio-connector, sans lancer l\'application ni appeler de modèle : connecteur et catalogue LM Studio, profils de paramètres et dernier rédacteur mémorisé, panneau expert, top_k et repeat_penalty envoyés, détecteur de boucle, nettoyage des balises <think>, message de contexte saturé. LM Studio passe en tête du menu (D1), y compris dans l\'assistant de création. Build à 0 avertissement, 1067 tests verts (50 nouveaux). Reste 1.8, la vérification en vrai.' },
 ];
 
 /* ==========================================================================

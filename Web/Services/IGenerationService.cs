@@ -44,12 +44,16 @@ public interface IGenerationService
     /// <param name="intentDescription">User's narrative direction</param>
     /// <param name="model">LLM model to use for this page; null falls back to the default.</param>
     /// <param name="imageModel">Image model for this page; null/none skips image generation.</param>
+    /// <param name="samplingOverride">The author's settings for this page (Expert panel), narrator only.</param>
+    /// <param name="onNotice">Called when something about the page deserves the author's attention, e.g. a loop cut.</param>
     /// <param name="ct">Cancellation token</param>
     IAsyncEnumerable<string> GenerateNextPageStreamingAsync(
         string slotName,
         string intentDescription,
         string? model = null,
         string? imageModel = null,
+        SamplingOverride? samplingOverride = null,
+        Action<GenerationNotice>? onNotice = null,
         CancellationToken ct = default);
 
     /// <summary>

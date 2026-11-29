@@ -28,6 +28,27 @@ public sealed record LlmParameters
     public IReadOnlyList<string> StopTokens { get; init; } = Array.Empty<string>();
 
     /// <summary>
+    /// Top-k : ne retenir que les k tokens les plus probables. Hors API OpenAI ; envoyé seulement
+    /// aux serveurs qui l'acceptent (LM Studio). Null = laisser le serveur décider.
+    /// </summary>
+    public int? TopK { get; init; }
+
+    /// <summary>
+    /// Pénalité de répétition (1 = neutre). Hors API OpenAI ; envoyée seulement aux serveurs qui
+    /// l'acceptent (LM Studio). C'est la première défense contre les boucles d'un petit modèle.
+    /// </summary>
+    public double? RepeatPenalty { get; init; }
+
+    /// <summary>Pénalité de présence (OpenAI, -2 à 2). Null = valeur du serveur.</summary>
+    public double? PresencePenalty { get; init; }
+
+    /// <summary>Pénalité de fréquence (OpenAI, -2 à 2). Null = valeur du serveur.</summary>
+    public double? FrequencyPenalty { get; init; }
+
+    /// <summary>Graine aléatoire, pour rejouer une génération à l'identique. Null = aléatoire.</summary>
+    public long? Seed { get; init; }
+
+    /// <summary>
     /// Paramètres par défaut.
     /// </summary>
     public static LlmParameters Default => new();

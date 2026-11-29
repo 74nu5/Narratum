@@ -7,6 +7,7 @@ using Narratum.Llm.Azure;
 using Narratum.Llm.Clients;
 using Narratum.Llm.Configuration;
 using Narratum.Llm.Factory;
+using Narratum.Llm.LmStudio;
 using Narratum.Orchestration.Llm;
 
 namespace Narratum.Llm.DependencyInjection;
@@ -41,6 +42,13 @@ public static class LlmServiceCollectionExtensions
         services.TryAddSingleton<IAzureFoundryDirectory>(sp => new AzureFoundryDirectory(
             sp.GetRequiredService<TokenCredential>(),
             sp.GetService<ILogger<AzureFoundryDirectory>>()));
+
+        // LM Studio catalogue: the models it serves and whether they are loaded. One long-lived
+        // HttpClient, timeouts handled per call.
+        services.TryAddSingleton<ILmStudioCatalog>(sp => new LmStudioCatalog(
+            new HttpClient(),
+            config.LmStudio,
+            sp.GetService<ILogger<LmStudioCatalog>>()));
 
         // Cloud image generation (Azure AI Foundry, Entra ID).
         services.TryAddSingleton<IImageGenerator>(sp => new AzureImageGenerator(

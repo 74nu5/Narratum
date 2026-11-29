@@ -9,6 +9,7 @@ using Narratum.Core;
 using Narratum.Llm.Azure;
 using Narratum.Llm.Configuration;
 using Narratum.Llm.Factory;
+using Narratum.Llm.LmStudio;
 using Narratum.Orchestration.Llm;
 
 namespace Narratum.Llm.Clients;
@@ -33,7 +34,10 @@ internal sealed class RoutingLlmClient : ILlmClient, IStreamingLlmClient, IModel
 
     private readonly ConcurrentDictionary<string, Lazy<Task<ILlmClient>>> _azureClients =
         new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentBag<LlmClientFactory> _azureFactories = [];
+    private readonly ConcurrentBag<LlmClientFactory> _ownedFactories = [];
+
+    // A single LM Studio server: one client, created on first use.
+    private readonly Lazy<Task<ILlmClient>> _lmStudioClient;
     private bool _disposed;
 
     public RoutingLlmClient(
@@ -48,9 +52,10 @@ internal sealed class RoutingLlmClient : ILlmClient, IStreamingLlmClient, IModel
         this._credential = credential;
         this._loggerFactory = loggerFactory;
         this._capabilities = capabilities;
+        this._lmStudioClient = new Lazy<Task<ILlmClient>>(this.CreateLmStudioClientAsync);
     }
 
-    public string ClientName => "Routing(local+azure)";
+    public string ClientName => "Routing(local+lmstudio+azure)";
 
     public async Task<Result<LlmResponse>> GenerateAsync(
         LlmRequest request, CancellationToken cancellationToken = default)
@@ -104,18 +109,33 @@ internal sealed class RoutingLlmClient : ILlmClient, IStreamingLlmClient, IModel
                 ? s
                 : null;
 
+        if (LmStudioModelRef.IsLmStudioModel(model))
+            return (await this._lmStudioClient.Value, WithModel(request, LmStudioModelRef.Parse(model!)));
+
         if (!AzureModelRef.IsAzureModel(model))
             return (this._local, request);
 
         var (endpoint, deployment) = AzureModelRef.Parse(model!);
         var client = await this.GetAzureClientAsync(endpoint, cancellationToken);
+        return (client, WithModel(request, deployment));
+    }
 
+    /// <summary>The same request, addressed to the bare model name the provider expects.</summary>
+    private static LlmRequest WithModel(LlmRequest request, string model)
+    {
         var metadata = new Dictionary<string, object>(request.Metadata)
         {
-            [ChatClientLlmAdapter.ModelMetadataKey] = deployment,
+            [ChatClientLlmAdapter.ModelMetadataKey] = model,
         };
-        var routed = new LlmRequest(request.SystemPrompt, request.UserPrompt, request.Parameters, metadata);
-        return (client, routed);
+        return new LlmRequest(request.SystemPrompt, request.UserPrompt, request.Parameters, metadata);
+    }
+
+    private async Task<ILlmClient> CreateLmStudioClientAsync()
+    {
+        var lmStudioConfig = this._config with { Provider = LlmProviderType.LmStudio };
+        var factory = new LlmClientFactory(lmStudioConfig, this._loggerFactory, this._credential, this._capabilities);
+        this._ownedFactories.Add(factory);
+        return await factory.CreateClientAsync();
     }
 
     private Task<ILlmClient> GetAzureClientAsync(string endpoint, CancellationToken cancellationToken)
@@ -137,7 +157,7 @@ internal sealed class RoutingLlmClient : ILlmClient, IStreamingLlmClient, IModel
 
         var factory = new LlmClientFactory(
             azureConfig, this._loggerFactory, this._credential, this._capabilities);
-        this._azureFactories.Add(factory);
+        this._ownedFactories.Add(factory);
         return await factory.CreateClientAsync(cancellationToken);
     }
 
@@ -150,7 +170,7 @@ internal sealed class RoutingLlmClient : ILlmClient, IStreamingLlmClient, IModel
 
         (this._local as IDisposable)?.Dispose();
 
-        foreach (var factory in this._azureFactories)
+        foreach (var factory in this._ownedFactories)
             await factory.DisposeAsync();
     }
 
@@ -168,7 +188,7 @@ internal sealed class RoutingLlmClient : ILlmClient, IStreamingLlmClient, IModel
 
         (this._local as IDisposable)?.Dispose();
 
-        foreach (var factory in this._azureFactories)
+        foreach (var factory in this._ownedFactories)
             factory.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 }

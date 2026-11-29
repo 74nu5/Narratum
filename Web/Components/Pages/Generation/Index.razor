@@ -7,9 +7,12 @@
 @inject ExpertModeService ExpertMode
 @inject ModelCatalogService ModelCatalog
 @inject AzureFoundryState AzureState
+@inject LmStudioState LmStudio
+@inject ModelProfileService Profiles
 @inject Narratum.Orchestration.Llm.ILlmClient LlmClient
 @using Narratum.Orchestration.Models
 @using Narratum.Llm.Azure
+@using Narratum.Llm.LmStudio
 @implements IDisposable
 
 <PageTitle>Génération - Narratum</PageTitle>
@@ -179,6 +182,15 @@
                 </div>
             }
 
+            @* The narrator looped and was cut (decision D3): say so, and offer to try again. *@
+            @if (_notice is not null && !_isGenerating)
+            {
+                <div class="msg msg-warn" style="margin-top:20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+                    <span>⟳ @_notice.Message</span>
+                    <button class="btn btn-quiet btn-sm" @onclick="RequestRegeneratePage">↻ Régénérer cette page</button>
+                </div>
+            }
+
             @if (!string.IsNullOrEmpty(_errorMessage))
             {
                 <div class="msg msg-error" style="margin-top:24px">@_errorMessage</div>
@@ -302,12 +314,16 @@
                     }
 
                     <label class="fld-label">Modèle &amp; image</label>
-                    <select class="field" style="margin-bottom:6px" @bind="_selectedModel">
+                    <select class="field" style="margin-bottom:6px" @bind="_selectedModel" @bind:after="OnModelChangedAsync">
                         @foreach (var m in _models)
                         {
                             <option value="@m.Id">@m.Label</option>
                         }
                     </select>
+                    @if (_lmStudio is { IsReachable: false } && !string.IsNullOrEmpty(_lmStudio.Error))
+                    {
+                        <div style="font-size:12px;color:var(--text-3);margin:0 0 6px">🖥 @_lmStudio.Error</div>
+                    }
                     @if (_imageModels.Count > 0)
                     {
                         <select class="field" style="margin-bottom:6px" @bind="_selectedImageModel">
@@ -318,6 +334,61 @@
                         </select>
                     }
                     <div style="font-size:12px;color:var(--text-3);margin:2px 0 16px">▸ @ModelBadge(_selectedModel)</div>
+
+                    @* Expert: the model's parameters, open by default (decision D2). *@
+                    @if (ExpertMode.IsExpertModeEnabled)
+                    {
+                        <details class="params-panel" open>
+                            <summary>Paramètres du modèle</summary>
+                            <div class="params-body">
+                                <p class="params-note">
+                                    S'appliquent au narrateur pour la prochaine page. « Enregistrer » en fait le profil
+                                    de ce modèle, utilisé partout où il sert. Un champ vide reprend la valeur par défaut.
+                                </p>
+                                <div class="params-grid">
+                                    <label>Température
+                                        <input class="field" type="number" step="0.05" min="0" max="2" @bind="_sampling.Temperature" placeholder="0,7 (narrateur)" />
+                                    </label>
+                                    <label>Top-p
+                                        <input class="field" type="number" step="0.01" min="0" max="1" @bind="_sampling.TopP" placeholder="0,9" />
+                                    </label>
+                                    @if (IsLmStudioSelected)
+                                    {
+                                        <label>Top-k
+                                            <input class="field" type="number" step="1" min="0" @bind="_sampling.TopK" placeholder="serveur" />
+                                        </label>
+                                        <label>Pénalité de répétition
+                                            <input class="field" type="number" step="0.01" min="0" max="2" @bind="_sampling.RepeatPenalty" placeholder="1,1" />
+                                        </label>
+                                    }
+                                    <label>Pénalité de présence
+                                        <input class="field" type="number" step="0.1" min="-2" max="2" @bind="_sampling.PresencePenalty" placeholder="serveur" />
+                                    </label>
+                                    <label>Pénalité de fréquence
+                                        <input class="field" type="number" step="0.1" min="-2" max="2" @bind="_sampling.FrequencyPenalty" placeholder="serveur" />
+                                    </label>
+                                    <label>Tokens max
+                                        <input class="field" type="number" step="64" min="1" @bind="_sampling.MaxTokens" placeholder="1024" />
+                                    </label>
+                                    <label>Graine
+                                        <input class="field" type="number" step="1" @bind="_sampling.Seed" placeholder="aléatoire" />
+                                    </label>
+                                </div>
+                                @if (!IsLmStudioSelected)
+                                {
+                                    <p class="params-note" style="margin:8px 0 0">Top-k et pénalité de répétition : LM Studio uniquement.</p>
+                                }
+                                <div style="display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap">
+                                    <button class="btn btn-quiet btn-sm" @onclick="SaveProfileAsync">✓ Enregistrer pour ce modèle</button>
+                                    <button class="btn btn-quiet btn-sm" @onclick="ResetProfileAsync">↺ Valeurs par défaut</button>
+                                    @if (!string.IsNullOrEmpty(_profileMessage))
+                                    {
+                                        <span style="font-size:11.5px;color:var(--text-3)">@_profileMessage</span>
+                                    }
+                                </div>
+                            </div>
+                        </details>
+                    }
 
                     <label class="fld-label">Que se passe-t-il ensuite ?</label>
                     <textarea class="field" style="min-height:78px;margin-bottom:16px" @bind="_userIntent" @bind:event="oninput"
@@ -610,6 +681,18 @@
     private IReadOnlyList<AzureSubscriptionInfo> _subscriptions = Array.Empty<AzureSubscriptionInfo>();
     private string? _currentSubscription;
 
+    // LM Studio's last catalogue read: its models, or why it could not be reached.
+    private LmStudioCatalogResult? _lmStudio;
+
+    // Expert panel: the selected model's profile, editable for the next page (decision D2).
+    private SamplingForm _sampling = new();
+    private string _profileMessage = string.Empty;
+
+    // Something the author should know about the page just written (e.g. a loop cut, D3).
+    private GenerationNotice? _notice;
+
+    private bool IsLmStudioSelected => LmStudioModelRef.IsLmStudioModel(_selectedModel);
+
     // The Narrator's trace is the prose already on screen — redundant backstage.
     private const string NarratorAgent = "Narrateur";
     private IReadOnlyList<AgentTraceInfo> BackstageTraces =>
@@ -688,6 +771,8 @@
         _currentPageIntent = string.Empty;
         _imagePromptOpen = false;
         _imagePrompt = string.Empty;
+        _notice = null;
+        _profileMessage = string.Empty;
 
         _library = await LibraryService.ListStoriesAsync();
         _universes = await Universes.ListAsync();
@@ -701,7 +786,10 @@
         _currentSubscription = AzureState.CurrentSubscriptionId;
         await RebuildModelListAsync();
         _imageModels = await AzureState.GetAzureImageModelsAsync();
-        _selectedModel = _models.FirstOrDefault()?.Id ?? _selectedModel;
+
+        // The writer used last, whatever story it was (decision D4).
+        _selectedModel = PickWriterModel(await Profiles.GetLastWriterModelAsync());
+        await LoadSamplingAsync();
 
         await LoadPageHistory();
 
@@ -722,12 +810,79 @@
         return byAlias?.Id ?? _models.FirstOrDefault()?.Id ?? stored;
     }
 
-    // Merge local Foundry models with the current Azure subscription's chat deployments.
+    // LM Studio first (decision D1), then Foundry Local, then the current Azure subscription.
     private async Task RebuildModelListAsync()
     {
+        _lmStudio = await LmStudio.GetCatalogAsync();
+        var lmStudioModels = await LmStudio.GetModelOptionsAsync();
         var azureModels = await AzureState.GetAzureModelsAsync();
-        _models = [.. _localModels, .. azureModels];
+        _models = [.. lmStudioModels, .. _localModels, .. azureModels];
         _imageModels = await AzureState.GetAzureImageModelsAsync();
+    }
+
+    /// The last writer used when it is still offered; else a model LM Studio already has loaded;
+    /// else the first model of the menu.
+    private string PickWriterModel(string? lastUsed)
+    {
+        if (!string.IsNullOrWhiteSpace(lastUsed) && _models.Any(m => m.Id == lastUsed))
+            return lastUsed;
+
+        var loaded = _models.FirstOrDefault(m => LmStudio.Find(m.Id)?.IsLoaded == true);
+        return loaded?.Id ?? _models.FirstOrDefault()?.Id ?? _selectedModel;
+    }
+
+    private async Task OnModelChangedAsync()
+    {
+        _profileMessage = string.Empty;
+        await LoadSamplingAsync();
+    }
+
+    /// Fills the Expert panel with the selected model's saved profile.
+    private async Task LoadSamplingAsync()
+        => _sampling = SamplingForm.From(await Profiles.GetProfileAsync(_selectedModel));
+
+    private async Task SaveProfileAsync()
+    {
+        await Profiles.SaveProfileAsync(_sampling.ToProfile(_selectedModel));
+        _profileMessage = "Profil enregistré pour ce modèle.";
+    }
+
+    private async Task ResetProfileAsync()
+    {
+        await Profiles.ResetProfileAsync(_selectedModel);
+        _sampling = new SamplingForm();
+        _profileMessage = "Profil effacé : valeurs par défaut.";
+    }
+
+    /// Editable copy of a model profile, bound to the Expert panel's fields.
+    private sealed class SamplingForm
+    {
+        public double? Temperature { get; set; }
+        public double? TopP { get; set; }
+        public int? TopK { get; set; }
+        public double? RepeatPenalty { get; set; }
+        public double? PresencePenalty { get; set; }
+        public double? FrequencyPenalty { get; set; }
+        public int? MaxTokens { get; set; }
+        public long? Seed { get; set; }
+
+        public static SamplingForm From(Narratum.Core.ModelProfile? p) => p is null ? new() : new()
+        {
+            Temperature = p.Temperature,
+            TopP = p.TopP,
+            TopK = p.TopK,
+            RepeatPenalty = p.RepeatPenalty,
+            PresencePenalty = p.PresencePenalty,
+            FrequencyPenalty = p.FrequencyPenalty,
+            MaxTokens = p.MaxTokens,
+            Seed = p.Seed,
+        };
+
+        public SamplingOverride ToOverride()
+            => new(Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed);
+
+        public Narratum.Core.ModelProfile ToProfile(string modelId)
+            => new(modelId, Temperature, TopP, TopK, RepeatPenalty, PresencePenalty, FrequencyPenalty, MaxTokens, Seed);
     }
 
     private async Task LoadImage(int pageIndex)
@@ -978,6 +1133,7 @@
     private async Task LoadPage(int pageIndex)
     {
         _currentPageIndex = pageIndex;
+        _notice = null;
         _editing = false;
         _imageError = null;
         _imagePromptOpen = false;
@@ -990,9 +1146,8 @@
                 _currentNarrative = page.NarrativeText;
                 _currentPageModel = page.ModelUsed;
                 _currentPageIntent = page.IntentDescription;
-                // Default the model selector to the model this page was generated with.
-                if (!string.IsNullOrWhiteSpace(page.ModelUsed) && page.ModelUsed != "N/A")
-                    _selectedModel = ResolveSelectedModel(page.ModelUsed);
+                // The selector keeps the writer chosen by the author (decision D4): browsing pages
+                // must not switch it to whatever model an older page happened to use.
                 return string.Empty;
             },
             onFailure: error => _errorMessage = error);
@@ -1014,13 +1169,18 @@
         _characters = Array.Empty<CharacterProfile>();  // and the previous roster
         _secrets = Array.Empty<StorySecret>();          // and the previous secrets
         _currentPageImage = null;                       // and the previous image
+        _notice = null;
 
         try
         {
+            await Profiles.SetLastWriterModelAsync(_selectedModel);
+
             // Throttle re-renders so a fast token stream doesn't flood the circuit.
             var lastRender = DateTime.UtcNow;
             var imageModel = string.IsNullOrEmpty(_selectedImageModel) ? null : _selectedImageModel;
-            await foreach (var chunk in GenService.GenerateNextPageStreamingAsync(SlotName, intent, _selectedModel, imageModel))
+            var pageSettings = ExpertMode.IsExpertModeEnabled ? _sampling.ToOverride() : null;
+            await foreach (var chunk in GenService.GenerateNextPageStreamingAsync(
+                SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice))
             {
                 _currentNarrative += chunk;
 
@@ -1031,6 +1191,10 @@
                     StateHasChanged();
                 }
             }
+
+            // A loop was cut: show the text that was actually kept, not the looping stream.
+            if (_notice?.KeptText is { } kept)
+                _currentNarrative = kept;
 
             // Generation + save completed successfully.
             _currentPageModel = _selectedModel; // the page just generated used this model

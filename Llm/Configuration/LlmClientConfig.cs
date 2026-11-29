@@ -52,6 +52,11 @@ public sealed record LlmClientConfig
     public AzureFoundryConfig AzureFoundry { get; init; } = new();
 
     /// <summary>
+    /// Configuration spécifique LM Studio (serveur local compatible OpenAI).
+    /// </summary>
+    public LmStudioConfig LmStudio { get; init; } = new();
+
+    /// <summary>
     /// Résout le modèle à utiliser pour un type d'agent donné.
     /// Priorité : NarratorModel (pour Narrator) > AgentModelMapping > DefaultModel.
     /// </summary>
@@ -111,6 +116,35 @@ public sealed record FoundryLocalConfig
     /// Télécharger automatiquement les modèles manquants.
     /// </summary>
     public bool AutoDownload { get; init; } = true;
+}
+
+/// <summary>
+/// Configuration du serveur LM Studio. Lue depuis <c>Narratum:LmStudio</c> dans appsettings.json,
+/// pensée pour être éditée plus tard depuis une page Connexions.
+/// </summary>
+public sealed record LmStudioConfig
+{
+    /// <summary>
+    /// URL de l'API compatible OpenAI, <c>/v1</c> compris. L'API native (catalogue des modèles,
+    /// état de chargement) est déduite de cette URL.
+    /// </summary>
+    public string BaseUrl { get; init; } = "http://localhost:1234/v1";
+
+    /// <summary>Faux pour ne jamais interroger LM Studio (ses modèles disparaissent du menu).</summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Délai d'attente de la lecture du catalogue, court pour ne pas figer l'interface.</summary>
+    public int CatalogTimeoutSeconds { get; init; } = 3;
+
+    /// <summary>URL racine du serveur (sans <c>/v1</c>), pour l'API native de LM Studio.</summary>
+    public string ServerRoot
+    {
+        get
+        {
+            var url = this.BaseUrl.TrimEnd('/');
+            return url.EndsWith("/v1", StringComparison.OrdinalIgnoreCase) ? url[..^3] : url;
+        }
+    }
 }
 
 /// <summary>

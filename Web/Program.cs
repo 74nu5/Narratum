@@ -26,13 +26,17 @@ builder.Services.AddScoped<NarrativumDbContext>(sp =>
 builder.Services.AddScoped<ISnapshotService, SnapshotService>();
 builder.Services.AddScoped<IStoryRepository, StoryRepository>();
 builder.Services.AddScoped<IUniverseRepository, UniverseRepository>();
+builder.Services.AddScoped<IModelProfileRepository, ModelProfileRepository>();
+builder.Services.AddScoped<IAppSettingsRepository, AppSettingsRepository>();
 builder.Services.AddScoped<PersistenceService>();
 
-// Add Narratum LLM (Foundry Local)
+// Add Narratum LLM. Foundry Local stays the default local provider for bare model ids; LM Studio
+// models (lmstudio:…) and Azure ones (azure:…) are routed to their own server.
 var llmConfig = new LlmClientConfig
 {
     Provider = LlmProviderType.FoundryLocal,
-    DefaultModel = "phi-4-mini"
+    DefaultModel = "phi-4-mini",
+    LmStudio = builder.Configuration.GetSection("Narratum:LmStudio").Get<LmStudioConfig>() ?? new LmStudioConfig(),
 };
 builder.Services.AddNarratumLlm(llmConfig);
 
@@ -44,6 +48,8 @@ builder.Services.AddScoped<StoryLibraryService>();
 builder.Services.AddScoped<ModelSelectionService>();
 builder.Services.AddSingleton<ModelCatalogService>();
 builder.Services.AddSingleton<AzureFoundryState>();
+builder.Services.AddSingleton<LmStudioState>();
+builder.Services.AddScoped<ModelProfileService>();
 builder.Services.AddSingleton<ImageStorageService>();
 builder.Services.AddScoped<IModelResolver>(sp => sp.GetRequiredService<ModelSelectionService>());
 builder.Services.AddScoped<IGenerationService, GenerationService>();

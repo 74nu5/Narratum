@@ -1,4 +1,5 @@
 using Narratum.Llm.Azure;
+using Narratum.Llm.LmStudio;
 using Narratum.Web.Models;
 
 namespace Narratum.Web.Services;
@@ -9,11 +10,14 @@ namespace Narratum.Web.Services;
 /// </summary>
 public static class ModelDisplay
 {
-    /// <summary>Icône du provider : ☁️ pour le cloud (Azure), 💻 pour le local, vide si inconnu.</summary>
+    /// <summary>Icône du provider : ☁️ Azure, 🖥 LM Studio, 💻 Foundry Local, vide si inconnu.</summary>
     public static string Icon(string? modelId)
     {
         if (string.IsNullOrWhiteSpace(modelId) || modelId == "N/A")
             return string.Empty;
+
+        if (LmStudioModelRef.IsLmStudioModel(modelId))
+            return "🖥";
 
         return AzureModelRef.IsAzureModel(modelId) ? "☁️" : "💻";
     }
@@ -32,6 +36,9 @@ public static class ModelDisplay
             var (_, deployment) = AzureModelRef.Parse(modelId);
             return $"☁️ {deployment} · Azure (cloud)";
         }
+
+        if (LmStudioModelRef.IsLmStudioModel(modelId))
+            return $"🖥 {LmStudioModelRef.Parse(modelId)} · LM Studio (local)";
 
         var label = catalogue.FirstOrDefault(m => m.Id == modelId)?.Label ?? modelId;
         return $"💻 {label} · local";
