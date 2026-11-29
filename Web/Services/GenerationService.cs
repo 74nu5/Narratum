@@ -608,7 +608,7 @@ public class GenerationService : IGenerationService
                     .Concat(EstablishedFacts(register, storyState)),
                 authorDirective)),
             analyst, consistencyUsage, ct);
-        var corrected = PageCorrector.Apply(fullText, consistency?.Issues);
+        var corrected = PageCorrector.Apply(fullText, consistency?.Issues, authorDirective);
         if (corrected.Applied.Count > 0)
         {
             try
@@ -729,7 +729,7 @@ public class GenerationService : IGenerationService
         Started(GenerationTimeline.Choices);
         var choiceTimer = Stopwatch.StartNew();
         var choiceUsage = new LlmUsage();
-        var choices = await GenerateChoicesAsync(pageContext, analyst, choiceUsage, played, ct);
+        var choices = await GenerateChoicesAsync(pageContext, analyst, choiceUsage, played, world?.NarrationPerson, ct);
         choiceTimer.Stop();
         try
         {
@@ -1093,8 +1093,9 @@ public class GenerationService : IGenerationService
         var page = ((Result<Core.PageSnapshot>.Success)loadResult).Value;
         var chosenModel = _modelSelector.NormalizeOrDefault(model ?? page.ModelUsed);
 
+        var world = await GetStoryWorldAsync(slotName, ct);
         var choices = await GenerateChoicesAsync(
-            await PageContextAsync(slotName, page, ct), chosenModel, null, (await GetStoryWorldAsync(slotName, ct))?.PlayedCharacter, ct);
+            await PageContextAsync(slotName, page, ct), chosenModel, null, world?.PlayedCharacter, world?.NarrationPerson, ct);
         await _storyRepository.SavePageChoicesAsync(
             slotName, pageIndex, JsonSerializer.Serialize(choices), ct);
 
@@ -1464,10 +1465,10 @@ public class GenerationService : IGenerationService
     /// so the UI is stable even when a small local model returns too few or malformed options.
     /// </summary>
     private async Task<IReadOnlyList<StoryChoice>> GenerateChoicesAsync(
-        string context, string model, LlmUsage? usage, string? played, CancellationToken ct)
+        string context, string model, LlmUsage? usage, string? played, string? person, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
-            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices(played)), model, ct, usage);
+            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices(played, person)), model, ct, usage);
 
         try
         {

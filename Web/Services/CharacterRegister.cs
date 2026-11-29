@@ -186,7 +186,7 @@ public static class CharacterRegister
 
             if (IsPlaceOrThing(name, newcomer.Role, input))
             {
-                rejected.Add($"{name} · arrivée rejetée : un lieu ou un objet, pas un personnage");
+                rejected.Add($"{name} · arrivée rejetée : un lieu, un objet ou un groupe, pas un personnage");
                 continue;
             }
 
@@ -230,9 +230,29 @@ public static class CharacterRegister
             var index = IndexOf(register, update.Name);
             if (index < 0)
             {
-                if (!string.IsNullOrWhiteSpace(update.Name))
-                    rejected.Add($"{update.Name} · rejeté : aucune fiche à ce nom");
-                continue;
+                // Seen live on 29/11/2026: Cartwright, Hargrove, Elena and Olden, named in the page, were
+                // sent as updates of sheets that did not exist, and never got one. Named in the page,
+                // and a being: they are newcomers.
+                if (!string.IsNullOrWhiteSpace(update.Name)
+                    && Clip(update.Name.Trim(), 80) is var unknown
+                    && Mentioned(unknown, normalizedText)
+                    && !IsPlaceOrThing(unknown, null, input))
+                {
+                    var arrival = new CharacterProfile(
+                        unknown, string.Empty, string.Empty, string.Empty, [],
+                        Summary: Blank(update.Evolution), Met: true,
+                        History: [new RegisterChange(page, "arrivée", unknown, null, Blank(update.Evolution))]);
+                    register.Add(FirstAppearance(arrival, update.InitialTraits, input, applied, rejected));
+                    inScene.Add(unknown);
+                    applied.Add($"{unknown} · nouveau personnage (nommé dans la page)");
+                    index = register.Count - 1;
+                }
+                else
+                {
+                    if (!string.IsNullOrWhiteSpace(update.Name))
+                        rejected.Add($"{update.Name} · rejeté : aucune fiche à ce nom");
+                    continue;
+                }
             }
 
             var entry = register[index];
@@ -255,14 +275,15 @@ public static class CharacterRegister
         var before = input.SceneBefore;
         // A page always takes some time: seen live on 29/11/2026, both Cydonias answered 0 on every
         // page, and the scene stayed « Jour 1, matin » while Ilse went down to the cellar and explored.
-        var elapsed = report?.Scene is { } s
-            ? StoryClock.SnapToMoment(
-                input.Settings,
-                s.ElapsedAmount > 0 && s.ElapsedUnit is not null
-                    ? StoryClock.Advance(input.Settings, before.ElapsedMinutes, s.ElapsedAmount, s.ElapsedUnit)
-                    : StoryClock.Advance(input.Settings, before.ElapsedMinutes, StoryClock.MinPageMinutes, "minute"),
-                s.Moment)
-            : before.ElapsedMinutes;
+        // And when the agent's measure moved nothing (an unknown unit), the page still took its time.
+        var elapsed = before.ElapsedMinutes;
+        if (report?.Scene is { } s)
+        {
+            var measured = StoryClock.Advance(input.Settings, before.ElapsedMinutes, s.ElapsedAmount, s.ElapsedUnit);
+            if (measured == before.ElapsedMinutes)
+                measured = StoryClock.Advance(input.Settings, before.ElapsedMinutes, StoryClock.MinPageMinutes, "minute");
+            elapsed = StoryClock.SnapToMoment(input.Settings, measured, s.Moment);
+        }
         var place = PlaceOf(report?.Scene?.Place, input.PlaceNames) ?? before.Place;
         var scene = new SceneState(elapsed, place, present);
 
@@ -872,11 +893,20 @@ public static class CharacterRegister
     private static readonly HashSet<string> PlaceOrThingRoles =
         ["lieu", "endroit", "salle", "piece", "batiment", "objet", "artefact", "passage", "escalier", "porte", "carte"];
 
+    /// <summary>The first words of a name that make it a group: « Les sept cartographes ».</summary>
+    private static readonly HashSet<string> GroupWords =
+        ["les", "des", "ces", "quelques", "plusieurs", "tous", "toutes", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
+
     // Seen live on 29/11/2026: « Archives profondes », role « Lieu secret de la tour », became a
     // character, and the sheets agent then dressed it (« haut : obscurité dense »). A place of the
     // universe, the scene's place, or a role that opens on « lieu », « salle », « objet »… is none.
+    // Nor is a group: « Les sept cartographes » got a sheet, one outfit for seven people.
     private static bool IsPlaceOrThing(string name, string? role, RegisterInput input)
     {
+        var firstOfName = Regex.Split(Fold(name), @"[^\p{L}\p{N}]+").FirstOrDefault(w => w.Length > 0);
+        if (firstOfName is not null && (GroupWords.Contains(firstOfName) || firstOfName.All(char.IsDigit)))
+            return true;
+
         if (input.PlaceNames.Any(p => StoryCharacters.SameCharacter(p, name)))
             return true;
         if (input.SceneBefore.Place is { } place && StoryCharacters.SameCharacter(place, name))

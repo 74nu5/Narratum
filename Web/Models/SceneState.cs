@@ -152,6 +152,28 @@ public static class StoryClock
     /// Moves the clock forward: a negative or unknown duration moves nothing, a duration beyond
     /// <see cref="MaxJumpMinutes"/> is capped. Months and years follow the calendar in calendar mode.
     /// </summary>
+    /// <summary>
+    /// The unit as <see cref="Units"/> knows it: « minutes », « min », « heures », « h », « jours »,
+    /// « ans »… Seen live on 29/11/2026: answered « minutes », the clock never moved. Null when unknown.
+    /// </summary>
+    public static string? UnitOf(string? unit)
+    {
+        if (string.IsNullOrWhiteSpace(unit))
+            return null;
+
+        var u = unit.Trim().ToLowerInvariant().Replace('é', 'e').Replace('è', 'e');
+        return u switch
+        {
+            "minute" or "minutes" or "min" or "mins" or "mn" => "minute",
+            "heure" or "heures" or "h" or "hr" or "hrs" => "heure",
+            "jour" or "jours" or "j" or "journee" or "journees" => "jour",
+            "semaine" or "semaines" or "sem" => "semaine",
+            "mois" => "mois",
+            "annee" or "annees" or "an" or "ans" => "année",
+            _ => null,
+        };
+    }
+
     /// <summary>The least time a page takes, when the agent measured none.</summary>
     public const int MinPageMinutes = 5;
 
@@ -159,8 +181,9 @@ public static class StoryClock
     {
         if (elapsedMinutes is not { } elapsed)
             return null;
-        if (amount <= 0 || unit is null || !Units.TryGetValue(unit.Trim(), out var minutesPerUnit))
+        if (amount <= 0 || UnitOf(unit) is not { } known || !Units.TryGetValue(known, out var minutesPerUnit))
             return elapsed;
+        unit = known;
 
         long step;
         if (settings.IsCalendar && unit.Trim() is var u && (u.Equals("mois", StringComparison.OrdinalIgnoreCase) || u.Equals("année", StringComparison.OrdinalIgnoreCase)))

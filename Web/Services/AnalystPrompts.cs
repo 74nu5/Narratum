@@ -326,8 +326,15 @@ public static class AnalystPrompts
 
     /// <summary>The choice agent: exactly three ways forward from the page.</summary>
     /// <param name="played">The character the player plays (lot 4): each choice is then one of their actions.</param>
-    public static string Choices(string? played = null) =>
+    public static string Choices(string? played = null, string? person = null) =>
         (string.IsNullOrWhiteSpace(played) ? string.Empty : $"Le joueur incarne {played.Trim()} : chaque suite est une action de {played.Trim()}.\n")
+        // Seen live on 29/11/2026: in a story told with « je », the choices spoke to the player as « tu ».
+        + (string.IsNullOrWhiteSpace(played) ? string.Empty : Narration.Normalize(person) switch
+        {
+            Narration.FirstPerson => "Écris les descriptions à la première personne, comme le récit (« je »), jamais « tu » ni « vous ».\n",
+            Narration.SecondPerson => "Écris les descriptions à la deuxième personne, comme le récit (« tu »).\n",
+            _ => $"Écris les descriptions à la troisième personne, comme le récit (« {played.Trim()} », « elle », « il »).\n",
+        })
         + "Propose EXACTEMENT 3 suites possibles à la dernière page, nettement différentes les unes des autres, "
         + "sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :\n"
         + "- « Text » : l'action, à l'infinitif, 8 à 15 mots ;\n"

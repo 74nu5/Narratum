@@ -71,7 +71,7 @@ public sealed class AgentFixesTests
 
         outcome.Register.Any(c => c.Name == name).Should().Be(accepted);
         if (!accepted)
-            outcome.Rejected.Should().Contain(r => r.Contains("un lieu ou un objet"));
+            outcome.Rejected.Should().Contain(r => r.Contains("pas un personnage"));
     }
 
     [Fact]
