@@ -332,6 +332,11 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             }
 
             // Fallback: schema-in-prompt + tolerant parse + retry, over this adapter's GenerateAsync.
+            // Logged at Information: the fallback puts the schema in the system prompt, which
+            // costs the shared prefix its cache (design 2.E) — worth seeing when it happens.
+            _logger.LogInformation(
+                "Structured output for {Type} on {Model} fell back to the schema-in-prompt path",
+                typeof(T).Name, modelName);
             return await StructuredLlm.GenerateViaPromptAsync<T>(this, request, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

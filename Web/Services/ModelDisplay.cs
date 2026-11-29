@@ -23,6 +23,24 @@ public static class ModelDisplay
     }
 
     /// <summary>
+    /// Libellé court pour une ligne serrée (coulisses) : icône du provider et nom du modèle, sans
+    /// l'adresse d'un déploiement Azure.
+    /// </summary>
+    public static string Short(string? modelId)
+    {
+        if (string.IsNullOrWhiteSpace(modelId) || modelId == "N/A")
+            return string.Empty;
+
+        string name;
+        if (AzureModelRef.IsAzureModel(modelId))
+            (_, name) = AzureModelRef.Parse(modelId);
+        else
+            name = LmStudioModelRef.IsLmStudioModel(modelId) ? LmStudioModelRef.Parse(modelId) : modelId;
+
+        return $"{Icon(modelId)} {name}";
+    }
+
+    /// <summary>
     /// Libellé « provider · modèle » lisible. Pour Azure, décode
     /// <c>azure:{endpoint}::{deployment}</c> ; sinon utilise le libellé du catalogue local.
     /// </summary>

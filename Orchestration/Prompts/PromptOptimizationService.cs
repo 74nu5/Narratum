@@ -6,10 +6,17 @@ namespace Narratum.Orchestration.Prompts;
 
 /// <summary>
 /// Service for building optimized prompts with rich context.
-/// Improves narrative quality through detailed, contextual prompts.
+/// Improves narrative quality through detailed, contextual prompts. The prompts are written in
+/// French: the stories are, and models follow a prompt better in the language they must answer in.
 /// </summary>
 public class PromptOptimizationService
 {
+    /// <summary>
+    /// How much of the previous page the narrator sees verbatim, for continuity of voice and
+    /// scene. The summary covers the rest of the story.
+    /// </summary>
+    public const int PreviousNarrativeChars = 1200;
+
     /// <summary>
     /// Builds an optimized prompt for narrative generation.
     /// </summary>
@@ -24,32 +31,32 @@ public class PromptOptimizationService
         var eventCount = state.EventHistory.Count;
         var characterCount = state.Characters.Count;
 
-        var prompt = $@"You are a master storyteller crafting narrative for ""{worldName}"".
+        var prompt = $@"Tu es un maître conteur qui écrit le récit de « {worldName} ».
 
-CONTEXT:
-- Genre: {genre ?? "Fantasy"}
-- Tone: {tone ?? "Atmospheric and engaging"}
-- Story progress: {eventCount} events, {characterCount} characters
-- Intent: {intent.Description}
+CONTEXTE :
+- Genre : {genre ?? "Fantasy"}
+- Ton : {tone ?? "Atmosphérique et prenant"}
+- Avancement : {eventCount} événements, {characterCount} personnages
+- Intention : {intent.Description}
 
-CHARACTERS PRESENT:
+PERSONNAGES PRÉSENTS :
 {BuildCharacterContext(state, intent)}
 
-RECENT EVENTS:
+ÉVÉNEMENTS RÉCENTS :
 {BuildRecentEventsContext(state)}
 
 {BuildPreviousNarrativeContext(previousNarrative)}
 
-GUIDELINES:
-- Use vivid sensory details (sight, sound, smell, touch)
-- Vary sentence structure (short/long, simple/complex)
-- Show character emotions through actions and reactions
-- Maintain consistent tone and atmosphere
-- Build tension and engagement
-- Use active voice predominantly
-- Keep narrative flowing naturally
+CONSIGNES D'ÉCRITURE :
+- Des détails sensoriels précis (vue, sons, odeurs, toucher)
+- Des phrases de longueur et de construction variées
+- Les émotions montrées par les gestes et les réactions
+- Un ton et une atmosphère constants
+- Une tension et un intérêt qui montent
+- La voix active de préférence
+- Un récit fluide et naturel
 
-Generate engaging narrative that advances the story while respecting established facts and character consistency.";
+Écris une narration prenante qui fait avancer l'histoire, en respectant les faits établis et la cohérence des personnages.";
 
         return prompt;
     }
@@ -65,30 +72,30 @@ Generate engaging narrative that advances the story while respecting established
     {
         var knownFacts = character.KnownFacts.TakeLast(5).ToList();
 
-        var prompt = $@"You are writing dialogue for {character.Name}.
+        var prompt = $@"Tu écris les dialogues de {character.Name}.
 
-CHARACTER PROFILE:
-- Name: {character.Name}
-- Personality: {characterPersonality ?? "Authentic and consistent"}
-- Current emotional state: {DetermineEmotionalState(character, state)}
-- Known facts: {knownFacts.Count} pieces of information
+PROFIL DU PERSONNAGE :
+- Nom : {character.Name}
+- Personnalité : {characterPersonality ?? "Authentique et constante"}
+- État émotionnel : {DetermineEmotionalState(character, state)}
+- Faits connus : {knownFacts.Count} informations
 
-WHAT {character.Name.ToUpper()} KNOWS:
+CE QUE SAIT {character.Name.ToUpperInvariant()} :
 {string.Join("\n", knownFacts.Select((f, i) => $"{i + 1}. {f}"))}
 
-CURRENT SITUATION:
-- Location: {GetCharacterLocation(character, state)}
-- Intent: {intent.Description}
+SITUATION :
+- Lieu : {GetCharacterLocation(character, state)}
+- Intention : {intent.Description}
 
-DIALOGUE GUIDELINES:
-- Stay in character consistently
-- Reflect current emotional state
-- Use only information the character knows
-- Make dialogue natural and purposeful
-- Show personality through word choice and cadence
-- Avoid exposition dumps - be natural
+CONSIGNES DE DIALOGUE :
+- Reste fidèle au personnage
+- Reflète son état émotionnel
+- N'utilise que ce que le personnage sait
+- Des répliques naturelles et utiles à la scène
+- La personnalité passe par le choix des mots et le rythme
+- Pas de longues tirades explicatives
 
-Generate authentic dialogue that reveals character while advancing the scene.";
+Écris un dialogue authentique qui révèle le personnage tout en faisant avancer la scène.";
 
         return prompt;
     }
@@ -102,19 +109,19 @@ Generate authentic dialogue that reveals character while advancing the scene.";
     {
         var recentEvents = state.EventHistory.TakeLast(lastNEvents).ToList();
 
-        var prompt = $@"Summarize the recent events in ""{state.WorldState.WorldName}"".
+        var prompt = $@"Résume les événements récents de « {state.WorldState.WorldName} ».
 
-EVENTS TO SUMMARIZE ({recentEvents.Count} events):
-{string.Join("\n", recentEvents.Select((e, i) => $"{i + 1}. {e.GetType().Name} at {e.Timestamp}"))}
+ÉVÉNEMENTS À RÉSUMER ({recentEvents.Count} événements) :
+{string.Join("\n", recentEvents.Select((e, i) => $"{i + 1}. {e.GetType().Name} à {e.Timestamp}"))}
 
-SUMMARY REQUIREMENTS:
-- Concise but informative (2-3 sentences max)
-- Focus on key plot developments
-- Mention important character actions
-- Highlight story progression
-- Maintain chronological flow
+EXIGENCES DU RÉSUMÉ :
+- Concis mais informatif (2 à 3 phrases au plus)
+- Centré sur les développements clés de l'intrigue
+- Les actions importantes des personnages
+- La progression de l'histoire
+- L'ordre chronologique
 
-Generate a clear, engaging summary that captures the essence of recent story developments.";
+Écris un résumé clair qui saisit l'essentiel des derniers développements.";
 
         return prompt;
     }
@@ -129,21 +136,21 @@ Generate a clear, engaging summary that captures the essence of recent story dev
     {
         var facts = establishedFacts.Take(10).ToList();
 
-        var prompt = $@"Check narrative consistency for ""{state.WorldState.WorldName}"".
+        var prompt = $@"Vérifie la cohérence du récit de « {state.WorldState.WorldName} ».
 
-ESTABLISHED FACTS:
+FAITS ÉTABLIS :
 {string.Join("\n", facts.Select((f, i) => $"{i + 1}. {f}"))}
 
-NARRATIVE TO CHECK:
+RÉCIT À VÉRIFIER :
 {narrativeToCheck}
 
-CONSISTENCY CHECK:
-- Does the narrative contradict any established facts?
-- Are character behaviors consistent with their history?
-- Do locations and objects match previous descriptions?
-- Is the timeline coherent?
+POINTS À VÉRIFIER :
+- Le récit contredit-il un fait établi ?
+- Les personnages agissent-ils conformément à leur passé ?
+- Les lieux et les objets correspondent-ils aux descriptions précédentes ?
+- La chronologie est-elle cohérente ?
 
-Report any inconsistencies found or confirm consistency.";
+Signale les incohérences trouvées, ou confirme la cohérence.";
 
         return prompt;
     }
@@ -155,10 +162,10 @@ Report any inconsistencies found or confirm consistency.";
             : state.Characters.Take(3);
 
         if (!relevantCharacters.Any())
-            return "- No specific characters in focus";
+            return "- Aucun personnage en particulier";
 
         return string.Join("\n", relevantCharacters.Select(c =>
-            $"- {c.Value.Name}: {c.Value.KnownFacts.Count} known facts, currently at {GetCharacterLocation(c.Value, state)}"));
+            $"- {c.Value.Name} : {c.Value.KnownFacts.Count} faits connus, {GetCharacterLocation(c.Value, state)}"));
     }
 
     private string BuildRecentEventsContext(StoryState state, int count = 5)
@@ -166,10 +173,10 @@ Report any inconsistencies found or confirm consistency.";
         var recentEvents = state.EventHistory.TakeLast(count).ToList();
 
         if (!recentEvents.Any())
-            return "- Story is just beginning";
+            return "- L'histoire commence à peine";
 
         return string.Join("\n", recentEvents.Select(e =>
-            $"- {e.GetType().Name.Replace("Event", "")}: {e.Timestamp:HH:mm}"));
+            $"- {e.GetType().Name.Replace("Event", "")} : {e.Timestamp:HH:mm}"));
     }
 
     private string BuildPreviousNarrativeContext(string? previousNarrative)
@@ -177,15 +184,15 @@ Report any inconsistencies found or confirm consistency.";
         if (string.IsNullOrWhiteSpace(previousNarrative))
             return "";
 
-        var preview = previousNarrative.Length > 200
-            ? previousNarrative.Substring(previousNarrative.Length - 200) + "..."
+        var preview = previousNarrative.Length > PreviousNarrativeChars
+            ? "..." + previousNarrative.Substring(previousNarrative.Length - PreviousNarrativeChars)
             : previousNarrative;
 
         return $@"
-PREVIOUS NARRATIVE (for continuity):
+FIN DE LA PAGE PRÉCÉDENTE (pour la continuité) :
 {preview}
 
-Maintain narrative flow and style consistency.";
+Enchaîne naturellement, dans le même style, sans répéter ce passage.";
     }
 
     private string DetermineEmotionalState(CharacterState character, StoryState state)
@@ -195,15 +202,15 @@ Maintain narrative flow and style consistency.";
         var hasConflict = recentEvents.Any(e => e.GetType().Name.Contains("Combat") || e.GetType().Name.Contains("Conflict"));
         var hasDiscovery = recentEvents.Any(e => e.GetType().Name.Contains("Discovery"));
 
-        if (hasConflict) return "Tense and alert";
-        if (hasDiscovery) return "Curious and focused";
-        return "Calm and observant";
+        if (hasConflict) return "Tendu et aux aguets";
+        if (hasDiscovery) return "Curieux et concentré";
+        return "Calme et attentif";
     }
 
     private string GetCharacterLocation(CharacterState character, StoryState state)
     {
         // Try to determine location from recent events or state
-        // Default to "current scene" if not determinable
-        return "current scene";
+        // Default to "the current scene" if not determinable
+        return "dans la scène actuelle";
     }
 }

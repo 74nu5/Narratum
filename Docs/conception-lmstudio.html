@@ -586,9 +586,11 @@
     <div class="callout analyst"><b class="t">Deux modèles de 14 Go ne tiennent pas dans 16 Go</b>
       Cydonia en Q4 occupe ~14 Go, plus le contexte : il ne reste rien sur le GPU. Et par défaut, LM Studio <b>ne garde qu'un seul modèle chargé à la volée</b> (« auto-evict ») : l'analyste chasserait l'écrivain deux fois par page, à ~14 Go le rechargement.</div>
     <p>La parade : <b>pré-charger les deux modèles</b>, hors chargement à la volée (non concernés par l'auto-evict). L'écrivain prend tout le GPU, l'analyste tourne en RAM sur le CPU :</p>
-    <pre>lms load &lt;écrivain&gt; --gpu max --context-length 8192 --identifier narratum-ecrivain
-lms load &lt;analyste&gt; --gpu off --context-length 8192 --identifier narratum-analyste</pre>
-    <p class="muted small">Narratum vérifie via <code>loaded_instances</code> que les deux sont là, et signale tout écart. Qui lance ces commandes : décision D6. Quel analyste : décision D5.</p>
+    <pre>lms load &lt;écrivain&gt; --gpu max --context-length 8192
+lms load &lt;analyste&gt; --gpu off --context-length 16384</pre>
+    <p class="muted small">Narratum vérifie via <code>loaded_instances</code> que les deux sont là, et affiche dans le composer la commande à copier pour celui qui manque. Pas d'<code>--identifier</code> : Narratum envoie la clé du modèle, qu'un alias ne reconnaîtrait plus. L'analyste a 16 384 tokens, car jusqu'à l'étape 3 l'agent de résumé relit toute l'histoire ; sur le CPU, la RAM ne manque pas. Qui lance ces commandes : décision D6. Quel analyste : décision D5.</p>
+    <div class="callout"><b class="t">Couper le raisonnement de l'analyste</b>
+      La documentation de LM Studio ne prévoit pas de champ pour couper le raisonnement sur l'API compatible OpenAI qu'utilise Narratum : le réglage <code>reasoning: "off"</code> n'existe que sur son API native. Narratum lit dans le catalogue si un modèle raisonne par défaut et le signale dans le composer : le raisonnement se coupe alors dans les réglages du modèle, dans LM Studio. À vérifier en vrai (2.6) : avec un schéma JSON imposé, la grammaire empêche peut-être déjà le raisonnement des agents structurés.</div>
 
     <h3><span class="h3n">2.C</span>La sortie structurée</h3>
     <ul class="list">
@@ -918,11 +920,11 @@ const TASKS = [
   { id: '1.8', step: 1, who: 'Claude', status: 'done', title: 'Vérification en vrai avec Cydonia, temps consigné', note: 'Le 29/11 : texte lisible en 1 min 53, page complète en 6 min 14, JSON valide pour tous les agents, repeat_penalty 1,1 reçu par le serveur.' },
   { id: '1.9', step: 1, who: 'Claude', status: 'done', title: 'Message clair quand le contexte du modèle est saturé', note: 'Erreur « Context size has been exceeded » (2.F) traduite en message français, sans relance.' },
 
-  { id: '2.1', step: 2, who: 'Claude', status: 'todo', title: 'Résolution du modèle par rôle dans GenerationService' },
-  { id: '2.2', step: 2, who: 'Claude', status: 'todo', title: 'Composer : écrivain visible, analyste en mode expert' },
-  { id: '2.3', step: 2, who: 'Claude', status: 'todo', title: 'Vérifier les modèles chargés (loaded_instances) selon D6' },
-  { id: '2.4', step: 2, who: 'Claude', status: 'todo', title: 'Réécrire les prompts en français, avec un préfixe commun aux agents d\'analyse (2.E)' },
-  { id: '2.5', step: 2, who: 'Claude', status: 'todo', title: 'Robustesse JSON : schéma imposé, repli conservé' },
+  { id: '2.1', step: 2, who: 'Claude', status: 'done', title: 'Résolution du modèle par rôle dans GenerationService', note: 'Le narrateur sur l\'écrivain, les 6 autres agents sur l\'analyste (« Autres choix » et le prompt d\'image compris). Sans analyste, l\'écrivain fait tout, comme avant. Le modèle de chaque agent est noté dans les coulisses.' },
+  { id: '2.2', step: 2, who: 'Claude', status: 'done', title: 'Composer : écrivain visible, analyste en mode expert', note: 'Analyste mémorisé d\'une histoire à l\'autre (D7) ; choix « = l\'écrivain » par défaut.' },
+  { id: '2.3', step: 2, who: 'Claude', status: 'done', title: 'Vérifier les modèles chargés (loaded_instances) selon D6', note: 'Modèle manquant : commande lms load à copier, bouton « Revérifier ». Raisonnement actif par défaut signalé.' },
+  { id: '2.4', step: 2, who: 'Claude', status: 'done', title: 'Réécrire les prompts en français, avec un préfixe commun aux agents d\'analyse (2.E)', note: 'Système commun, puis bible › résumé › intention › page, puis la consigne de l\'agent. Personnages : les fiches de la page précédente sont mises à jour, au lieu de relire l\'histoire entière. Le narrateur voit 1 200 caractères de la page précédente au lieu de 200.' },
+  { id: '2.5', step: 2, who: 'Claude', status: 'done', title: 'Robustesse JSON : schéma imposé, repli conservé', note: 'Déjà en place ; le passage au repli (qui casse le cache du préfixe) est désormais journalisé.' },
   { id: '2.6', step: 2, who: 'Claude', status: 'doing', title: 'Mesure : cache du préfixe et vitesse de l\'analyste', note: 'Cache confirmé sur Cydonia le 29/11 (16,5 s → 2,4 s). Reste : le confirmer sur l\'analyste et vérifier que la page complète arrive pendant la lecture.' },
   { id: '2.7', step: 2, who: 'Claude', status: 'todo', title: 'Vérification en vrai sur 5 pages' },
 
@@ -1093,6 +1095,7 @@ const LOG = [
   { date: '29/11/2026', text: 'D13 consignée : NarrativeEditor, InteractiveTimeline et NarrativeVisualization supprimés, avec leurs styles et le script narrative-editor.js qu\'aucune page ne chargeait. Build à 0 avertissement, 1017 tests verts. Étape 0 close, mergée dans main.' },
   { date: '29/11/2026', text: 'Étape 1 codée sur la branche feat/lmstudio-connector, sans lancer l\'application ni appeler de modèle : connecteur et catalogue LM Studio, profils de paramètres et dernier rédacteur mémorisé, panneau expert, top_k et repeat_penalty envoyés, détecteur de boucle, nettoyage des balises <think>, message de contexte saturé. LM Studio passe en tête du menu (D1), y compris dans l\'assistant de création. Build à 0 avertissement, 1067 tests verts (50 nouveaux). Reste 1.8, la vérification en vrai.' },
   { date: '29/11/2026', text: 'Vérification en vrai (1.8) sur Cydonia 24B, chargé sur GPU avec 8 192 tokens de contexte. Migration appliquée sans toucher aux données ; catalogue lu au bon format (modèle chargé en tête du menu, embedding exclu) ; panneau expert affiché avec les valeurs par défaut ; repeat_penalty 1,1 reçu par LM Studio. Page 5 : texte propre, sans boucle, lisible au bout de 1 min 53 (résumé 52 s, puis narrateur en flux) ; page complète en 6 min 14 (cohérence 75 s, personnages 102 s, choix 39 s, secrets 47 s), JSON valide pour tous les agents et aucune erreur côté serveur. Pour comparaison, phi-4-mini sur CPU : près de 7 minutes, boucle et JSON invalides. Les agents de cohérence et de personnages, les plus lents, sont la cible de l\'étape 2. Étape 1 close.' },
+  { date: '29/11/2026', text: 'Étape 2 codée sur la branche feat/writer-analyst, sans lancer l\'application ni appeler de modèle. Le narrateur tourne sur l\'écrivain, les six autres agents sur l\'analyste, choisi en mode expert et mémorisé (D7). Les agents d\'analyse partagent un prompt système et un contexte commun (bible › résumé › intention › page), leur consigne propre en dernier (2.E). L\'agent Personnages met à jour les fiches de la page précédente au lieu de relire toute l\'histoire. Le composer signale un modèle non chargé avec la commande lms load (D6), et un raisonnement actif par défaut. Derniers prompts anglais traduits ; le narrateur voit 1 200 caractères de la page précédente au lieu de 200. La documentation de LM Studio ne permet pas de couper le raisonnement par l\'API compatible OpenAI : réglage du modèle dans LM Studio, à vérifier en vrai. Build à 0 avertissement, 1 088 tests verts (21 nouveaux). Restent 2.6 et 2.7, en vrai.' },
 ];
 
 /* ==========================================================================

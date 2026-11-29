@@ -141,6 +141,18 @@ public sealed class ModelProfileServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task LastAnalystModel_EmptyMeansTheWriter()
+    {
+        (await _service.GetLastAnalystModelAsync()).Should().BeNull("by default the writer analyses too");
+
+        await _service.SetLastAnalystModelAsync(LmStudioModel);
+        (await _service.GetLastAnalystModelAsync()).Should().Be(LmStudioModel);
+
+        await _service.SetLastAnalystModelAsync(null);
+        (await _service.GetLastAnalystModelAsync()).Should().BeNull("choosing « = l'écrivain » again is remembered too");
+    }
+
+    [Fact]
     public void Describe_ListsOnlyTheValuesSent()
     {
         var text = ModelProfileService.Describe(LlmParameters.Default with { Temperature = 0.85, RepeatPenalty = 1.1 });

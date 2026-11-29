@@ -313,7 +313,7 @@
                         </select>
                     }
 
-                    <label class="fld-label">Modèle &amp; image</label>
+                    <label class="fld-label">Écrivain &amp; image</label>
                     <select class="field" style="margin-bottom:6px" @bind="_selectedModel" @bind:after="OnModelChangedAsync">
                         @foreach (var m in _models)
                         {
@@ -334,6 +334,38 @@
                         </select>
                     }
                     <div style="font-size:12px;color:var(--text-3);margin:2px 0 16px">▸ @ModelBadge(_selectedModel)</div>
+
+                    @* Expert: the analyst, who runs every agent but the narrator (decision D7). *@
+                    @if (ExpertMode.IsExpertModeEnabled)
+                    {
+                        <label class="fld-label">Analyste</label>
+                        <select class="field" style="margin-bottom:6px" @bind="_selectedAnalyst" @bind:after="OnAnalystChanged">
+                            <option value="">= L'écrivain (un seul modèle)</option>
+                            @foreach (var m in _models)
+                            {
+                                <option value="@m.Id">@m.Label</option>
+                            }
+                        </select>
+                        <div style="font-size:12px;color:var(--text-3);margin:2px 0 16px">
+                            Résumé, cohérence, personnages, choix, secrets et prompt d'image.
+                        </div>
+                    }
+
+                    @* LM Studio checks (decision D6): the author loads the models, Narratum says what's missing. *@
+                    @if (_lmAdvice.Count > 0)
+                    {
+                        <div class="lm-advice">
+                            @foreach (var advice in _lmAdvice)
+                            {
+                                <p>@advice.Message</p>
+                                @if (advice.Command is not null)
+                                {
+                                    <code>@advice.Command</code>
+                                }
+                            }
+                            <button class="btn btn-quiet btn-sm" @onclick="RecheckLmStudioAsync">↻ Revérifier</button>
+                        </div>
+                    }
 
                     @* Expert: the model's parameters, open by default (decision D2). *@
                     @if (ExpertMode.IsExpertModeEnabled)
@@ -534,6 +566,10 @@
                         <summary>
                             <span class="trace-name">@trace.Agent</span>
                             <span class="trace-role">@trace.Role</span>
+                            @if (!string.IsNullOrEmpty(trace.Model))
+                            {
+                                <span class="trace-model" title="@trace.Model">@ModelDisplay.Short(trace.Model)</span>
+                            }
                             <span class="trace-ms">@trace.DurationMs.ToString("F0") ms</span>
                         </summary>
                         <div class="trace-body">@trace.Output</div>
@@ -684,6 +720,16 @@
     // LM Studio's last catalogue read: its models, or why it could not be reached.
     private LmStudioCatalogResult? _lmStudio;
 
+    // The analyst runs every agent but the narrator (step 2). "" = the writer does it all.
+    // Chosen in Expert mode, remembered for every story (decision D7).
+    private string _selectedAnalyst = string.Empty;
+
+    // What to fix in LM Studio for this writer and analyst (decision D6).
+    private IReadOnlyList<LmStudioAdvice> _lmAdvice = Array.Empty<LmStudioAdvice>();
+
+    private string? AnalystOrNull => string.IsNullOrWhiteSpace(_selectedAnalyst) ? null : _selectedAnalyst;
+    private string AnalystOrWriter => AnalystOrNull ?? _selectedModel;
+
     // Expert panel: the selected model's profile, editable for the next page (decision D2).
     private SamplingForm _sampling = new();
     private string _profileMessage = string.Empty;
@@ -787,8 +833,11 @@
         await RebuildModelListAsync();
         _imageModels = await AzureState.GetAzureImageModelsAsync();
 
-        // The writer used last, whatever story it was (decision D4).
+        // The writer used last, whatever story it was (decision D4), and the analyst likewise (D7).
         _selectedModel = PickWriterModel(await Profiles.GetLastWriterModelAsync());
+        var lastAnalyst = await Profiles.GetLastAnalystModelAsync();
+        _selectedAnalyst = lastAnalyst is not null && _models.Any(m => m.Id == lastAnalyst) ? lastAnalyst : string.Empty;
+        CheckLmStudio();
         await LoadSamplingAsync();
 
         await LoadPageHistory();
@@ -834,7 +883,25 @@
     private async Task OnModelChangedAsync()
     {
         _profileMessage = string.Empty;
+        CheckLmStudio();
         await LoadSamplingAsync();
+    }
+
+    private void OnAnalystChanged() => CheckLmStudio();
+
+    /// What to fix in LM Studio for the current pair, from the last catalogue read.
+    private void CheckLmStudio() => _lmAdvice = LmStudio.Check(_selectedModel, AnalystOrNull);
+
+    /// Re-reads LM Studio after the author loaded a model, without leaving the page.
+    private async Task RecheckLmStudioAsync()
+    {
+        _lmStudio = await LmStudio.GetCatalogAsync(refresh: true);
+        var current = _selectedModel;
+        var analyst = _selectedAnalyst;
+        await RebuildModelListAsync();
+        _selectedModel = _models.Any(m => m.Id == current) ? current : PickWriterModel(null);
+        _selectedAnalyst = _models.Any(m => m.Id == analyst) ? analyst : string.Empty;
+        CheckLmStudio();
     }
 
     /// Fills the Expert panel with the selected model's saved profile.
@@ -1033,7 +1100,7 @@
         _regeneratingChoices = true;
         try
         {
-            var result = await GenService.RegeneratePageChoicesAsync(SlotName, _currentPageIndex, _selectedModel);
+            var result = await GenService.RegeneratePageChoicesAsync(SlotName, _currentPageIndex, AnalystOrWriter);
             if (result is Narratum.Core.Result<IReadOnlyList<StoryChoice>>.Success success)
                 _choices = success.Value;
         }
@@ -1070,7 +1137,7 @@
         _loadingImagePrompt = true;
         try
         {
-            _imagePrompt = await GenService.SuggestImagePromptAsync(SlotName, _currentPageIndex);
+            _imagePrompt = await GenService.SuggestImagePromptAsync(SlotName, _currentPageIndex, AnalystOrWriter);
         }
         catch (Exception ex)
         {
@@ -1090,7 +1157,7 @@
         try
         {
             var result = await GenService.RegeneratePageImageAsync(
-                SlotName, _currentPageIndex, _selectedImageModel, _imagePrompt);
+                SlotName, _currentPageIndex, _selectedImageModel, _imagePrompt, AnalystOrWriter);
             switch (result)
             {
                 case Narratum.Core.Result<string>.Success success:
@@ -1174,13 +1241,14 @@
         try
         {
             await Profiles.SetLastWriterModelAsync(_selectedModel);
+            await Profiles.SetLastAnalystModelAsync(AnalystOrNull);
 
             // Throttle re-renders so a fast token stream doesn't flood the circuit.
             var lastRender = DateTime.UtcNow;
             var imageModel = string.IsNullOrEmpty(_selectedImageModel) ? null : _selectedImageModel;
             var pageSettings = ExpertMode.IsExpertModeEnabled ? _sampling.ToOverride() : null;
             await foreach (var chunk in GenService.GenerateNextPageStreamingAsync(
-                SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice))
+                SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice, AnalystOrNull))
             {
                 _currentNarrative += chunk;
 

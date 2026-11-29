@@ -25,6 +25,7 @@ public sealed class ModelProfileService
     public const double DefaultLmStudioRepeatPenalty = 1.1;
 
     private const string LastWriterModelKey = "writer.lastModel";
+    private const string LastAnalystModelKey = "analyst.lastModel";
 
     private readonly IModelProfileRepository _profiles;
     private readonly IAppSettingsRepository _settings;
@@ -54,6 +55,20 @@ public sealed class ModelProfileService
     /// <summary>Remembers the writer model just used.</summary>
     public Task SetLastWriterModelAsync(string modelId, CancellationToken ct = default)
         => string.IsNullOrWhiteSpace(modelId) ? Task.CompletedTask : this._settings.SetAsync(LastWriterModelKey, modelId, ct);
+
+    /// <summary>
+    /// The analyst model used last (decision D7), or null when the writer analyses too — the
+    /// default, and what an empty choice in the Expert panel means.
+    /// </summary>
+    public async Task<string?> GetLastAnalystModelAsync(CancellationToken ct = default)
+    {
+        var value = await this._settings.GetAsync(LastAnalystModelKey, ct);
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    /// <summary>Remembers the analyst just used; null or empty means « the writer analyses too ».</summary>
+    public Task SetLastAnalystModelAsync(string? modelId, CancellationToken ct = default)
+        => this._settings.SetAsync(LastAnalystModelKey, modelId?.Trim() ?? string.Empty, ct);
 
     /// <summary>Builds the parameters for one agent's request to a model.</summary>
     public async Task<LlmParameters> BuildAsync(

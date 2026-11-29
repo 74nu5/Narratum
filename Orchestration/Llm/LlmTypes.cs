@@ -117,7 +117,7 @@ public sealed record LlmRequest
     /// Crée une requête simple.
     /// </summary>
     public static LlmRequest Simple(string prompt)
-        => new("You are a helpful assistant.", prompt);
+        => new("Tu es un assistant serviable. Réponds en français.", prompt);
 }
 
 /// <summary>

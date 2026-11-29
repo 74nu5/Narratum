@@ -1,0 +1,120 @@
+using FluentAssertions;
+using Narratum.Orchestration.Models;
+using Narratum.Web.Models;
+using Narratum.Web.Services;
+using Xunit;
+
+namespace Narratum.Web.Tests.Services;
+
+/// <summary>
+/// The analysis agents' prompts (step 2). What matters most: every agent of a page opens its
+/// message with the very same context, so the server reads it once (design 2.E).
+/// </summary>
+public sealed class AnalystPromptsTests
+{
+    private static readonly StoryWorld World = new(
+        "Le Pont des Verriers", "Fantasy", "Une cité de souffleurs de verre",
+        Characters: [new WorldCharacter("Livia", "Apprentie souffleuse")]);
+
+    private const string Page = "Livia approche sa bouche du moule. Le verre attend son souffle.";
+
+    [Fact]
+    public void EveryPostPageAgent_OpensWithTheSameContext()
+    {
+        var context = AnalystPrompts.PageContext(World, "Livia doit finir le pont avant midi.", "Souffler", Page);
+
+        var requests = new[]
+        {
+            AnalystPrompts.Request(context, "Cohérence", AnalystPrompts.Consistency(["Livia a peur du feu"])),
+            AnalystPrompts.Request(context, "Personnages", AnalystPrompts.Characters([], ["Livia"])),
+            AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices()),
+            AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()),
+            AnalystPrompts.Request(context, "Prompt d'image", AnalystPrompts.ImagePrompt()),
+        };
+
+        requests.Should().OnlyContain(r => r.StartsWith(context + "\n\n=== CONSIGNE : ", StringComparison.Ordinal));
+        requests.Should().OnlyContain(r => r.EndsWith(AnalystPrompts.FrenchOnly, StringComparison.Ordinal));
+        requests.Select(r => r[context.Length..]).Should().OnlyHaveUniqueItems("only the end tells the agents apart");
+    }
+
+    [Fact]
+    public void PageContext_FollowsTheOrderBibleSummaryIntentPage()
+    {
+        var context = AnalystPrompts.PageContext(World, "Le résumé.", "L'intention.", Page);
+
+        var bible = context.IndexOf("BIBLE DE L'UNIVERS", StringComparison.Ordinal);
+        var summary = context.IndexOf("RÉSUMÉ DE L'HISTOIRE", StringComparison.Ordinal);
+        var intent = context.IndexOf("INTENTION DU JOUEUR", StringComparison.Ordinal);
+        var page = context.IndexOf("DERNIÈRE PAGE", StringComparison.Ordinal);
+
+        bible.Should().Be(0);
+        summary.Should().BeGreaterThan(bible);
+        intent.Should().BeGreaterThan(summary);
+        page.Should().BeGreaterThan(intent);
+        context.Should().Contain("Le Pont des Verriers").And.Contain("Apprentie souffleuse").And.EndWith(Page);
+    }
+
+    [Fact]
+    public void PageContext_WithoutBibleSummaryOrIntent_StillReadsWell()
+    {
+        var context = AnalystPrompts.PageContext(null, null, null, Page);
+
+        context.Should().StartWith("RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :\n(histoire à peine commencée)");
+        context.Should().NotContain("INTENTION DU JOUEUR").And.NotContain("BIBLE");
+    }
+
+    [Fact]
+    public void Summary_SharesTheBibleWithThePostPageAgents()
+    {
+        var summary = AnalystPrompts.Summary(World, "Page 1. Page 2.");
+        var context = AnalystPrompts.PageContext(World, "résumé", null, Page);
+
+        var bibleEnd = context.IndexOf("RÉSUMÉ DE L'HISTOIRE", StringComparison.Ordinal);
+        summary.Should().StartWith(context[..bibleEnd], "the bible is a prefix the summary shares with the agents after the page");
+        summary.Should().Contain("HISTOIRE JUSQU'ICI :\nPage 1. Page 2.");
+    }
+
+    [Fact]
+    public void Summary_OfAnEmptyStory_AsksForThePlaceholder()
+        => AnalystPrompts.Summary(null, "  ").Should().Contain("réponds simplement « (histoire à peine commencée) »");
+
+    [Fact]
+    public void Characters_WithAPreviousRoster_AsksToUpdateIt()
+    {
+        var roster = new List<CharacterProfile>
+        {
+            new("Livia", "protagoniste", "Apprentie souffleuse", "Gagne en assurance", ["A promis le pont"]),
+        };
+
+        var instruction = AnalystPrompts.Characters(roster, ["Livia"]);
+
+        instruction.Should().Contain("FICHES ACTUELLES");
+        instruction.Should().Contain("- Livia (protagoniste) : Apprentie souffleuse | Évolution : Gagne en assurance | Faits : A promis le pont");
+        instruction.Should().Contain("garde TOUS les personnages déjà recensés");
+    }
+
+    [Fact]
+    public void Characters_WithoutRoster_AsksForAFullCensus()
+    {
+        var instruction = AnalystPrompts.Characters([], []);
+
+        instruction.Should().Contain("Recense TOUS les personnages").And.Contain("(aucun personnage prédéfini)");
+        instruction.Should().NotContain("FICHES ACTUELLES");
+    }
+
+    [Fact]
+    public void Consistency_ListsLearnedFacts_OrSaysThereAreNone()
+    {
+        AnalystPrompts.Consistency([]).Should().Contain("(aucun fait établi en dehors de la bible)");
+
+        var many = AnalystPrompts.Consistency(Enumerable.Range(1, 20).Select(i => $"Fait {i}").Append("Fait 1"));
+        many.Should().Contain("15. Fait 15").And.NotContain("Fait 16");
+    }
+
+    [Fact]
+    public void System_IsInFrenchAndKeepsTheSafetyNet()
+    {
+        AnalystPrompts.System.Should().StartWith("Tu es l'analyste");
+        AnalystPrompts.System.Should().EndWith(AnalystPrompts.FrenchOnly);
+    }
+}
