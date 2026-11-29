@@ -116,7 +116,7 @@ public sealed class AnalystPromptsTests
             .And.Contain("CHAMPS D'APPARENCE PERMIS : haut, bas.")
             .And.Contain("TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : pudeur, volonté.")
             .And.Contain("passage EXACT")
-            .And.Contain("même un détail, même inchangé").And.Contain("accessoires")
+            .And.Contain("« Gestures »").And.Contain("« retire »").And.Contain("accessoires")
             .And.NotContain("Fait 07", "only the latest facts are shown");
     }
 

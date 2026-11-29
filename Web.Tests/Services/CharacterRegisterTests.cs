@@ -12,11 +12,12 @@ namespace Narratum.Web.Tests.Services;
 public sealed class CharacterRegisterTests
 {
     private static readonly IReadOnlyList<string> Traits = ["pudeur", "volonté", "loyauté"];
-    private static readonly IReadOnlyList<string> Fields = ["haut", "bas", "chaussures"];
+    private static readonly IReadOnlyList<string> Fields = ["haut", "bas", "chaussures", "accessoires", "cheveux"];
 
     private const string Page =
         "Ilse enfile un pull de laine gris. Elle rougit quand le Maître la regarde. « Tu es en retard », dit-il. "
-        + "Dans l'escalier, un Homme aux bandages attend en silence. Trois semaines plus tard, la tour a changé.";
+        + "Dans l'escalier, un Homme aux bandages attend en silence. Trois semaines plus tard, la tour a changé. "
+        + "Ses doigts gantés tremblent. Elle retire ses gants et les pose sur la table. Ses cheveux se défont.";
 
     private static readonly CharacterProfile Ilse = new(
         "Ilse Varn", "", "Apprentie.", "", ["Elle est myope"], Aliases: ["l'apprentie"], Summary: "Apprentie cartographe",
@@ -39,11 +40,11 @@ public sealed class CharacterRegisterTests
         string name,
         IReadOnlyList<string>? facts = null,
         IReadOnlyList<string>? aliases = null,
-        IReadOnlyList<AppearanceChange>? appearance = null,
+        IReadOnlyList<AppearanceGesture>? gestures = null,
         IReadOnlyList<TraitShift>? shifts = null,
         IReadOnlyList<TraitScore>? initial = null,
         string? evolution = null)
-        => new(name, evolution, facts, aliases, appearance, shifts, initial);
+        => new(name, evolution, facts, aliases, gestures, shifts, initial);
 
     // ---------- Seeding and reconciling ----------
 
@@ -142,44 +143,68 @@ public sealed class CharacterRegisterTests
     }
 
     [Fact]
-    public void AnAppearanceChange_NeedsItsPassage_ButAFirstValueDoesNot()
+    public void Gestures_KeepTheInventory_InPageOrder()
     {
         var outcome = CharacterRegister.Apply(Input(Ilse), Report(
         [
-            Update("Ilse Varn", appearance:
+            Update("Ilse Varn", gestures:
             [
-                new AppearanceChange("haut", "pull de laine gris", "Ilse enfile un pull de laine gris."),
-                new AppearanceChange("bas", "jupe plissée", null),
-                new AppearanceChange("Chaussures", "bottes", "Elle chausse ses bottes."),
-                new AppearanceChange("chapeau", "béret", "Ilse enfile un pull de laine gris."),
-            ]),
-        ]));
-
-        var appearance = outcome.Register.Single().Appearance!;
-        appearance["haut"].Should().Be("pull de laine gris");
-        appearance["bas"].Should().Be("jupe plissée", "a field with no value yet takes its first one without proof");
-        appearance["chaussures"].Should().Be("bottes", "a first value needs no proof either, and the field name is matched loosely");
-        appearance.Should().NotContainKey("chapeau");
-        outcome.Rejected.Should().ContainSingle(l => l.Contains("chapeau"));
-    }
-
-    [Fact]
-    public void AnUnchangedValueReportedAgain_IsNotAChange_ButGlovesTakenOffAre()
-    {
-        var gloved = Ilse with { Appearance = new Dictionary<string, string> { ["haut"] = "Chemisier blanc.", ["chaussures"] = "gants de laine" } };
-        var outcome = CharacterRegister.Apply(Input(gloved), Report(
-        [
-            Update("Ilse Varn", appearance:
-            [
-                new AppearanceChange("haut", "chemisier blanc", "Ilse enfile un pull de laine gris."),
-                new AppearanceChange("chaussures", "gants de laine retirés", "Ilse enfile un pull de laine gris."),
+                new AppearanceGesture("haut", "pull de laine gris", "met", "Ilse enfile un pull de laine gris."),
+                new AppearanceGesture("Accessoires", "gants de laine", "met", "Ses doigts gantés tremblent."),
+                new AppearanceGesture("accessoires", "gants de laine", "retire", "Elle retire ses gants et les pose sur la table."),
+                new AppearanceGesture("cheveux", "défaits", "change", "Ses cheveux se défont."),
             ]),
         ]));
 
         var ilse = outcome.Register.Single();
-        ilse.Appearance!["haut"].Should().Be("Chemisier blanc.", "the same value, case and punctuation aside, changes nothing");
-        ilse.Appearance["chaussures"].Should().Be("gants de laine retirés");
-        ilse.History.Should().ContainSingle(h => h.Kind == "apparence");
+        ilse.Appearance.Should().BeEquivalentTo(new Dictionary<string, string>
+        {
+            ["haut"] = "chemisier blanc, pull de laine gris",
+            ["cheveux"] = "défaits",
+        }, "the gloves went on then came off: the field is empty again");
+        ilse.History!.Where(h => h.Kind == "apparence").Select(h => $"{h.Key} {h.Reason}")
+            .Should().Equal("haut met", "accessoires met", "accessoires retire", "cheveux change");
+        outcome.Applied.Should().Contain(["Ilse Varn · accessoires : + gants de laine", "Ilse Varn · accessoires : − gants de laine"]);
+    }
+
+    [Fact]
+    public void AGesture_NeedsItsPassage_ThatNamesTheItem()
+    {
+        var outcome = CharacterRegister.Apply(Input(Ilse), Report(
+        [
+            Update("Ilse Varn", gestures:
+            [
+                new AppearanceGesture("accessoires", "lunettes cerclées", "met", "Ses doigts gantés tremblent."),
+                new AppearanceGesture("accessoires", "gants", "met", "Elle enfile ses gants de cuir."),
+                new AppearanceGesture("chapeau", "béret", "met", "Ilse enfile un pull de laine gris."),
+                new AppearanceGesture("haut", "pull", "agite", "Ilse enfile un pull de laine gris."),
+            ]),
+        ]));
+
+        outcome.Register.Single().Appearance.Should().BeEquivalentTo(new Dictionary<string, string> { ["haut"] = "chemisier blanc" });
+        outcome.Rejected.Should().HaveCount(4);
+        outcome.Rejected.Should().Contain(l => l.Contains("lunettes") && l.Contains("ne nomme pas"));
+        outcome.Rejected.Should().Contain(l => l.Contains("gants") && l.Contains("introuvable"));
+        outcome.Rejected.Should().Contain(l => l.Contains("chapeau"));
+        outcome.Rejected.Should().Contain(l => l.Contains("agite"));
+    }
+
+    [Fact]
+    public void AGestureThatChangesNothing_LeavesNoTrace()
+    {
+        var dressed = Ilse with { Appearance = new Dictionary<string, string> { ["haut"] = "pull de laine gris" } };
+        var outcome = CharacterRegister.Apply(Input(dressed), Report(
+        [
+            Update("Ilse Varn", gestures:
+            [
+                new AppearanceGesture("haut", "Pull de laine gris", "met", "Ilse enfile un pull de laine gris."),
+                new AppearanceGesture("accessoires", "gants", "retire", "Elle retire ses gants et les pose sur la table."),
+            ]),
+        ]));
+
+        outcome.Register.Single().Appearance.Should().BeEquivalentTo(new Dictionary<string, string> { ["haut"] = "pull de laine gris" },
+            "the same item worn again replaces itself, and gloves never recorded cannot come off");
+        outcome.Register.Single().History!.Should().NotContain(h => h.Kind == "apparence" && h.Key == "accessoires");
     }
 
     [Fact]
@@ -214,17 +239,15 @@ public sealed class CharacterRegisterTests
     }
 
     [Fact]
-    public void AFirstAppearance_TakesStartingScoresAndAppearance_AndMarksTheCharacterMet()
+    public void AFirstAppearance_TakesStartingScores_AndMarksTheCharacterMet()
     {
         var outcome = CharacterRegister.Apply(Input(Master), Report(
-            [Update("Le Maître cartographe", initial: [new TraitScore("volonté", 140), new TraitScore("pudeur", 30)],
-                appearance: [new AppearanceChange("haut", "manteau de verre", null)])],
+            [Update("Le Maître cartographe", initial: [new TraitScore("volonté", 140), new TraitScore("pudeur", 30)])],
             scene: new SceneUpdate(0, null, null, ["Le Maître cartographe"])));
 
         var master = outcome.Register.Single();
         master.Met.Should().BeTrue();
         master.Personality.Should().BeEquivalentTo(new Dictionary<string, int> { ["volonté"] = 100, ["pudeur"] = 30 });
-        master.Appearance!["haut"].Should().Be("manteau de verre");
     }
 
     // ---------- Newcomers ----------

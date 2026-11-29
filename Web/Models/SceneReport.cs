@@ -27,7 +27,7 @@ public sealed record SceneUpdate(int ElapsedAmount, string? ElapsedUnit, string?
 /// <param name="Evolution">One sentence: where the character stands now (empty when nothing changes).</param>
 /// <param name="NewFacts">0 to 3 new facts.</param>
 /// <param name="NewAliases">Names the page gives the character for the first time.</param>
-/// <param name="Appearance">Appearance fields that change, each with its proof.</param>
+/// <param name="Gestures">What the page shows of what the character wears, gesture by gesture, in page order.</param>
 /// <param name="TraitShifts">Personality shifts (−5 to +5), each with its reason and proof.</param>
 /// <param name="InitialTraits">Scores for traits that have none yet, inferred from the page.</param>
 public sealed record CharacterUpdate(
@@ -35,7 +35,7 @@ public sealed record CharacterUpdate(
     string? Evolution,
     IReadOnlyList<string>? NewFacts,
     IReadOnlyList<string>? NewAliases,
-    IReadOnlyList<AppearanceChange>? Appearance,
+    IReadOnlyList<AppearanceGesture>? Gestures,
     IReadOnlyList<TraitShift>? TraitShifts,
     IReadOnlyList<TraitScore>? InitialTraits);
 
@@ -44,18 +44,27 @@ public sealed record CharacterUpdate(
 /// <param name="Role">Their narrative function.</param>
 /// <param name="Summary">One sentence.</param>
 /// <param name="Proof">The passage of the page where they appear, quoted exactly.</param>
-/// <param name="Appearance">What the page shows of them.</param>
+/// <param name="Gestures">What the page shows of what they wear.</param>
 /// <param name="InitialTraits">Personality scores inferred from the page.</param>
 public sealed record Newcomer(
     string Name,
     string? Role,
     string? Summary,
     string? Proof,
-    IReadOnlyList<AppearanceChange>? Appearance,
+    IReadOnlyList<AppearanceGesture>? Gestures,
     IReadOnlyList<TraitScore>? InitialTraits);
 
-/// <summary>An appearance field's new value, with the passage that shows it.</summary>
-public sealed record AppearanceChange(string Field, string Value, string? Proof);
+/// <summary>
+/// A gesture or an observation about what a character wears (seen live on 29/11/2026: asked for
+/// the state of a whole field at the end of a page, the analyst mixed up what she wore, what she
+/// held and what she had just taken off; a gesture like « Ilse retire ses gants » it reads well).
+/// The code keeps the inventory: it applies the gestures in page order.
+/// </summary>
+/// <param name="Field">The appearance field (gloves, glasses, a bag go to « accessoires »).</param>
+/// <param name="Item">The item, short: « gants de laine ».</param>
+/// <param name="Action">« met » (worn, put on, seen worn), « retire » (taken off, put down, lost) or « change » (a single value replaced: hair, make-up, style).</param>
+/// <param name="Proof">The passage of the page that shows it and names the item.</param>
+public sealed record AppearanceGesture(string Field, string Item, string Action, string? Proof);
 
 /// <summary>A personality shift, with its reason and the passage that shows it.</summary>
 public sealed record TraitShift(string Trait, int Delta, string? Reason, string? Proof);

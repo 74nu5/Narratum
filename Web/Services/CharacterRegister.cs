@@ -144,7 +144,8 @@ public static class CharacterRegister
             if (IndexOf(register, name) is var known and >= 0)
             {
                 // A known character under another name: their first appearance, not a new sheet.
-                register[known] = FirstAppearance(register[known], newcomer.Appearance, newcomer.InitialTraits, input, applied, rejected);
+                register[known] = ApplyGestures(
+                    FirstAppearance(register[known], newcomer.InitialTraits, input, applied, rejected), newcomer.Gestures, input, applied, rejected);
                 continue;
             }
 
@@ -158,7 +159,7 @@ public static class CharacterRegister
                 name, Clip(newcomer.Role?.Trim() ?? string.Empty, 80), string.Empty, string.Empty, [],
                 Summary: Blank(newcomer.Summary), Met: true,
                 History: [new RegisterChange(page, "arrivée", name, null, Blank(newcomer.Summary), Proof: Blank(newcomer.Proof))]);
-            register.Add(FirstAppearance(entry, newcomer.Appearance, newcomer.InitialTraits, input, applied, rejected));
+            register.Add(ApplyGestures(FirstAppearance(entry, newcomer.InitialTraits, input, applied, rejected), newcomer.Gestures, input, applied, rejected));
             applied.Add($"{name} · nouveau personnage{(string.IsNullOrWhiteSpace(newcomer.Role) ? string.Empty : $" ({newcomer.Role.Trim()})")}");
         }
 
@@ -199,7 +200,7 @@ public static class CharacterRegister
             }
 
             if (!entry.Met)
-                entry = FirstAppearance(entry, update.Appearance, update.InitialTraits, input, applied, rejected);
+                entry = FirstAppearance(entry, update.InitialTraits, input, applied, rejected);
             else
                 entry = ApplyInitialTraits(entry, update.InitialTraits, input, applied, rejected);
 
@@ -255,29 +256,135 @@ public static class CharacterRegister
         Place: string.IsNullOrWhiteSpace(c.Place) ? null : c.Place.Trim(),
         Appearance: c.Appearance, Personality: c.Personality, History: []);
 
-    /// <summary>A first appearance: starting scores and appearance the sheet lacks, inferred from the page.</summary>
+    /// <summary>A first appearance: the character is met, and takes the starting scores the sheet lacks.</summary>
     private static CharacterProfile FirstAppearance(
-        CharacterProfile entry, IReadOnlyList<AppearanceChange>? appearance, IReadOnlyList<TraitScore>? initial,
-        RegisterInput input, List<string> applied, List<string> rejected)
+        CharacterProfile entry, IReadOnlyList<TraitScore>? initial, RegisterInput input, List<string> applied, List<string> rejected)
+        => ApplyInitialTraits(entry with { Met = true }, initial, input, applied, rejected);
+
+    /// <summary>
+    /// The inventory of what a character wears, kept by code: each gesture, in page order, puts an
+    /// item in a field (« met »), takes it out (« retire ») or replaces a single value (« change »).
+    /// A gesture counts only if its passage is in the page and names the item (« gant » in « doigts
+    /// gantés »), so an object only held, or a passage about something else, changes nothing.
+    /// </summary>
+    private static CharacterProfile ApplyGestures(
+        CharacterProfile entry, IReadOnlyList<AppearanceGesture>? gestures, RegisterInput input, List<string> applied, List<string> rejected)
     {
-        entry = entry with { Met = true };
-        entry = ApplyInitialTraits(entry, initial, input, applied, rejected);
-
-        var current = new Dictionary<string, string>(entry.Appearance ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
-        foreach (var change in appearance ?? [])
+        var appearance = new Dictionary<string, string>(entry.Appearance ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+        var changed = false;
+        foreach (var gesture in gestures ?? [])
         {
-            if (FieldOf(change.Field, input.AppearanceFields) is not { } field || string.IsNullOrWhiteSpace(change.Value))
+            if (string.IsNullOrWhiteSpace(gesture.Item))
                 continue;
-            if (current.TryGetValue(field, out var existing) && !string.IsNullOrWhiteSpace(existing))
-                continue; // A starting value already set stays: changing it needs a proof (ApplyUpdate).
 
-            var value = Clip(change.Value.Trim(), MaxValueLength);
-            current[field] = value;
-            entry = Note(entry, new RegisterChange(input.PageIndex, "apparence", field, null, value, "première apparition", Blank(change.Proof)));
-            applied.Add($"{entry.Name} · {field} : {value}");
+            var item = Clip(gesture.Item.Trim().TrimEnd('.'), MaxValueLength);
+            if (FieldOf(gesture.Field, input.AppearanceFields) is not { } field)
+            {
+                rejected.Add($"{entry.Name} · {item} rejeté : champ « {gesture.Field} » hors de la liste de l'univers");
+                continue;
+            }
+
+            if (ActionOf(gesture.Action) is not { } action)
+            {
+                rejected.Add($"{entry.Name} · {item} rejeté : geste « {gesture.Action} » inconnu");
+                continue;
+            }
+
+            if (!ProofHolds(gesture.Proof, input.PageText))
+            {
+                rejected.Add($"{entry.Name} · {item} ({action}) rejeté : passage cité introuvable dans la page");
+                continue;
+            }
+
+            // A change of hair or make-up may name the field rather than the new value (« ses cheveux se défont »).
+            if (!NamesItem(gesture.Proof!, item) && !(action == Changed && NamesItem(gesture.Proof!, field)))
+            {
+                rejected.Add($"{entry.Name} · {item} ({action}) rejeté : le passage cité ne nomme pas l'objet");
+                continue;
+            }
+
+            appearance.TryGetValue(field, out var before);
+            var items = Items(before);
+            string after;
+            switch (action)
+            {
+                case Worn:
+                    items.RemoveAll(i => SameItem(i, item));
+                    items.Add(item);
+                    after = string.Join(", ", items);
+                    break;
+                case Removed:
+                    if (items.RemoveAll(i => SameItem(i, item)) == 0)
+                        continue; // Nothing of the kind was recorded: nothing to take out.
+                    after = string.Join(", ", items);
+                    break;
+                default:
+                    after = item;
+                    break;
+            }
+
+            if (string.Equals(Normalize(before), Normalize(after), StringComparison.Ordinal))
+                continue;
+
+            if (after.Length == 0)
+                appearance.Remove(field);
+            else
+                appearance[field] = Clip(after, MaxValueLength * 2);
+            changed = true;
+            entry = Note(entry, new RegisterChange(input.PageIndex, "apparence", field, Blank(before), Blank(after), action, Blank(gesture.Proof)));
+            applied.Add(action switch
+            {
+                Worn => $"{entry.Name} · {field} : + {item}",
+                Removed => $"{entry.Name} · {field} : − {item}",
+                _ => $"{entry.Name} · {field} : {item}",
+            });
         }
 
-        return current.Count == 0 ? entry : entry with { Appearance = current };
+        return changed ? entry with { Appearance = appearance } : entry;
+    }
+
+    private const string Worn = "met";
+    private const string Removed = "retire";
+    private const string Changed = "change";
+
+    /// <summary>The three gestures, whatever words the model used for them.</summary>
+    private static string? ActionOf(string? action)
+        => Fold(action ?? string.Empty) switch
+        {
+            "met" or "mettre" or "mis" or "porte" or "porter" or "enfile" or "ajoute" or "observe" => Worn,
+            "retire" or "retirer" or "enleve" or "enlever" or "ote" or "pose" or "perd" or "range" => Removed,
+            "change" or "changer" or "remplace" or "modifie" => Changed,
+            _ => null,
+        };
+
+    /// <summary>« gants de laine, lunettes » → the items of a field.</summary>
+    private static List<string> Items(string? value)
+        => string.IsNullOrWhiteSpace(value)
+            ? []
+            : [.. value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(i => i.Length > 0)];
+
+    /// <summary>Two items are the same thing when their head word is (« gants de laine », « gants de cuir »).</summary>
+    private static bool SameItem(string a, string b)
+        => HeadStem(a) is { } x && HeadStem(b) is { } y && x == y;
+
+    /// <summary>The passage names the item: a word of it starts with the item's head stem (« gantés » for « gants »).</summary>
+    private static bool NamesItem(string proof, string item)
+        => HeadStem(item) is { } stem
+           && Regex.Split(Fold(proof), @"[^\p{L}]+").Any(w => w.StartsWith(stem, StringComparison.Ordinal));
+
+    private static readonly HashSet<string> NotHeadWords = new(StringComparer.Ordinal)
+    {
+        "le", "la", "les", "un", "une", "des", "du", "de", "d", "l", "sa", "son", "ses", "leur", "leurs", "paire", "deux",
+        "petit", "petite", "petits", "petites", "grand", "grande", "grands", "grandes", "vieux", "vieille", "vieilles",
+        "beau", "belle", "beaux", "belles", "joli", "jolie", "long", "longue", "longs", "longues", "fin", "fine", "fines",
+        "nouveau", "nouvelle", "gros", "grosse", "simple", "simples",
+    };
+
+    /// <summary>The first meaningful word of an item, cut to four letters: « gants de laine » → « gant ».</summary>
+    private static string? HeadStem(string item)
+    {
+        var head = Regex.Split(Fold(item), @"[^\p{L}]+").FirstOrDefault(w => w.Length >= 3 && !NotHeadWords.Contains(w));
+        return head is null ? null : head[..Math.Min(4, head.Length)];
     }
 
     private static CharacterProfile ApplyInitialTraits(
@@ -349,40 +456,8 @@ public static class CharacterRegister
             applied.Add($"{entry.Name} · aussi appelé « {name} »");
         }
 
-        // Appearance: a change needs its passage in the page.
-        var appearance = new Dictionary<string, string>(entry.Appearance ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
-        var appearanceChanged = false;
-        foreach (var change in update.Appearance ?? [])
-        {
-            if (FieldOf(change.Field, input.AppearanceFields) is not { } field)
-            {
-                rejected.Add($"{entry.Name} · « {change.Field} » rejeté : champ hors de la liste de l'univers");
-                continue;
-            }
-
-            if (string.IsNullOrWhiteSpace(change.Value))
-                continue;
-
-            var value = Clip(change.Value.Trim(), MaxValueLength);
-            appearance.TryGetValue(field, out var before);
-            // The agent reports what the page shows, unchanged values included: the same value, case and
-            // punctuation aside, is not a change.
-            if (before is not null && string.Equals(Normalize(before).TrimEnd('.'), Normalize(value).TrimEnd('.'), StringComparison.Ordinal))
-                continue;
-            if (!string.IsNullOrWhiteSpace(before) && !ProofHolds(change.Proof, text))
-            {
-                rejected.Add($"{entry.Name} · {field} « {value} » rejeté : passage cité introuvable dans la page");
-                continue;
-            }
-
-            appearance[field] = value;
-            appearanceChanged = true;
-            entry = Note(entry, new RegisterChange(page, "apparence", field, Blank(before), value, Proof: Blank(change.Proof)));
-            applied.Add(string.IsNullOrWhiteSpace(before) ? $"{entry.Name} · {field} : {value}" : $"{entry.Name} · {field} : {before} → {value}");
-        }
-
-        if (appearanceChanged)
-            entry = entry with { Appearance = appearance };
+        // Appearance: the gestures of the page, applied in order to the inventory.
+        entry = ApplyGestures(entry, update.Gestures, input, applied, rejected);
 
         // Personality: a bounded shift, with its passage, on a trait that has a score.
         var scores = new Dictionary<string, int>(entry.Personality ?? new Dictionary<string, int>(), StringComparer.OrdinalIgnoreCase);

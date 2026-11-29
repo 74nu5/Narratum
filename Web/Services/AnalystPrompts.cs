@@ -215,21 +215,22 @@ public static class AnalystPrompts
           .Append("- « Evolution » : une phrase sur où il en est, vide si rien ne change ;\n")
           .Append("- « NewFacts » : 0 à 3 faits nouveaux et marquants, jamais un fait déjà listé ;\n")
           .Append("- « NewAliases » : un nom que la page lui donne pour la première fois ;\n")
-          // Seen live on 29/11/2026: asked for what « changes », the agent let « Ilse retire ses gants » go by. It now
-          // reports what the page shows, and the code decides what changed.
-          .Append("- « Appearance » : TOUT ce que la page montre de ce qu'il porte et de son apparence, tel que c'est à la FIN de ")
-          .Append("la page, même un détail, même inchangé : un vêtement mis, retiré ou posé, des lunettes, une coiffure défaite. ")
-          .Append("Un « Field » par champ (range chaque élément dans le champ le plus proche : gants, lunettes, sac, chapeau, ")
-          .Append("ceinture vont dans « accessoires » s'il existe), avec la valeur COMPLÈTE du champ à la fin de la page (garde ce ")
-          .Append("que la fiche contient et que la page ne contredit pas ; un élément retiré s'écrit, par exemple « gants de laine ")
-          .Append("retirés, posés sur la table ») et « Proof » : le passage EXACT de la page qui le montre ;\n")
+          // Seen live on 29/11/2026: asked what « changes », the agent let « Ilse retire ses gants » go by; asked the
+          // state of a whole field, it mixed up worn, held and taken off. It now lists gestures, and the code keeps the
+          // inventory.
+          .Append("- « Gestures » : chaque geste ou constat de la page sur ce qu'il porte ou sur son apparence, dans l'ordre ")
+          .Append("de la page, même un détail : « Field » (un champ permis ; gants, lunettes, sac, chapeau, ceinture vont dans ")
+          .Append("« accessoires » s'il existe ; un objet seulement tenu à la main n'est pas porté), « Item » (l'objet, court : ")
+          .Append("« gants de laine »), « Action » : « met » (il le porte, l'enfile, ou la page le montre porté), « retire » (il ")
+          .Append("l'enlève, le pose, le perd) ou « change » (pour cheveux, maquillage, style… : la nouvelle valeur remplace ")
+          .Append("l'ancienne), et « Proof » : le passage EXACT de la page qui le montre et qui nomme l'objet ;\n")
           .Append("- « TraitShifts » : pour un trait déjà noté, un écart de -5 à +5, seulement si la page le montre vraiment, ")
           .Append("avec « Reason » et « Proof » (passage exact) ;\n")
           .Append("- « InitialTraits » : pour un personnage pas encore rencontré ou un trait sans note, sa note de 0 à 100, ")
           .Append("seulement si la page la laisse deviner.\n")
           .Append("« Newcomers » : les personnes ou créatures qui apparaissent pour la première fois (jamais un objet, jamais un ")
           .Append("personnage connu sous un autre nom) : « Name », « Role », « Summary » (une phrase), « Proof » (le passage exact ")
-          .Append("où il apparaît), « Appearance » et « InitialTraits » d'après la page.\n")
+          .Append("où il apparaît), « Gestures » et « InitialTraits » d'après la page.\n")
           .Append("Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne montre pas.");
 
         return sb.ToString();
