@@ -25,8 +25,17 @@ public sealed class AzureFoundryState
         this._logger = logger;
     }
 
-    /// <summary>Souscription active (celle dont les modèles sont proposés).</summary>
+    /// <summary>
+    /// La « souscription » qui n'en est pas une : travailler en local (LM Studio, Foundry Local),
+    /// sans aucun modèle Azure dans les menus.
+    /// </summary>
+    public const string LocalOnly = "local";
+
+    /// <summary>Souscription active (celle dont les modèles sont proposés), ou <see cref="LocalOnly"/>.</summary>
     public string? CurrentSubscriptionId => this._currentSubscriptionId;
+
+    /// <summary>Vrai quand on travaille en local : aucun modèle Azure n'est proposé.</summary>
+    public bool IsLocalOnly => this._currentSubscriptionId == LocalOnly;
 
     /// <summary>Liste (mise en cache) des souscriptions accessibles. Vide si Azure est indisponible.</summary>
     public async Task<IReadOnlyList<AzureSubscriptionInfo>> GetSubscriptionsAsync(CancellationToken ct = default)
@@ -71,13 +80,13 @@ public sealed class AzureFoundryState
     /// <c>azure:endpoint::deployment</c>). Les modèles non-chat (embeddings, image, audio) sont exclus.
     /// </summary>
     public async Task<IReadOnlyList<ModelOption>> GetAzureModelsAsync(CancellationToken ct = default)
-        => ToOptions(await this.GetDeploymentsAsync(ct), IsChatModel);
+        => this.IsLocalOnly ? [] : ToOptions(await this.GetDeploymentsAsync(ct), IsChatModel);
 
     /// <summary>
     /// Modèles d'IMAGE Azure de la souscription courante, en options de sélecteur (id composite).
     /// </summary>
     public async Task<IReadOnlyList<ModelOption>> GetAzureImageModelsAsync(CancellationToken ct = default)
-        => ToOptions(await this.GetDeploymentsAsync(ct), IsImageModel);
+        => this.IsLocalOnly ? [] : ToOptions(await this.GetDeploymentsAsync(ct), IsImageModel);
 
     private static IReadOnlyList<ModelOption> ToOptions(
         IReadOnlyList<AzureFoundryDeployment> deployments, Func<AzureFoundryDeployment, bool> keep)

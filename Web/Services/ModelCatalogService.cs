@@ -85,6 +85,6 @@ public class ModelCatalogService
     {
         var device = string.IsNullOrEmpty(m.Device) ? "" : $" · {m.Device}";
         var state = m.Cached ? " · en cache" : " · à télécharger";
-        return $"{m.Alias}{device}{state}";
+        return $"💻 {m.Alias}{device}{state} · Foundry Local";
     }
 }

@@ -32,6 +32,7 @@ public sealed class ModelProfileService
 
     private const string LastWriterModelKey = "writer.lastModel";
     private const string LastAnalystModelKey = "analyst.lastModel";
+    private const string SubscriptionKey = "cloud.subscription";
 
     private readonly IModelProfileRepository _profiles;
     private readonly IAppSettingsRepository _settings;
@@ -75,6 +76,17 @@ public sealed class ModelProfileService
     /// <summary>Remembers the analyst just used; null or empty means « the writer analyses too ».</summary>
     public Task SetLastAnalystModelAsync(string? modelId, CancellationToken ct = default)
         => this._settings.SetAsync(LastAnalystModelKey, modelId?.Trim() ?? string.Empty, ct);
+
+    /// <summary>The Azure subscription chosen last, or « local » (<see cref="AzureFoundryState.LocalOnly"/>); null if never chosen.</summary>
+    public async Task<string?> GetSubscriptionChoiceAsync(CancellationToken ct = default)
+    {
+        var value = await this._settings.GetAsync(SubscriptionKey, ct);
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    /// <summary>Remembers the subscription choice, « local » included.</summary>
+    public Task SetSubscriptionChoiceAsync(string subscriptionId, CancellationToken ct = default)
+        => string.IsNullOrWhiteSpace(subscriptionId) ? Task.CompletedTask : this._settings.SetAsync(SubscriptionKey, subscriptionId, ct);
 
     /// <summary>Builds the parameters for one agent's request to a model.</summary>
     public async Task<LlmParameters> BuildAsync(

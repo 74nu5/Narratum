@@ -265,12 +265,50 @@ textarea.field { resize: vertical; line-height: 1.5; }
 .side-story:hover { background: var(--surface-2); color: inherit; }
 .side-story.is-active { background: var(--accent-glow); box-shadow: inset 3px 0 0 var(--accent); }
 .gen-2col-secrets { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 40px 0 8px; padding-top: 34px; border-top: 1px solid var(--border); }
-.gen-2col-actions { display: grid; grid-template-columns: 1fr 330px; gap: 30px; align-items: start; margin-top: 52px; }
+.gen-actions { margin-top: 52px; }
+
+/* The composer, on the right edge and always in view: the mirror of the library sidebar. */
+.gen-panel {
+    width: 340px; flex: none; border-left: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+    align-self: flex-start; position: sticky; top: 63px; max-height: calc(100vh - 63px);
+    overflow: auto; padding: 22px 16px 28px;
+}
+.gen-panel > .card { box-shadow: none; }
+
+/* Expert timeline: one dot per step, on a vertical line. */
+.gen-timeline { position: relative; margin: 0 4px 18px; padding: 2px 0 2px 2px; }
+.gen-timeline .tl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.gen-timeline .tl-total { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tl-step { position: relative; display: flex; gap: 12px; padding: 0 0 12px; }
+.tl-step::before {
+    content: ""; position: absolute; left: 5px; top: 14px; bottom: -2px; width: 2px;
+    background: var(--border);
+}
+.tl-step:last-child::before { display: none; }
+.tl-step.tl-done::before { background: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.tl-dot {
+    flex: none; width: 12px; height: 12px; margin-top: 3px; border-radius: 50%;
+    border: 2px solid var(--border-strong); background: var(--surface); position: relative; z-index: 1;
+}
+.tl-done .tl-dot { border-color: var(--accent); background: var(--accent); }
+.tl-running .tl-dot { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 4px var(--accent-glow); animation: tl-pulse 1.2s ease-in-out infinite; }
+.tl-body { min-width: 0; }
+.tl-name { font-size: 13px; color: var(--text-2); line-height: 1.35; }
+.tl-running .tl-name { color: var(--text); font-weight: 600; }
+.tl-pending .tl-name { color: var(--text-3); }
+.tl-details { font-size: 11.5px; color: var(--text-3); line-height: 1.4; font-variant-numeric: tabular-nums; margin-top: 1px; }
+@keyframes tl-pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
+@media (prefers-reduced-motion: reduce) { .tl-running .tl-dot { animation: none; } }
 .gen-hero { display: grid; grid-template-columns: 340px 1fr; gap: 44px; align-items: start; }
 .gen-hero.noimage { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
     .gen-side { display: none; }
-    .gen-hero, .gen-2col-secrets, .gen-2col-actions { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 960px) {
+    .gen-shell { flex-direction: column; }
+    .gen-panel { width: auto; position: static; max-height: none; border-left: 0; border-top: 1px solid var(--border); }
+    .gen-hero, .gen-2col-secrets { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---- Status message bar -------------------------------------------------- */
