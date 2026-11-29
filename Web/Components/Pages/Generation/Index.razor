@@ -59,6 +59,11 @@
                 @if (!string.IsNullOrEmpty(_currentPageModel) && !_isGenerating)
                 {
                     <div style="font-size:12.5px;color:var(--text-3);margin-top:12px">Généré avec <strong style="color:var(--text-2)">@ModelBadge(_currentPageModel)</strong>@(string.IsNullOrEmpty(_currentPageImage) ? "" : " · illustration")</div>
+                    @* Expert: how fast the page came (time and tokens per second). *@
+                    @if (ExpertMode.IsExpertModeEnabled && SpeedSummary() is { } speed)
+                    {
+                        <div class="speed-line">⏱ @speed</div>
+                    }
                 }
             </div>
 
@@ -375,7 +380,8 @@
                             <div class="params-body">
                                 <p class="params-note">
                                     S'appliquent au narrateur pour la prochaine page. « Enregistrer » en fait le profil
-                                    de ce modèle, utilisé partout où il sert. Un champ vide reprend la valeur par défaut.
+                                    de ce modèle, utilisé partout où il sert — sauf la température, qui ne vaut que pour
+                                    le narrateur : chaque agent d'analyse garde la sienne. Un champ vide reprend la valeur par défaut.
                                 </p>
                                 <div class="params-grid">
                                     <label>Température
@@ -573,7 +579,7 @@
                             {
                                 <span class="trace-model" title="@trace.Model">@ModelDisplay.Short(trace.Model)</span>
                             }
-                            <span class="trace-ms">@trace.DurationMs.ToString("F0") ms</span>
+                            <span class="trace-ms">@TraceStats(trace)</span>
                         </summary>
                         <div class="trace-body">@trace.Output</div>
                     </details>
@@ -742,6 +748,70 @@
 
     private bool IsLmStudioSelected => LmStudioModelRef.IsLmStudioModel(_selectedModel);
 
+    private static readonly System.Globalization.CultureInfo French = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+
+    // Traces that are not a model call.
+    private static bool IsModelCall(AgentTraceInfo t) => t.Agent is not ("Paramètres" or "Anti-boucle");
+
+    /// « 36,1 s », « 4 min 01 s ».
+    private static string Duration(double ms)
+    {
+        var seconds = ms / 1000;
+        return seconds < 60
+            ? seconds.ToString("0.0", French) + " s"
+            : $"{(int)(seconds / 60)} min {(int)(seconds % 60):00} s";
+    }
+
+    /// Backstage: « 36,1 s · 101 tokens · 3,0 tokens/s ».
+    private static string TraceStats(AgentTraceInfo t)
+    {
+        if (!IsModelCall(t) || t.DurationMs <= 0)
+            return string.Empty;
+
+        var parts = new List<string> { Duration(t.DurationMs) };
+        if (t.CompletionTokens is { } tokens)
+            parts.Add($"{tokens} tokens");
+        if (t.TokensPerSecond() is { } speed)
+            parts.Add(speed.ToString("0.0", French) + " tokens/s");
+        return string.Join(" · ", parts);
+    }
+
+    /// Expert line under the title: when the text could be read, how fast the writer wrote,
+    /// how long the analyses took and at what speed, and the whole page.
+    private string? SpeedSummary()
+    {
+        var calls = _agentTraces.Where(t => IsModelCall(t) && t.DurationMs > 0).ToList();
+        var narrator = calls.FirstOrDefault(t => t.Agent == NarratorAgent);
+        if (narrator is null)
+            return null;
+
+        var parts = new List<string>();
+        var beforeNarrator = calls.TakeWhile(t => t.Agent != NarratorAgent).Sum(t => t.DurationMs);
+        if (narrator.FirstTokenMs is { } firstToken)
+            parts.Add($"premier mot à {Duration(beforeNarrator + firstToken)}");
+
+        var writer = $"narrateur {Duration(narrator.DurationMs)}";
+        if (narrator.TokensPerSecond() is { } writerSpeed)
+            writer += $" ({writerSpeed.ToString("0", French)} tokens/s)";
+        parts.Add(writer);
+
+        var analysis = calls.Where(t => t.Agent != NarratorAgent).ToList();
+        if (analysis.Count > 0)
+        {
+            var text = $"analyse {Duration(analysis.Sum(t => t.DurationMs))}";
+            var counted = analysis.Where(t => t.CompletionTokens is > 0).ToList();
+            if (counted.Count > 0)
+            {
+                var speed = counted.Sum(t => t.CompletionTokens!.Value) / (counted.Sum(t => t.DurationMs) / 1000);
+                text += $" ({speed.ToString("0.0", French)} tokens/s)";
+            }
+            parts.Add(text);
+        }
+
+        parts.Add($"page complète {Duration(calls.Sum(t => t.DurationMs))}");
+        return string.Join(" · ", parts);
+    }
+
     // The Narrator's trace is the prose already on screen — redundant backstage.
     private const string NarratorAgent = "Narrateur";
     private IReadOnlyList<AgentTraceInfo> BackstageTraces =>
@@ -786,14 +856,19 @@
         _loadedSlot = SlotName;
         await LoadStoryAsync();
 
-        // Arriving from the wizard with an opening action: write page 1 immediately, then drop
-        // the query string so a refresh doesn't generate it a second time.
-        if (!string.IsNullOrWhiteSpace(OpeningIntent) && _autoStartedFor != SlotName)
+        // Arriving from the wizard (or « Nouvelle partie ») with an opening action: write page 1
+        // immediately. Only once the circuit is interactive — the prerender pass runs this method
+        // too — and only while the run has no page 1 yet, so a refresh or a reconnection never
+        // starts it again. The query string goes first for the same reason.
+        if (!string.IsNullOrWhiteSpace(OpeningIntent)
+            && _autoStartedFor != SlotName
+            && RendererInfo.IsInteractive
+            && !_pageHistory.Any(p => p > 0))
         {
             _autoStartedFor = SlotName;
             var opening = OpeningIntent;
-            await RunGenerationAsync(opening);
             Navigation.NavigateTo($"/generation/{SlotName}", replace: true);
+            await RunGenerationAsync(opening);
         }
     }
 
@@ -883,14 +958,21 @@
         return loaded?.Id ?? _models.FirstOrDefault()?.Id ?? _selectedModel;
     }
 
+    // A choice is remembered as soon as it is made (decisions D4 and D7), not only when a page is
+    // generated: « Nouvelle partie » writes page 1 on a fresh screen that reads it back.
     private async Task OnModelChangedAsync()
     {
         _profileMessage = string.Empty;
+        await Profiles.SetLastWriterModelAsync(_selectedModel);
         CheckLmStudio();
         await LoadSamplingAsync();
     }
 
-    private void OnAnalystChanged() => CheckLmStudio();
+    private async Task OnAnalystChanged()
+    {
+        await Profiles.SetLastAnalystModelAsync(AnalystOrNull);
+        CheckLmStudio();
+    }
 
     /// What to fix in LM Studio for the current pair, from the last catalogue read.
     private void CheckLmStudio() => _lmAdvice = LmStudio.Check(_selectedModel, AnalystOrNull);

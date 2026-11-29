@@ -531,11 +531,25 @@ public class GenerationServiceTests
         sharedPrefix.Should().Contain("DERNIÈRE PAGE :\nIl était une fois.");
         afterPage.Should().OnlyContain(p => p.StartsWith(sharedPrefix, StringComparison.Ordinal));
 
+        // Every call carries a token counter, for the Expert speed display.
+        fakeClient.Requests.Should().OnlyContain(r => r.Metadata.ContainsKey(LlmUsage.MetadataKey));
+
         // The backstage says which model ran each agent.
         var traces = System.Text.Json.JsonSerializer.Deserialize<List<AgentTraceInfo>>(capturedExpertJson!)!;
         traces.Single(t => t.Agent == "Paramètres").Model.Should().Be(writer);
         traces.Where(t => t.Agent is "Résumé" or "Cohérence" or "Personnages" or "Choix" or "Secrets")
             .Should().HaveCount(5).And.OnlyContain(t => t.Model == analyst);
+    }
+
+    [Theory]
+    [InlineData(10_239, 2_536.0, 335, 43.5)]   // streamed narrator: the wait before the first token is left out
+    [InlineData(90_627, null, 318, 3.5)]       // analysis agent: whole call
+    public void TokensPerSecond_MeasuresTheWritingSpeed(double durationMs, double? firstTokenMs, int tokens, double expected)
+    {
+        var trace = new AgentTraceInfo("Agent", "rôle", "sortie", durationMs, "m", 800, tokens, firstTokenMs);
+
+        trace.TokensPerSecond().Should().BeApproximately(expected, 0.1);
+        (trace with { CompletionTokens = null }).TokensPerSecond().Should().BeNull();
     }
 
     [Fact]

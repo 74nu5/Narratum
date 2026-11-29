@@ -82,15 +82,31 @@ public sealed class AdapterLmStudioTests
     }
 
     [Fact]
-    public async Task NoExtendedKnob_NoRawOptions()
+    public async Task NoExtendedKnob_AndReasoningLeftAlone_NoRawOptions()
     {
+        ChatOptions? sent = null;
+        var chat = Respond("ok", o => sent = o);
+        var adapter = Adapter(chat, LlmProviderType.LmStudio, disableReasoning: false);
+
+        await adapter.GenerateAsync(Request(LlmParameters.Default));
+
+        sent!.RawRepresentationFactory.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task LmStudio_TurnsReasoningOffByDefault()
+    {
+        // Measured on 29/11/2026: reasoning_effort "none" is the one field LM Studio honours
+        // (Huihui 27B: 51 → 2 tokens for a one-word answer); Cydonia accepts it without effect.
         ChatOptions? sent = null;
         var chat = Respond("ok", o => sent = o);
         var adapter = Adapter(chat, LlmProviderType.LmStudio);
 
         await adapter.GenerateAsync(Request(LlmParameters.Default));
 
-        sent!.RawRepresentationFactory.Should().BeNull();
+        var raw = (OpenAI.Chat.ChatCompletionOptions)sent!.RawRepresentationFactory!(chat)!;
+        System.ClientModel.Primitives.ModelReaderWriter.Write(raw).ToString()
+            .Should().Contain("\"reasoning_effort\":\"none\"");
     }
 
     [Fact]
@@ -155,8 +171,13 @@ public sealed class AdapterLmStudioTests
     public void ContextErrors_AreRecognised(string message, bool expected)
         => LlmContextExceededException.Matches(new Exception(message)).Should().Be(expected);
 
-    private static ChatClientLlmAdapter Adapter(IChatClient chat, LlmProviderType provider)
-        => new(chat, new LlmClientConfig { Provider = provider, DefaultModel = "m" });
+    private static ChatClientLlmAdapter Adapter(IChatClient chat, LlmProviderType provider, bool disableReasoning = true)
+        => new(chat, new LlmClientConfig
+        {
+            Provider = provider,
+            DefaultModel = "m",
+            LmStudio = new LmStudioConfig { DisableReasoning = disableReasoning },
+        });
 
     private static LlmRequest Request(LlmParameters parameters)
         => new("système", "utilisateur", parameters, new Dictionary<string, object> { [ChatClientLlmAdapter.ModelMetadataKey] = "m" });

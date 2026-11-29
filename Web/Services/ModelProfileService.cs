@@ -15,6 +15,11 @@ namespace Narratum.Web.Services;
 /// defaults → the model's profile → the Expert panel's values for this page (narrator only).
 /// An empty profile field keeps the layer below.
 /// </para>
+/// <para>
+/// The profile's temperature is the writer's: it applies to the narrator only. Each analysis
+/// agent keeps its own (0.1 for consistency, 0.3 for the summary…), even when the writer's model
+/// also analyses — a story told at 0.8 must not have its facts checked at 0.8.
+/// </para>
 /// </summary>
 public sealed class ModelProfileService
 {
@@ -85,7 +90,9 @@ public sealed class ModelProfileService
 
         return defaults with
         {
-            Temperature = page?.Temperature ?? profile?.Temperature ?? agentTemperature,
+            Temperature = page?.Temperature
+                ?? (agent == AgentType.Narrator ? profile?.Temperature : null)
+                ?? agentTemperature,
             TopP = page?.TopP ?? profile?.TopP ?? defaults.TopP,
             MaxTokens = page?.MaxTokens ?? profile?.MaxTokens ?? defaults.MaxTokens,
             TopK = page?.TopK ?? profile?.TopK,

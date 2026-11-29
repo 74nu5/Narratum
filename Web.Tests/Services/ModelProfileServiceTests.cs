@@ -70,9 +70,11 @@ public sealed class ModelProfileServiceTests : IDisposable
         await _service.SaveProfileAsync(new ModelProfile(LmStudioModel, Temperature: 1.1, TopP: null, TopK: 40,
             RepeatPenalty: 1.05, PresencePenalty: null, FrequencyPenalty: null, MaxTokens: 1500, Seed: null));
 
+        var narrator = await _service.BuildAsync(LmStudioModel, AgentType.Narrator, 0.7, pageOverride: null);
         var p = await _service.BuildAsync(LmStudioModel, AgentType.Summary, 0.3, pageOverride: null);
 
-        p.Temperature.Should().Be(1.1);
+        narrator.Temperature.Should().Be(1.1, "the profile's temperature is the writer's");
+        p.Temperature.Should().Be(0.3, "an analysis agent keeps its own temperature");
         p.TopP.Should().Be(LlmParameters.Default.TopP, "an empty profile field keeps the layer below");
         p.TopK.Should().Be(40);
         p.RepeatPenalty.Should().Be(1.05);
@@ -98,7 +100,7 @@ public sealed class ModelProfileServiceTests : IDisposable
         narrator.MaxTokens.Should().Be(2000);
         narrator.Seed.Should().Be(42);
 
-        choices.Temperature.Should().Be(0.9, "the page settings never reach the other agents");
+        choices.Temperature.Should().Be(0.5, "neither the page settings nor the profile's temperature reach the other agents");
         choices.Seed.Should().BeNull();
     }
 

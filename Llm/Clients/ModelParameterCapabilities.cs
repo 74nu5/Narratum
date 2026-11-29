@@ -21,8 +21,9 @@ public enum SamplingParameter
     FrequencyPenalty = 1 << 7,
     Seed = 1 << 8,
     MinP = 1 << 9,
+    ReasoningEffort = 1 << 10,
     All = Temperature | TopP | MaxOutputTokens | StopSequences
-        | TopK | RepeatPenalty | PresencePenalty | FrequencyPenalty | Seed | MinP,
+        | TopK | RepeatPenalty | PresencePenalty | FrequencyPenalty | Seed | MinP | ReasoningEffort,
 }
 
 /// <summary>
@@ -64,6 +65,7 @@ public sealed class ModelParameterCapabilities
         ("frequency_penalty", SamplingParameter.FrequencyPenalty),
         ("seed", SamplingParameter.Seed),
         ("min_p", SamplingParameter.MinP),
+        ("reasoning_effort", SamplingParameter.ReasoningEffort),
     ];
 
     /// <summary>

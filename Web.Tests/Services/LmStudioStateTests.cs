@@ -72,6 +72,17 @@ public sealed class LmStudioStateTests
     }
 
     [Fact]
+    public async Task Reasoning_IsNotFlagged_WhenNarratumTurnsItOffItself()
+    {
+        var state = new LmStudioState(
+            new FakeCatalog(new LmStudioCatalogResult(true, [Cydonia(loaded: true), Huihui(loaded: true, reasoning: "on")])),
+            new Narratum.Llm.Configuration.LmStudioConfig { DisableReasoning = true });
+        await state.GetCatalogAsync();
+
+        state.Check(Writer, Analyst).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task WriterLoadedUnderAnAlias_IsFlagged()
     {
         var state = await StateWithAsync(

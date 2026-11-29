@@ -367,6 +367,7 @@ public class GenerationService : IGenerationService
             + "\n\n" + FrenchOnly;
 
         var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
+        var narratorUsage = new LlmUsage();
         var narratorRequest = new LlmRequest(
             "Tu es un maître conteur qui écrit une narration immersive et vivante. " + FrenchOnly,
             narratorPrompt,
@@ -374,7 +375,8 @@ public class GenerationService : IGenerationService
             new Dictionary<string, object>
             {
                 ["llm.agentType"] = AgentType.Narrator,
-                ["llm.model"] = chosenModel
+                ["llm.model"] = chosenModel,
+                [LlmUsage.MetadataKey] = narratorUsage,
             });
 
         // The loop guard cuts the stream as soon as the narrator repeats itself (decision D3):
@@ -382,8 +384,10 @@ public class GenerationService : IGenerationService
         var narratorTimer = Stopwatch.StartNew();
         var builder = new StringBuilder();
         var loopGuard = new RepetitionLoopDetector();
+        double? firstTokenMs = null;
         await foreach (var chunk in streamingClient.GenerateStreamingAsync(narratorRequest, ct).WithCancellation(ct))
         {
+            firstTokenMs ??= narratorTimer.Elapsed.TotalMilliseconds;
             builder.Append(chunk);
             yield return chunk;
 
@@ -396,7 +400,9 @@ public class GenerationService : IGenerationService
         if (string.IsNullOrWhiteSpace(fullText))
             throw new InvalidOperationException("La génération n'a produit aucun texte");
 
-        traces.Add(new AgentTraceInfo("Narrateur", "Écrit la prose (texte affiché)", fullText, narratorTimer.Elapsed.TotalMilliseconds, chosenModel));
+        traces.Add(new AgentTraceInfo(
+            "Narrateur", "Écrit la prose (texte affiché)", fullText, narratorTimer.Elapsed.TotalMilliseconds, chosenModel,
+            Tokens(narratorUsage).Prompt, Tokens(narratorUsage).Completion, firstTokenMs));
         traces.Add(new AgentTraceInfo("Paramètres", "Envoyés au narrateur", ModelProfileService.Describe(narratorParameters), 0, chosenModel));
 
         if (loopGuard.LoopDetected)
@@ -440,7 +446,8 @@ public class GenerationService : IGenerationService
         var knownNames = storyState.Characters.Values.Select(c => c.Name).ToList();
         var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
         var characterTimer = Stopwatch.StartNew();
-        var roster = await GenerateCharactersAsync(pageContext, previousRoster, knownNames, analyst, ct);
+        var characterUsage = new LlmUsage();
+        var roster = await GenerateCharactersAsync(pageContext, previousRoster, knownNames, analyst, characterUsage, ct);
         characterTimer.Stop();
         try
         {
@@ -455,12 +462,15 @@ public class GenerationService : IGenerationService
             "Personnages", "Casting structuré (rôle, évolution, faits)",
             string.Join("\n", roster.Select(c => $"• {c.Name} — {c.Role}")),
             characterTimer.Elapsed.TotalMilliseconds,
-            analyst));
+            analyst,
+            Tokens(characterUsage).Prompt,
+            Tokens(characterUsage).Completion));
 
         // 5. Choice agent — proposes exactly 3 next-step options (structured output), persisted
         // for the UI. Best effort: the page is already saved, so a failure just yields fallbacks.
         var choiceTimer = Stopwatch.StartNew();
-        var choices = await GenerateChoicesAsync(pageContext, analyst, ct);
+        var choiceUsage = new LlmUsage();
+        var choices = await GenerateChoicesAsync(pageContext, analyst, choiceUsage, ct);
         choiceTimer.Stop();
         try
         {
@@ -475,12 +485,15 @@ public class GenerationService : IGenerationService
             "Choix", "Propose 3 suites possibles",
             string.Join("\n", choices.Select(c => $"• {c.Text} — {c.Description}")),
             choiceTimer.Elapsed.TotalMilliseconds,
-            analyst));
+            analyst,
+            Tokens(choiceUsage).Prompt,
+            Tokens(choiceUsage).Completion));
 
         // 6. Secret agent — tracks revealed/hidden information (structured), persisted. Hidden
         // secrets feed later pages' narrator for genuine continuity (see above).
         var secretTimer = Stopwatch.StartNew();
-        var secrets = await GenerateSecretsAsync(pageContext, analyst, ct);
+        var secretUsage = new LlmUsage();
+        var secrets = await GenerateSecretsAsync(pageContext, analyst, secretUsage, ct);
         secretTimer.Stop();
         try
         {
@@ -495,7 +508,9 @@ public class GenerationService : IGenerationService
             "Secrets", "Infos révélées + cachées",
             string.Join("\n", secrets.Select(s => $"• [{s.Category}] {(s.IsRevealed ? "révélé" : "caché")} — {s.Content}")),
             secretTimer.Elapsed.TotalMilliseconds,
-            analyst));
+            analyst,
+            Tokens(secretUsage).Prompt,
+            Tokens(secretUsage).Completion));
 
         // 7. Image — two-stage: an ImagePrompt agent turns the page into a visual prompt, then the
         // chosen image model renders it. Only when the user picked an image model; best-effort.
@@ -548,7 +563,8 @@ public class GenerationService : IGenerationService
         AgentType agent, string displayName, string role, string userPrompt, string model, CancellationToken ct)
     {
         var timer = Stopwatch.StartNew();
-        var request = await AnalystRequestAsync(agent, userPrompt, model, ct);
+        var usage = new LlmUsage();
+        var request = await AnalystRequestAsync(agent, userPrompt, model, ct, usage);
 
         string output;
         try
@@ -573,23 +589,31 @@ public class GenerationService : IGenerationService
         }
 
         timer.Stop();
-        return new AgentTraceInfo(displayName, role, output, timer.Elapsed.TotalMilliseconds, model);
+        return new AgentTraceInfo(
+            displayName, role, output, timer.Elapsed.TotalMilliseconds, model, Tokens(usage).Prompt, Tokens(usage).Completion);
     }
+
+    /// <summary>A usage as trace fields: nulls when the server gave no count.</summary>
+    private static (int? Prompt, int? Completion) Tokens(LlmUsage usage)
+        => usage.HasData ? (usage.PromptTokens, usage.CompletionTokens) : (null, null);
 
     /// <summary>
     /// An analysis agent's request: the shared system prompt, its message, its own parameters.
     /// The same system prompt for every agent is what lets the server reuse the prefix.
     /// </summary>
-    private async Task<LlmRequest> AnalystRequestAsync(AgentType agent, string userPrompt, string model, CancellationToken ct)
-        => new(
-            AnalystPrompts.System,
-            userPrompt,
-            await ParametersAsync(agent, model, null, ct),
-            new Dictionary<string, object>
-            {
-                ["llm.agentType"] = agent,
-                ["llm.model"] = model
-            });
+    private async Task<LlmRequest> AnalystRequestAsync(
+        AgentType agent, string userPrompt, string model, CancellationToken ct, LlmUsage? usage = null)
+    {
+        var metadata = new Dictionary<string, object>
+        {
+            ["llm.agentType"] = agent,
+            ["llm.model"] = model
+        };
+        if (usage is not null)
+            metadata[LlmUsage.MetadataKey] = usage;
+
+        return new LlmRequest(AnalystPrompts.System, userPrompt, await ParametersAsync(agent, model, null, ct), metadata);
+    }
 
     /// <summary>The analyst for a page: the one chosen, or the writer when none is.</summary>
     private string ResolveAnalyst(string? analystModel, string writer)
@@ -697,7 +721,7 @@ public class GenerationService : IGenerationService
         var page = ((Result<Core.PageSnapshot>.Success)loadResult).Value;
         var chosenModel = _modelSelector.NormalizeOrDefault(model ?? page.ModelUsed);
 
-        var choices = await GenerateChoicesAsync(await PageContextAsync(slotName, page, ct), chosenModel, ct);
+        var choices = await GenerateChoicesAsync(await PageContextAsync(slotName, page, ct), chosenModel, null, ct);
         await _storyRepository.SavePageChoicesAsync(
             slotName, pageIndex, JsonSerializer.Serialize(choices), ct);
 
@@ -950,10 +974,10 @@ public class GenerationService : IGenerationService
     /// them) and hidden (only the narrator knows; setups for future twists) information.
     /// </summary>
     private async Task<IReadOnlyList<StorySecret>> GenerateSecretsAsync(
-        string context, string model, CancellationToken ct)
+        string context, string model, LlmUsage? usage, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
-            AgentType.Secret, AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()), model, ct);
+            AgentType.Secret, AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()), model, ct, usage);
 
         try
         {
@@ -1010,10 +1034,10 @@ public class GenerationService : IGenerationService
     /// so the UI is stable even when a small local model returns too few or malformed options.
     /// </summary>
     private async Task<IReadOnlyList<StoryChoice>> GenerateChoicesAsync(
-        string context, string model, CancellationToken ct)
+        string context, string model, LlmUsage? usage, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
-            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices()), model, ct);
+            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices()), model, ct, usage);
 
         try
         {
@@ -1041,12 +1065,12 @@ public class GenerationService : IGenerationService
     /// </summary>
     private async Task<IReadOnlyList<CharacterProfile>> GenerateCharactersAsync(
         string context, IReadOnlyList<CharacterProfile> previousRoster, IReadOnlyList<string> knownNames,
-        string model, CancellationToken ct)
+        string model, LlmUsage? usage, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
             AgentType.Character,
             AnalystPrompts.Request(context, "Personnages", AnalystPrompts.Characters(previousRoster, knownNames)),
-            model, ct);
+            model, ct, usage);
 
         try
         {

@@ -131,6 +131,7 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
 
             var promptTokens = (int)(chatResponse.Usage?.InputTokenCount ?? 0);
             var completionTokens = (int)(chatResponse.Usage?.OutputTokenCount ?? 0);
+            LlmUsage.Record(request, promptTokens, completionTokens);
 
             _logger.LogDebug("Generated {Tokens} tokens in {Duration}ms",
                 completionTokens, stopwatch.ElapsedMilliseconds);
@@ -221,7 +222,10 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             options.Seed = seed;
 
         if (SupportsExtendedSampling)
-            ApplyExtendedSampling(options, request.Parameters, unsupported);
+        {
+            var noReasoning = _config.LmStudio.DisableReasoning && !unsupported.HasFlag(SamplingParameter.ReasoningEffort);
+            ApplyExtendedSampling(options, request.Parameters, unsupported, noReasoning);
+        }
 
         return options;
     }
@@ -236,13 +240,16 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
     /// Adds the non-OpenAI knobs to the request body. The SDK has no property for them, so they
     /// are patched onto the raw <see cref="OpenAI.Chat.ChatCompletionOptions"/> that
     /// Microsoft.Extensions.AI then fills with everything else (proven by ExtendedSamplingWireTests).
+    /// With <paramref name="noReasoning"/>, also adds <c>reasoning_effort: "none"</c>, the one switch
+    /// LM Studio honours to turn a model's reasoning off.
     /// </summary>
-    private static void ApplyExtendedSampling(ChatOptions options, LlmParameters parameters, SamplingParameter unsupported)
+    private static void ApplyExtendedSampling(
+        ChatOptions options, LlmParameters parameters, SamplingParameter unsupported, bool noReasoning)
     {
         var topK = unsupported.HasFlag(SamplingParameter.TopK) ? null : parameters.TopK;
         var repeatPenalty = unsupported.HasFlag(SamplingParameter.RepeatPenalty) ? null : parameters.RepeatPenalty;
         var minP = unsupported.HasFlag(SamplingParameter.MinP) ? null : parameters.MinP;
-        if (topK is null && repeatPenalty is null && minP is null)
+        if (topK is null && repeatPenalty is null && minP is null && !noReasoning)
             return;
 
         options.RawRepresentationFactory = _ =>
@@ -257,6 +264,9 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
 
             if (minP is { } p)
                 raw.Patch.Set("$.min_p"u8, p);
+
+            if (noReasoning)
+                raw.Patch.Set("$.reasoning_effort"u8, "none");
 #pragma warning restore SCME0001
             return raw;
         };
@@ -322,6 +332,7 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             try
             {
                 var typed = await _chatClient.GetResponseAsync<T>(messages, options, cancellationToken: cancellationToken);
+                LlmUsage.Record(request, typed.Usage?.InputTokenCount, typed.Usage?.OutputTokenCount);
                 if (typed.TryGetResult(out var value))
                     return Result<T>.Ok(value);
 
@@ -427,6 +438,11 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
                         yield break;
 
                     first = false;
+
+                    // The server reports the token count in the stream's last update.
+                    foreach (var usage in enumerator.Current.Contents.OfType<UsageContent>())
+                        LlmUsage.Record(request, usage.Details.InputTokenCount, usage.Details.OutputTokenCount);
+
                     if (!string.IsNullOrEmpty(enumerator.Current.Text))
                         yield return enumerator.Current.Text;
                 }

@@ -1,3 +1,4 @@
+using Narratum.Llm.Configuration;
 using Narratum.Llm.LmStudio;
 using Narratum.Web.Models;
 
@@ -13,12 +14,18 @@ public sealed class LmStudioState
     private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(5);
 
     private readonly ILmStudioCatalog _catalog;
+
+    // Narratum sends reasoning_effort "none" itself: no need to ask the author to change a setting.
+    private readonly bool _reasoningHandled;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private LmStudioCatalogResult? _last;
     private DateTime _readAt;
 
-    public LmStudioState(ILmStudioCatalog catalog)
-        => this._catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+    public LmStudioState(ILmStudioCatalog catalog, LmStudioConfig? config = null)
+    {
+        this._catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        this._reasoningHandled = config?.DisableReasoning ?? false;
+    }
 
     /// <summary>The catalogue, re-read when older than a few seconds or when asked to.</summary>
     public async Task<LmStudioCatalogResult> GetCatalogAsync(bool refresh = false, CancellationToken ct = default)
@@ -117,7 +124,7 @@ public sealed class LmStudioState
                     $"lms unload {model.LoadedIdentifier}"));
             }
 
-            if (model is { ReasonsByDefault: true })
+            if (model is { ReasonsByDefault: true } && !this._reasoningHandled)
             {
                 advice.Add(new LmStudioAdvice(
                     $"{role} ({model.DisplayName}) raisonne par défaut : coupe son raisonnement dans LM Studio "
