@@ -96,7 +96,7 @@
   <div class="kicker">Narratum · chantier Univers et personnages</div>
   <h1>Univers, parties et personnages</h1>
   <p class="lede">L'état des lieux des personnages, fusionné avec ce que tu as retenu d'Infinite Worlds : un univers plus riche (prologue, objectif, règles), des personnages jouables choisis à chaque partie, et pour chaque personnage une apparence et une personnalité chiffrée suivies au fil de l'histoire.</p>
-  <p class="muted">Version 2, 29/11/2026. Remplace la première version de ce document : les questions ont changé, la page de réponses repart à zéro. Tes réponses à <code>Docs/inspiration-infinite-worlds.html</code> y sont reportées (section 4). Rien n'est encore modifié dans le code.</p>
+  <p class="muted">Version 2.1, 29/11/2026 : la section 6 (ce que le fonctionnement d'Infinite Worlds ajoute), les questions Q12 à Q15 et les lots 7 à 10 sont nouveaux ; tes réponses déjà saisies dans la version 2 sont conservées, recharge simplement la page. La version 2 remplaçait la première version de ce document : ses questions avaient changé, la page de réponses était repartie à zéro. Tes réponses à <code>Docs/inspiration-infinite-worlds.html</code> y sont reportées (section 4). Rien n'est encore modifié dans le code.</p>
   <div class="howto"><b>Pour répondre :</b> coche et écris dans les encadrés « Ta réponse ». Tout est gardé dans ce navigateur. Quand tu as fini, clique <b>Copier mes réponses</b> en bas, puis colle le texte dans la conversation.</div>
 </header>
 
@@ -328,7 +328,55 @@
 </div>
 
 <!-- ======================================================================= -->
-<h2>6. Questions à trancher</h2>
+<h2>6. Ce que le fonctionnement d'Infinite Worlds ajoute</h2>
+<p class="sec-lede">Tiré des pages <i>How Infinite Worlds works</i> et du tutoriel de Shakshuka Man, avec tes réactions du 29/11.</p>
+
+<div class="card">
+  <h4>A. L'état de la scène <span class="tag ok">retenu</span></h4>
+  <p>Leur principal défaut reconnu : le modèle perd le fil du temps (un rhume qui ne guérit jamais, faute de jours qui passent). Tu retiens <b>une temporalité et un lieu</b>.</p>
+  <ul>
+    <li>Un petit bloc tenu par partie : <b>moment</b> (forme : question Q12), <b>lieu actuel</b>, <b>personnages présents</b> (tirés du registre).</li>
+    <li>Après chaque page, l'agent dit seulement <b>combien de temps a passé</b> (aucun, quelques minutes, quelques heures, jusqu'au lendemain…) et si le lieu a changé ; <b>le code avance l'horloge</b>, qui ne recule jamais (sauf retour en arrière d'une page).</li>
+    <li>Lu par le narrateur (fin de prompt), par la Cohérence (le « moment de la journée » qu'on lui demande déjà de vérifier sans rien lui donner) et pour repérer les personnages en scène.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h4>B. Deux saisies : l'action, et la consigne cachée <span class="tag ok">retenu</span></h4>
+  <ul>
+    <li><b>Premier champ, l'action</b> : un clic sur un choix le remplit, et on peut le retoucher avant d'envoyer ; un double-clic sur un choix l'envoie directement.</li>
+    <li><b>Second champ, la consigne cachée</b> : un contexte, une action cachée ou un événement que la prochaine page doit intégrer, sans qu'il apparaisse comme l'action du joueur (durée : question Q13).</li>
+    <li>Avec un personnage incarné, l'action devient « ce que fait ton personnage », et la consigne reste ta voix d'auteur.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h4>C. Les secrets : affichables et modifiables à la main <span class="tag ok">retenu</span></h4>
+  <p>Comme chez eux, les secrets d'une page restent affichables (c'est déjà le cas), et deviennent <b>modifiables</b> si on le souhaite : corriger, ajouter, retirer, révéler. Rien d'obligatoire à chaque page.</p>
+  <p>Reste ouvert : qui les écrit. Chez eux, c'est le conteur lui-même, dans le même appel que la page ; chez nous, l'agent Secrets les devine après coup (question Q14).</p>
+</div>
+
+<div class="card">
+  <h4>D. L'agent Personnages sur les seuls personnages en scène <span class="tag ok">retenu</span></h4>
+  <p>Chez eux, le registre n'est tenu qu'au moment des résumés, pour le coût. On s'en rapproche : l'agent ne voit que les personnages en scène (pas les 15 fiches) et ne renvoie que les changements. Intégré au lot 3.</p>
+</div>
+
+<div class="card">
+  <h4>E. Principe : le code porte l'état <span class="tag new">à approfondir</span></h4>
+  <p>Tu veux que l'état de l'histoire soit tenu <b>de manière déterministe</b>, pour être sûr de ce qui arrive. Le principe déjà appliqué aux traits (5.D) devient la règle générale : <b>le modèle propose, le code décide et applique</b>. Le modèle ne recopie jamais un état (il dit ce qui change), le code borne, valide, date chaque changement et peut l'annuler. Concerne l'horloge, les lieux, l'apparence, les traits, les secrets et, plus tard, les éléments suivis. Pas tout de suite : une réflexion d'ensemble à mener avec les lots 3 et 7.</p>
+</div>
+
+<div class="card">
+  <h4>F. Une Cohérence qui agit vraiment <span class="tag ko">aujourd'hui sans effet</span></h4>
+  <p>Aujourd'hui, l'agent Cohérence écrit une trace, et rien d'autre : ni la page ni la suivante n'en tiennent compte. Deux leviers :</p>
+  <ul>
+    <li><b>Prévenir</b> : donner au narrateur ce qu'il doit respecter (état de la scène, apparence et personnalité des personnages en scène) ; c'est le lot 5, et c'est le plus efficace.</li>
+    <li><b>Corriger</b> : que la Cohérence produise des incohérences <b>structurées</b> (la phrase exacte, le fait contredit, la phrase corrigée), et que quelque chose en soit fait (question Q15). Dans la version recommandée, c'est le code qui remplace la phrase, seulement s'il la retrouve telle quelle, et la correction reste visible et annulable en Expert.</li>
+  </ul>
+</div>
+
+<!-- ======================================================================= -->
+<h2>7. Questions à trancher</h2>
 <p class="sec-lede">Elles changent ce qu'on construit ; je n'ai rien supposé.</p>
 
 <div class="card q"><h4>Q1 · À quelle personne raconter le personnage incarné ?</h4>
@@ -461,8 +509,54 @@
   <textarea data-notes placeholder="Précisions (courbe d'un trait au fil des pages…)"></textarea>
 </div></div>
 
+<div class="card q"><h4>Q12 · Sous quelle forme tenir le temps ?</h4>
+<div class="answer first" data-q="Q12" data-title="Q12 · Forme du temps de l'histoire">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q12" value="Jour n + moment de la journée"> « Jour 3, soir » : un compteur de jours et un moment (aube, matin, midi, après-midi, soir, nuit) <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q12" value="Date et heure du calendrier de l'univers"> Une date et une heure, dans un calendrier propre à l'univers</label>
+    <label><input type="radio" name="Q12" value="Au choix par univers"> Au choix par univers, entre les deux</label>
+  </div>
+  <textarea data-notes placeholder="Précisions (saisons, ellipses, flash-backs…)"></textarea>
+</div></div>
+
+<div class="card q"><h4>Q13 · Combien de temps vit la consigne cachée ?</h4>
+<div class="answer first" data-q="Q13" data-title="Q13 · Durée de la consigne cachée">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q13" value="La page suivante seulement"> La page suivante seulement</label>
+    <label><input type="radio" name="Q13" value="Page suivante, ou gardée avec une case"> La page suivante, ou plus longtemps avec une case « garder » <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q13" value="Jusqu'à ce que je la retire"> Jusqu'à ce que je la retire</label>
+  </div>
+  <textarea data-notes placeholder="Précisions (visible en Expert, gardée avec la page…)"></textarea>
+</div></div>
+
+<div class="card q"><h4>Q14 · Qui écrit les secrets d'une page ?</h4>
+<p>Le narrateur écrirait sa page, puis un séparateur, puis 1 à 3 notes cachées ; l'affichage en flux s'arrête au séparateur. Il sait ce qu'il prépare, l'agent Secrets ne fait que le deviner, et on gagne 5 à 10 s par page. Risque : Cydonia ne respecte pas toujours un format.</p>
+<div class="answer" data-q="Q14" data-title="Q14 · Auteur des secrets">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q14" value="Essayer le narrateur, l'agent en secours"> Essayer le narrateur ; l'agent Secrets prend le relais si le format n'est pas respecté <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q14" value="Garder l'agent Secrets"> Garder l'agent Secrets</label>
+    <label><input type="radio" name="Q14" value="Le narrateur seul"> Le narrateur seul</label>
+  </div>
+  <textarea data-notes placeholder="Précisions…"></textarea>
+</div></div>
+
+<div class="card q"><h4>Q15 · Que faire d'une incohérence trouvée ?</h4>
+<div class="answer first" data-q="Q15" data-title="Q15 · Effet de la Cohérence">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q15" value="Correction ciblée automatique, visible et annulable"> La corriger automatiquement, phrase par phrase, avec une note visible et annulable <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q15" value="Proposer la correction, je valide"> Me proposer la correction sous la page ; je l'accepte ou non</label>
+    <label><input type="radio" name="Q15" value="Régénérer la page avec les incohérences"> Régénérer la page entière en donnant les incohérences au narrateur</label>
+    <label><input type="radio" name="Q15" value="La signaler et la rattraper à la page suivante"> La signaler, et demander au narrateur de la rattraper à la page suivante</label>
+  </div>
+  <textarea data-notes placeholder="Précisions (seuil, nombre d'essais, ce qui compte comme incohérence…)"></textarea>
+</div></div>
+
 <!-- ======================================================================= -->
-<h2>7. Un découpage possible</h2>
+<h2>8. Un découpage possible</h2>
 <p class="sec-lede">Pour chaque lot, choisis une priorité (1 = en premier) ou écarte-le. Le lot 1 est petit et donne vite une direction aux histoires ; le lot 3 règle la lenteur et les doublons de l'agent.</p>
 
 <div class="card lot" data-lot="L1" data-title="Lot 1 · Univers : prologue, objectif, règles">
@@ -495,8 +589,28 @@
   <select data-prio aria-label="Priorité du lot 6"></select>
   <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
 </div>
+<div class="card lot" data-lot="L7" data-title="Lot 7 · État de la scène">
+  <div><b>7. État de la scène.</b> Moment (Q12), lieu actuel, présents ; l'agent dit le temps écoulé et le changement de lieu, le code avance l'horloge ; lu par le narrateur et la Cohérence.</div>
+  <select data-prio aria-label="Priorité du lot 7"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
+<div class="card lot" data-lot="L8" data-title="Lot 8 · Deux saisies">
+  <div><b>8. Deux saisies.</b> Un clic sur un choix remplit l'action (modifiable), un double-clic l'envoie ; second champ pour la consigne cachée (Q13), donnée au narrateur sans apparaître comme l'action.</div>
+  <select data-prio aria-label="Priorité du lot 8"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
+<div class="card lot" data-lot="L9" data-title="Lot 9 · Secrets modifiables, notes du narrateur">
+  <div><b>9. Secrets modifiables, notes du narrateur.</b> Corriger, ajouter, retirer, révéler un secret depuis la page ; selon Q14, le narrateur écrit lui-même ses notes cachées.</div>
+  <select data-prio aria-label="Priorité du lot 9"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
+<div class="card lot" data-lot="L10" data-title="Lot 10 · Une Cohérence qui agit">
+  <div><b>10. Une Cohérence qui agit.</b> Incohérences structurées (phrase, fait contredit, correction) et effet choisi en Q15 ; s'appuie sur l'état de la scène et le registre.</div>
+  <select data-prio aria-label="Priorité du lot 10"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
 
-<h2>8. Autre chose ?</h2>
+<h2>9. Autre chose ?</h2>
 <div class="card">
   <div class="answer first" data-q="autre" data-title="Remarques générales">
     <div class="label">Ta réponse</div>
@@ -519,7 +633,7 @@
 <script>
 (() => {
   const KEY = 'narratum-personnages-reponses-v2';
-  const PRIORITIES = ['', '1', '2', '3', '4', '5', '6', 'Plus tard', 'Pas utile'];
+  const PRIORITIES = ['', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Plus tard', 'Pas utile'];
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
   const save = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage unavailable */ } };
