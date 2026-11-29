@@ -1,0 +1,253 @@
+@using Narratum.Orchestration.Models
+@* A character of the run's register, under the page (lot 6; decisions Q6, Q11): what they wear and
+   their personality, folded; their history in Expert mode; and on the latest page, correct, merge,
+   remove, or add them to the universe. *@
+
+<div class="person">
+    <div class="person-head">
+        <span class="person-name">@Character.Name</span>
+        @if (!Character.Met && Character.FromUniverse)
+        {
+            <span class="badge-role" title="Visible en mode Expert seulement">pas encore rencontré</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Character.Role))
+        {
+            <span class="badge-role">@Character.Role</span>
+        }
+        @if (CanEdit && _mode == Mode.View)
+        {
+            <span class="person-tools">
+                <button class="icon-btn" title="Corriger l'apparence, la personnalité ou l'évolution" @onclick="StartEdit">✎</button>
+                @if (OtherNames.Count > 0)
+                {
+                    <button class="icon-btn" title="Fusionner un doublon dans cette fiche" @onclick="() => _mode = Mode.Merge">⇄</button>
+                }
+                <button class="icon-btn" title="Retirer ce personnage du registre" @onclick="() => _mode = Mode.Remove">🗑</button>
+            </span>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Character.Summary))
+    {
+        <div class="person-desc">@Character.Summary</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Character.Description))
+    {
+        <div class="person-desc">@Character.Description</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Character.Evolution))
+    {
+        <div class="person-evo">↝ @Character.Evolution</div>
+    }
+
+    @if (_mode == Mode.Edit)
+    {
+        <div class="person-edit">
+            <label class="fld-label">Où il en est</label>
+            <input class="field" @bind="_evolution" />
+
+            <div class="eyebrow" style="margin:12px 0 6px">Ce qu'il porte</div>
+            <div class="appearance-grid">
+                @foreach (var field in Fields)
+                {
+                    <label class="appearance">
+                        <span>@field</span>
+                        <input class="field" @bind="_appearance[field]" />
+                    </label>
+                }
+            </div>
+
+            <div class="eyebrow" style="margin:12px 0 6px">Personnalité (0 à 100, vide : inconnue)</div>
+            <div class="trait-grid">
+                @foreach (var trait in Traits)
+                {
+                    <label class="trait">
+                        <span>@trait</span>
+                        <input class="field" type="number" min="0" max="100" step="1" @bind="_personality[trait]" />
+                    </label>
+                }
+            </div>
+
+            <div class="person-actions">
+                <button class="btn btn-accent btn-sm" @onclick="SaveEdit" disabled="@Busy">Enregistrer</button>
+                <button class="btn btn-soft btn-sm" @onclick="() => _mode = Mode.View">Annuler</button>
+            </div>
+        </div>
+    }
+    else if (_mode == Mode.Merge)
+    {
+        <div class="person-edit">
+            <label class="fld-label">Fusionner dans « @Character.Name » le doublon :</label>
+            <select class="field" @bind="_absorb">
+                <option value="">— choisir —</option>
+                @foreach (var name in OtherNames)
+                {
+                    <option value="@name">@name</option>
+                }
+            </select>
+            <div class="char-hint" style="margin-top:6px">Son nom devient un autre nom de « @Character.Name » ; ses faits et son historique le rejoignent.</div>
+            <div class="person-actions">
+                <button class="btn btn-accent btn-sm" @onclick="Merge" disabled="@(Busy || string.IsNullOrEmpty(_absorb))">Fusionner</button>
+                <button class="btn btn-soft btn-sm" @onclick="() => _mode = Mode.View">Annuler</button>
+            </div>
+        </div>
+    }
+    else if (_mode == Mode.Remove)
+    {
+        <div class="person-edit">
+            <div style="font-size:13px;color:var(--text-2)">Retirer « @Character.Name » du registre de cette partie ? L'agent pourra le recréer s'il revient dans l'histoire.</div>
+            <div class="person-actions">
+                <button class="btn btn-danger btn-sm" @onclick="Remove" disabled="@Busy">Retirer</button>
+                <button class="btn btn-soft btn-sm" @onclick="() => _mode = Mode.View">Annuler</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (Character.Appearance is { Count: > 0 } appearance)
+        {
+            <details class="person-more">
+                <summary>Ce qu'il porte <span class="char-hint">(@appearance.Count)</span></summary>
+                <div class="person-list">
+                    @foreach (var (field, value) in appearance)
+                    {
+                        <div><span class="person-key">@field</span> @value</div>
+                    }
+                </div>
+            </details>
+        }
+        @if (Character.Personality is { Count: > 0 } personality)
+        {
+            <details class="person-more">
+                <summary>Personnalité <span class="char-hint">(@personality.Count)</span></summary>
+                <div class="person-list">
+                    @foreach (var (trait, score) in personality.OrderByDescending(t => t.Value))
+                    {
+                        <div class="gauge" title="@trait : @score / 100">
+                            <span class="gauge-name">@trait</span>
+                            <span class="gauge-bar"><span style="width:@(score)%"></span></span>
+                            <span class="gauge-value">@score</span>
+                        </div>
+                    }
+                </div>
+            </details>
+        }
+        @if (Expert && Character.History is { Count: > 0 } history)
+        {
+            <details class="person-more">
+                <summary>Historique <span class="char-hint">(@history.Count)</span></summary>
+                <div class="person-list">
+                    @foreach (var h in history.TakeLast(12).Reverse())
+                    {
+                        <div class="person-history" title="@h.Proof">
+                            <span class="person-key">p. @h.Page</span> @h.Kind · @h.Key : @(h.Before ?? "∅") → @(h.After ?? "∅")@(string.IsNullOrWhiteSpace(h.Reason) ? "" : $" ({h.Reason})")
+                        </div>
+                    }
+                </div>
+            </details>
+        }
+        @if (Expert && !string.IsNullOrWhiteSpace(Character.Secret))
+        {
+            <div class="person-evo">🔒 @Character.Secret</div>
+        }
+    }
+
+    @if (CanPromote)
+    {
+        <button class="btn btn-quiet btn-sm person-promote" disabled="@Busy"
+                title="Ce personnage n'existe pas dans l'univers : l'y ajouter, avec ses autres noms, son apparence et sa personnalité, pour les prochaines parties"
+                @onclick="() => OnPromote.InvokeAsync()">＋ Ajouter à l'univers</button>
+    }
+    else if (Promoted)
+    {
+        <div class="person-evo" style="color:var(--accent)">✓ Ajouté à l'univers — les prochaines parties le connaîtront</div>
+    }
+</div>
+
+@code {
+    private enum Mode { View, Edit, Merge, Remove }
+
+    /// <summary>Gets or sets the register sheet shown.</summary>
+    [Parameter, EditorRequired] public CharacterProfile Character { get; set; } = default!;
+
+    /// <summary>Gets or sets the universe's personality traits.</summary>
+    [Parameter] public IReadOnlyList<string> Traits { get; set; } = [];
+
+    /// <summary>Gets or sets the universe's appearance fields.</summary>
+    [Parameter] public IReadOnlyList<string> Fields { get; set; } = [];
+
+    /// <summary>Gets or sets the other sheets of the register, for a merge.</summary>
+    [Parameter] public IReadOnlyList<string> OtherNames { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the sheet may be changed (the latest page, nothing running).</summary>
+    [Parameter] public bool CanEdit { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether Expert mode is on.</summary>
+    [Parameter] public bool Expert { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the character can join the universe.</summary>
+    [Parameter] public bool CanPromote { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the character has just joined the universe.</summary>
+    [Parameter] public bool Promoted { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a change is being saved.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Gets or sets the callback for a correction.</summary>
+    [Parameter] public EventCallback<CharacterCorrection> OnCorrect { get; set; }
+
+    /// <summary>Gets or sets the callback for a merge: the name of the duplicate to fold into this sheet.</summary>
+    [Parameter] public EventCallback<string> OnAbsorb { get; set; }
+
+    /// <summary>Gets or sets the callback for a removal.</summary>
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    /// <summary>Gets or sets the callback to add the character to the universe.</summary>
+    [Parameter] public EventCallback OnPromote { get; set; }
+
+    private Mode _mode = Mode.View;
+    private string _evolution = string.Empty;
+    private string _absorb = string.Empty;
+    private readonly Dictionary<string, string> _appearance = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _personality = new(StringComparer.OrdinalIgnoreCase);
+
+    private void StartEdit()
+    {
+        _evolution = Character.Evolution ?? string.Empty;
+        _appearance.Clear();
+        _personality.Clear();
+        foreach (var field in Fields)
+            _appearance[field] = Character.Appearance?.FirstOrDefault(a => string.Equals(a.Key, field, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty;
+        foreach (var trait in Traits)
+        {
+            var known = Character.Personality?.FirstOrDefault(t => string.Equals(t.Key, trait, StringComparison.OrdinalIgnoreCase));
+            _personality[trait] = known is { Key: not null } k ? k.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+        }
+
+        _mode = Mode.Edit;
+    }
+
+    private async Task SaveEdit()
+    {
+        var personality = _personality.ToDictionary(p => p.Key, p => CharacterDraft.ParseScore(p.Value), StringComparer.OrdinalIgnoreCase);
+        await OnCorrect.InvokeAsync(new CharacterCorrection(_evolution, new Dictionary<string, string>(_appearance), personality));
+        _mode = Mode.View;
+    }
+
+    private async Task Merge()
+    {
+        if (string.IsNullOrEmpty(_absorb))
+            return;
+
+        await OnAbsorb.InvokeAsync(_absorb);
+        _absorb = string.Empty;
+        _mode = Mode.View;
+    }
+
+    private async Task Remove()
+    {
+        await OnRemove.InvokeAsync();
+        _mode = Mode.View;
+    }
+}

@@ -259,38 +259,18 @@
                         <div style="display:flex;flex-direction:column;gap:10px">
                             @foreach (var character in VisibleCharacters)
                             {
-                                <div class="person">
-                                    <div class="person-head">
-                                        <span class="person-name">@character.Name</span>
-                                        @if (!character.Met && character.FromUniverse)
-                                        {
-                                            <span class="badge-role" title="Visible en mode Expert seulement">pas encore rencontré</span>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(character.Role))
-                                        {
-                                            <span class="badge-role">@character.Role</span>
-                                        }
-                                    </div>
-                                    @if (!string.IsNullOrWhiteSpace(character.Description))
-                                    {
-                                        <div class="person-desc">@character.Description</div>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(character.Evolution))
-                                    {
-                                        <div class="person-evo">↝ @character.Evolution</div>
-                                    }
-                                    @* A character born mid-story can join the universe's cast, for the runs to come. *@
-                                    @if (IsNewToUniverse(character))
-                                    {
-                                        <button class="btn btn-quiet btn-sm person-promote" disabled="@_promoting"
-                                                title="Ce personnage n'existe pas dans l'univers : l'y ajouter pour les prochaines parties"
-                                                @onclick="() => PromoteCharacterAsync(character)">＋ Ajouter à l'univers</button>
-                                    }
-                                    else if (_promoted.Contains(character.Name))
-                                    {
-                                        <div class="person-evo" style="color:var(--accent)">✓ Ajouté à l'univers — les prochaines parties le connaîtront</div>
-                                    }
-                                </div>
+                                <RegisterCharacterCard Character="character"
+                                                       Traits="SheetTraits" Fields="SheetFields"
+                                                       OtherNames="@(_characters.Where(c => c.Name != character.Name).Select(c => c.Name).ToList())"
+                                                       CanEdit="@(IsAtTip && !_isGenerating && _currentPageIndex > 0)"
+                                                       Expert="ExpertMode.IsExpertModeEnabled"
+                                                       CanPromote="IsNewToUniverse(character)"
+                                                       Promoted="_promoted.Contains(character.Name)"
+                                                       Busy="_promoting"
+                                                       OnCorrect="c => CorrectCharacterAsync(character.Name, c)"
+                                                       OnAbsorb="other => MergeCharactersAsync(character.Name, other)"
+                                                       OnRemove="() => RemoveCharacterAsync(character.Name)"
+                                                       OnPromote="() => PromoteCharacterAsync(character)" />
                             }
                         </div>
                     </div>
@@ -735,11 +715,8 @@
         _promoting = true;
         try
         {
-            var description = string.IsNullOrWhiteSpace(character.Description)
-                ? character.Role
-                : character.Description;
-
-            if (await Universes.AddCharacterAsync(_liveUniverse.UniverseId, new WorldCharacter(character.Name, description)))
+            // The whole sheet joins: other names, summary, secret, and what they wear and are now (lot 6).
+            if (await Universes.AddCharacterAsync(_liveUniverse.UniverseId, CharacterRegister.ToSheet(character)))
                 _promoted.Add(character.Name);
 
             // The universe moved: refresh it so the cast and the divergence flag stay truthful.
@@ -787,6 +764,36 @@
 
     // Characters promoted into the universe during this visit, to acknowledge the click.
     private readonly HashSet<string> _promoted = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The universe's personality traits for this run (the defaults for a universe that has none).</summary>
+    private IReadOnlyList<string> SheetTraits => CharacterSheet.OrDefault(_runWorld?.PersonalityTraits, CharacterSheet.DefaultPersonalityTraits);
+
+    /// <summary>The universe's appearance fields for this run.</summary>
+    private IReadOnlyList<string> SheetFields => CharacterSheet.OrDefault(_runWorld?.AppearanceFields, CharacterSheet.DefaultAppearanceFields);
+
+    // Changes by hand to the register of the latest page (lot 6): the next page starts from them.
+    private async Task CorrectCharacterAsync(string name, CharacterCorrection correction)
+        => await ChangeRegisterAsync(() => GenService.CorrectCharacterAsync(SlotName, _currentPageIndex, name, correction));
+
+    private async Task MergeCharactersAsync(string keep, string absorb)
+        => await ChangeRegisterAsync(() => GenService.MergeCharactersAsync(SlotName, _currentPageIndex, keep, absorb));
+
+    private async Task RemoveCharacterAsync(string name)
+        => await ChangeRegisterAsync(() => GenService.RemoveCharacterAsync(SlotName, _currentPageIndex, name));
+
+    private async Task ChangeRegisterAsync(Func<Task<IReadOnlyList<CharacterProfile>>> change)
+    {
+        _promoting = true;
+        try
+        {
+            _characters = await change();
+            _currentScene = await GenService.GetPageSceneAsync(SlotName, _currentPageIndex);
+        }
+        finally
+        {
+            _promoting = false;
+        }
+    }
     private bool _promoting;
     private ConfirmPrompt? _confirm;
     private bool _regeneratingImage;

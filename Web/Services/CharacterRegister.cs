@@ -320,6 +320,147 @@ public static class CharacterRegister
             .Where(c => c.Appearance is { Count: > 0 })
             .Select(c => $"Au début de la page, {c.Name} porte : {string.Join(" ; ", c.Appearance!.Select(a => $"{a.Key} = {a.Value}"))}");
 
+    // ---------- By hand (lot 6; decision Q6: correct, merge, remove) ----------
+
+    /// <summary>The reason noted in the history of a change made by hand.</summary>
+    public const string ByHand = "correction à la main";
+
+    /// <summary>
+    /// A correction by hand: the appearance fields, scores and evolution given replace the sheet's;
+    /// an empty value clears it. Each change is noted in the history, like the agent's.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> Correct(
+        IReadOnlyList<CharacterProfile> register, string name, CharacterCorrection correction, int page)
+    {
+        var index = register.ToList().FindIndex(c => c.Name == name);
+        if (index < 0)
+            return register;
+
+        var entry = register[index];
+        var appearance = new Dictionary<string, string>(entry.Appearance ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+        foreach (var (field, value) in correction.Appearance ?? new Dictionary<string, string>())
+        {
+            appearance.TryGetValue(field, out var before);
+            var after = Blank(value);
+            if (string.Equals(Normalize(before), Normalize(after), StringComparison.Ordinal))
+                continue;
+
+            if (after is null)
+                appearance.Remove(field);
+            else
+                appearance[field] = Clip(after, MaxValueLength * 2);
+            entry = Note(entry, new RegisterChange(page, "apparence", field, Blank(before), after, ByHand));
+        }
+
+        var scores = new Dictionary<string, int>(entry.Personality ?? new Dictionary<string, int>(), StringComparer.OrdinalIgnoreCase);
+        foreach (var (trait, value) in correction.Personality ?? new Dictionary<string, int?>())
+        {
+            int? before = scores.TryGetValue(trait, out var b) ? b : null;
+            int? after = value is { } v ? Math.Clamp(v, CharacterSheet.MinScore, CharacterSheet.MaxScore) : null;
+            if (before == after)
+                continue;
+
+            if (after is { } score)
+                scores[trait] = score;
+            else
+                scores.Remove(trait);
+            entry = Note(entry, new RegisterChange(
+                page, "trait", trait, before?.ToString(CultureInfo.InvariantCulture), after?.ToString(CultureInfo.InvariantCulture), ByHand));
+        }
+
+        if (correction.Evolution is { } evolution && Blank(evolution) != Blank(entry.Evolution))
+            entry = Note(entry with { Evolution = Blank(evolution) ?? string.Empty }, new RegisterChange(page, "évolution", "évolution", Blank(register[index].Evolution), Blank(evolution), ByHand));
+
+        var updated = register.ToList();
+        updated[index] = entry with
+        {
+            Appearance = appearance.Count > 0 ? appearance : null,
+            Personality = scores.Count > 0 ? scores : null,
+        };
+        return updated;
+    }
+
+    /// <summary>
+    /// Merges a duplicate into the sheet kept: its name and other names become other names of the
+    /// kept one (so the agent finds them there next time), its facts and history join, and what the
+    /// kept sheet lacks it takes from the other; what the kept sheet already has stays.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> Merge(IReadOnlyList<CharacterProfile> register, string keep, string absorb, int page)
+    {
+        var list = register.ToList();
+        var k = list.FindIndex(c => c.Name == keep);
+        var a = list.FindIndex(c => c.Name == absorb);
+        if (k < 0 || a < 0 || k == a)
+            return register;
+
+        var kept = list[k];
+        var other = list[a];
+        var aliases = (kept.Aliases ?? []).Concat([other.Name]).Concat(other.Aliases ?? [])
+            .Where(n => !string.IsNullOrWhiteSpace(n) && !StoryCharacters.SameCharacter(n.Trim(), kept.Name))
+            .Select(n => n.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var merged = StoryCharacters.Capped(kept with
+        {
+            Role = string.IsNullOrWhiteSpace(kept.Role) ? other.Role : kept.Role,
+            Description = string.IsNullOrWhiteSpace(kept.Description) ? other.Description : kept.Description,
+            Evolution = string.IsNullOrWhiteSpace(kept.Evolution) ? other.Evolution : kept.Evolution,
+            KeyFacts = [.. kept.KeyFacts.Concat(other.KeyFacts).DistinctBy(StoryCharacters.Normalize, StringComparer.Ordinal)],
+            Aliases = aliases.Count > 0 ? aliases : null,
+            Summary = kept.Summary ?? other.Summary,
+            Secret = kept.Secret ?? other.Secret,
+            Playable = kept.Playable || other.Playable,
+            FromUniverse = kept.FromUniverse || other.FromUniverse,
+            Met = kept.Met || other.Met,
+            Place = kept.Place ?? other.Place,
+            Appearance = Combine(other.Appearance, kept.Appearance),
+            Personality = Combine(other.Personality, kept.Personality),
+            History = [.. (other.History ?? []).Concat(kept.History ?? []).OrderBy(h => h.Page)],
+        });
+        merged = Note(merged, new RegisterChange(page, "fusion", other.Name, other.Name, kept.Name, ByHand));
+
+        list[k] = merged;
+        list.RemoveAt(a);
+        return list;
+    }
+
+    /// <summary>Takes a sheet out of the register (an object taken for a character, a mistake).</summary>
+    public static IReadOnlyList<CharacterProfile> Remove(IReadOnlyList<CharacterProfile> register, string name)
+        => [.. register.Where(c => c.Name != name)];
+
+    /// <summary>The scene once a sheet is merged into another (its name replaced) or removed (its name gone).</summary>
+    public static SceneState RenameInScene(SceneState scene, string from, string? to)
+    {
+        var present = (scene.Present ?? []).Select(n => n == from ? to : n).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        return scene with { Present = present };
+    }
+
+    /// <summary>
+    /// A sheet of the run, as the universe's sheet for the runs to come: summary, other names,
+    /// description, secret, and its current appearance and personality as their starting values.
+    /// </summary>
+    public static WorldCharacter ToSheet(CharacterProfile c) => new(
+        c.Name,
+        string.IsNullOrWhiteSpace(c.Description) ? Blank(c.Role) : c.Description.Trim(),
+        c.Playable,
+        c.Aliases is { Count: > 0 } ? c.Aliases : null,
+        Blank(c.Summary),
+        Blank(c.Place),
+        null,
+        Blank(c.Secret),
+        c.Personality is { Count: > 0 } ? c.Personality : null,
+        c.Appearance is { Count: > 0 } ? c.Appearance : null);
+
+    private static IReadOnlyDictionary<string, T>? Combine<T>(IReadOnlyDictionary<string, T>? under, IReadOnlyDictionary<string, T>? over)
+    {
+        var result = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in under ?? new Dictionary<string, T>())
+            result[key] = value;
+        foreach (var (key, value) in over ?? new Dictionary<string, T>())
+            result[key] = value;
+        return result.Count > 0 ? result : null;
+    }
+
     /// <summary>The narrator's view of the scene: « Jour 3, soir · lieu : la Halle · présents : Ilse, le Maître ».</summary>
     public static string? DescribeScene(SceneSettings settings, SceneState? scene)
     {
@@ -701,6 +842,15 @@ public static class CharacterRegister
 
     private static string Clip(string value, int max) => value.Length <= max ? value : value[..max].TrimEnd();
 }
+
+/// <summary>A correction made by hand under the page (lot 6).</summary>
+/// <param name="Evolution">The new evolution, or null to leave it.</param>
+/// <param name="Appearance">Appearance fields to set; an empty value clears one.</param>
+/// <param name="Personality">Scores to set; null clears one.</param>
+public sealed record CharacterCorrection(
+    string? Evolution,
+    IReadOnlyDictionary<string, string>? Appearance,
+    IReadOnlyDictionary<string, int?>? Personality);
 
 /// <summary>What <see cref="CharacterRegister.Apply"/> needs besides the agent's report.</summary>
 /// <param name="Register">The register at the start of the page.</param>

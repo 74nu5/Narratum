@@ -1513,6 +1513,43 @@ public class GenerationService : IGenerationService
         }
     }
 
+    /// <inheritdoc />
+    public Task<IReadOnlyList<CharacterProfile>> CorrectCharacterAsync(
+        string slotName, int pageIndex, string name, CharacterCorrection correction, CancellationToken ct = default)
+        => UpdateRegisterAsync(slotName, pageIndex, r => CharacterRegister.Correct(r, name, correction, pageIndex), null, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<CharacterProfile>> MergeCharactersAsync(
+        string slotName, int pageIndex, string keep, string absorb, CancellationToken ct = default)
+        => UpdateRegisterAsync(
+            slotName, pageIndex, r => CharacterRegister.Merge(r, keep, absorb, pageIndex),
+            s => CharacterRegister.RenameInScene(s, absorb, keep), ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<CharacterProfile>> RemoveCharacterAsync(
+        string slotName, int pageIndex, string name, CancellationToken ct = default)
+        => UpdateRegisterAsync(
+            slotName, pageIndex, r => CharacterRegister.Remove(r, name), s => CharacterRegister.RenameInScene(s, name, null), ct);
+
+    /// <summary>
+    /// A change by hand to a page's register (lot 6), and to its scene when a name goes: the next
+    /// page starts from it, as from the agent's work.
+    /// </summary>
+    private async Task<IReadOnlyList<CharacterProfile>> UpdateRegisterAsync(
+        string slotName, int pageIndex,
+        Func<IReadOnlyList<CharacterProfile>, IReadOnlyList<CharacterProfile>> change,
+        Func<SceneState, SceneState>? sceneChange,
+        CancellationToken ct)
+    {
+        var register = change(await GetPageCharactersAsync(slotName, pageIndex, ct));
+        await _storyRepository.SavePageCharactersAsync(slotName, pageIndex, JsonSerializer.Serialize(register), ct);
+
+        if (sceneChange is not null && await GetPageSceneAsync(slotName, pageIndex, ct) is { } scene)
+            await _storyRepository.SavePageSceneAsync(slotName, pageIndex, JsonSerializer.Serialize(sceneChange(scene)), ct);
+
+        return register;
+    }
+
     /// <summary>
     /// Reads the character roster stored for a page.
     /// </summary>
