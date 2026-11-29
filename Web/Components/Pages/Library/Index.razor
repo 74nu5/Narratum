@@ -59,7 +59,7 @@
                         <span class="mono" style="flex:none;font-size:12px;color:var(--text-3)">@runs.Count partie@(runs.Count == 1 ? "" : "s")</span>
                         <div style="display:flex;align-items:center;gap:8px;flex:none" @onclick:stopPropagation="true">
                             <button class="btn btn-accent btn-sm" title="Démarrer une nouvelle partie dans cet univers"
-                                    @onclick="() => StartRunAsync(universe.UniverseId)" disabled="@_starting">＋ Nouvelle partie</button>
+                                    @onclick="() => RequestNewRun(universe)" disabled="@_starting">＋ Nouvelle partie</button>
                             <a class="btn btn-soft btn-sm" href="@($"/universe/{universe.UniverseId}")"
                                title="Modifier cet univers">✎ Modifier</a>
                             <button class="icon-btn lib-del" title="Supprimer l'univers"
@@ -141,6 +141,44 @@
     </div>
 }
 
+@* Lot 4: a universe with playable characters asks who the new run is played as. *@
+@if (_chooseRunOf is not null)
+{
+    <div class="overlay" @onclick="() => _chooseRunOf = null">
+        <div class="modal" style="max-width:460px;padding:26px 26px 22px" @onclick:stopPropagation="true">
+            <div class="modal-title" style="margin-bottom:6px">Qui incarnez-vous ?</div>
+            <p style="margin:0 0 18px;font-size:14px;line-height:1.55;color:var(--text-2)">
+                Une nouvelle partie de « <strong style="color:var(--text)">@_chooseRunOf.Name</strong> ». Le récit suivra le personnage choisi.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px">
+                @foreach (var c in _chooseRunOf.Playable)
+                {
+                    <button class="choice" @onclick="() => StartRunAsync(_chooseRunOf.UniverseId, c.Name)" disabled="@_starting">
+                        <span class="choice-body">
+                            <span class="choice-title">@c.Name</span>
+                            @if (!string.IsNullOrWhiteSpace(c.Summary))
+                            {
+                                <span class="choice-desc">@c.Summary</span>
+                            }
+                        </span>
+                        <span class="choice-arrow">→</span>
+                    </button>
+                }
+                <button class="choice" @onclick="() => StartRunAsync(_chooseRunOf.UniverseId, null)" disabled="@_starting">
+                    <span class="choice-body">
+                        <span class="choice-title">Personne</span>
+                        <span class="choice-desc">Une histoire de groupe, racontée à la troisième personne.</span>
+                    </span>
+                    <span class="choice-arrow">→</span>
+                </button>
+            </div>
+            <div style="display:flex;justify-content:flex-end">
+                <button class="btn btn-soft" @onclick="() => _chooseRunOf = null">Annuler</button>
+            </div>
+        </div>
+    </div>
+}
+
 @if (_deleteUniverse is not null)
 {
     var affected = RunsOf(_deleteUniverse.UniverseId).Count;
@@ -170,6 +208,19 @@
     private readonly HashSet<string> _expanded = [];
     private StoryEntry? _deleteTarget;
     private UniverseInfo? _deleteUniverse;
+    private UniverseInfo? _chooseRunOf;
+
+    /// <summary>« Nouvelle partie »: ask who to play when the universe has playable characters (lot 4).</summary>
+    private async Task RequestNewRun(UniverseInfo universe)
+    {
+        if (universe.Playable.Count > 0)
+        {
+            _chooseRunOf = universe;
+            return;
+        }
+
+        await StartRunAsync(universe.UniverseId, null);
+    }
     private string? _renamingSlot;
     private string _renameText = string.Empty;
     private bool _starting;
@@ -216,12 +267,13 @@
     </div>;
 
     /// Seeds a fresh story from the universe and replays its opening action there.
-    private async Task StartRunAsync(string universeId)
+    private async Task StartRunAsync(string universeId, string? played)
     {
         _starting = true;
         try
         {
-            var result = await GenService.StartRunAsync(universeId);
+            _chooseRunOf = null;
+            var result = await GenService.StartRunAsync(universeId, played);
             if (result is Narratum.Core.Result<StoryRun>.Success success)
             {
                 var run = success.Value;

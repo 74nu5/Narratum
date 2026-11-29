@@ -15,7 +15,7 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129184508_AddSceneState";
+    public override string LastMigrationId => "20261129192721_AddUniverseNarrationPerson";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -269,6 +269,9 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NarrationPerson")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("NarrativeStyle")

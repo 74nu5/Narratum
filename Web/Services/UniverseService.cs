@@ -45,6 +45,7 @@ public sealed class UniverseService
         IReadOnlyList<string>? appearanceFields = null,
         IReadOnlyList<string>? personalityTraits = null,
         SceneSettings? scene = null,
+        string? narrationPerson = null,
         CancellationToken ct = default)
     {
         var universe = new Universe(
@@ -63,7 +64,8 @@ public sealed class UniverseService
             narratorRules,
             SerializeList(appearanceFields),
             SerializeList(personalityTraits),
-            scene is null ? null : JsonSerializer.Serialize(scene));
+            scene is null ? null : JsonSerializer.Serialize(scene),
+            narrationPerson is null ? null : Narration.Normalize(narrationPerson));
 
         var created = await this._repository.CreateAsync(universe, ct);
         this._logger.LogInformation("Created universe {UniverseId} ({Name})", created.UniverseId, created.Name);
@@ -88,7 +90,8 @@ public sealed class UniverseService
             universe.NarratorRules,
             SerializeList(universe.AppearanceFields),
             SerializeList(universe.PersonalityTraits),
-            universe.Scene is null ? null : JsonSerializer.Serialize(universe.Scene)), ct);
+            universe.Scene is null ? null : JsonSerializer.Serialize(universe.Scene),
+            universe.NarrationPerson is null ? null : Narration.Normalize(universe.NarrationPerson)), ct);
 
     public Task DeleteAsync(string universeId, CancellationToken ct = default)
         => this._repository.DeleteAsync(universeId, ct);
@@ -136,7 +139,8 @@ public sealed class UniverseService
         u.NarratorRules,
         NullIfEmpty(Deserialize<string>(u.SerializedAppearanceFields)),
         NullIfEmpty(Deserialize<string>(u.SerializedPersonalityTraits)),
-        SceneSettingsOf(u.SerializedSceneSettings));
+        SceneSettingsOf(u.SerializedSceneSettings),
+        u.NarrationPerson);
 
     /// <summary>A universe's time settings; null when it has none or they no longer read.</summary>
     public static SceneSettings? SceneSettingsOf(string? json)

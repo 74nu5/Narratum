@@ -178,7 +178,9 @@ public class GenerationService : IGenerationService
                 request.NarratorRules,
                 request.AppearanceFields,
                 request.PersonalityTraits,
-                request.Scene);
+                request.Scene,
+                request.NarrationPerson,
+                request.PlayedCharacter);
 
             try
             {
@@ -429,7 +431,8 @@ public class GenerationService : IGenerationService
         var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false, includeState: false) + worldSection;
         // The characters in the scene and their state (lot 5), right after the scene: the last thing
         // the narrator reads before the player's action, and the part that changes from page to page.
-        var sceneCharacters = CharacterRegister.ForNarrator(register, sceneBefore, $"{intentDescription} {authorDirective}");
+        var played = world?.PlayedCharacter;
+        var sceneCharacters = CharacterRegister.ForNarrator(register, sceneBefore, $"{intentDescription} {authorDirective}", played);
         var narratorTail = SceneSection(sceneLine)
             + SceneCharactersSection(CharacterRegister.DescribeForNarrator(sceneCharacters))
             + NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)
@@ -598,8 +601,10 @@ public class GenerationService : IGenerationService
         var characterUsage = new LlmUsage();
         var traits = CharacterSheet.OrDefault(world?.PersonalityTraits, CharacterSheet.DefaultPersonalityTraits);
         var fields = CharacterSheet.OrDefault(world?.AppearanceFields, CharacterSheet.DefaultAppearanceFields);
+        // The played character is always in the scene: the page says « je » or « tu », rarely the name.
         var inScene = CharacterRegister.InScene(register, fullText)
-            .Concat(register.Where(c => sceneBefore.Present?.Contains(c.Name) == true))
+            .Concat(register.Where(c => sceneBefore.Present?.Contains(c.Name) == true
+                || (played is not null && StoryCharacters.SameCharacter(c.Name, played))))
             .DistinctBy(c => c.Name)
             .ToList();
         var others = register.Where(c => !inScene.Contains(c)).Select(c => c.Name).ToList();
@@ -609,7 +614,7 @@ public class GenerationService : IGenerationService
             analyst, characterUsage, ct);
         var outcome = CharacterRegister.Apply(
             new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields,
-                [.. (world?.Locations ?? []).Select(l => l.Name)]),
+                [.. (world?.Locations ?? []).Select(l => l.Name)], played),
             report);
         characterTimer.Stop();
         try
@@ -638,7 +643,7 @@ public class GenerationService : IGenerationService
         Started(GenerationTimeline.Choices);
         var choiceTimer = Stopwatch.StartNew();
         var choiceUsage = new LlmUsage();
-        var choices = await GenerateChoicesAsync(pageContext, analyst, choiceUsage, ct);
+        var choices = await GenerateChoicesAsync(pageContext, analyst, choiceUsage, played, ct);
         choiceTimer.Stop();
         try
         {
@@ -1000,7 +1005,8 @@ public class GenerationService : IGenerationService
         var page = ((Result<Core.PageSnapshot>.Success)loadResult).Value;
         var chosenModel = _modelSelector.NormalizeOrDefault(model ?? page.ModelUsed);
 
-        var choices = await GenerateChoicesAsync(await PageContextAsync(slotName, page, ct), chosenModel, null, ct);
+        var choices = await GenerateChoicesAsync(
+            await PageContextAsync(slotName, page, ct), chosenModel, null, (await GetStoryWorldAsync(slotName, ct))?.PlayedCharacter, ct);
         await _storyRepository.SavePageChoicesAsync(
             slotName, pageIndex, JsonSerializer.Serialize(choices), ct);
 
@@ -1031,7 +1037,8 @@ public class GenerationService : IGenerationService
         u.NarratorRules,
         Deserialize<string>(u.SerializedAppearanceFields) is { Count: > 0 } fields ? fields : null,
         Deserialize<string>(u.SerializedPersonalityTraits) is { Count: > 0 } traits ? traits : null,
-        UniverseService.SceneSettingsOf(u.SerializedSceneSettings));
+        UniverseService.SceneSettingsOf(u.SerializedSceneSettings),
+        u.NarrationPerson);
 
     /// <summary>
     /// A run's page 0: its character register (the universe's sheets, nobody met yet) and its scene
@@ -1061,11 +1068,19 @@ public class GenerationService : IGenerationService
     }
 
     /// <inheritdoc />
-    public async Task<Result<StoryRun>> StartRunAsync(string universeId, CancellationToken ct = default)
+    public async Task<Result<StoryRun>> StartRunAsync(string universeId, string? playedCharacter = null, CancellationToken ct = default)
     {
         var universe = await _universes.GetAsync(universeId, ct);
         if (universe is null)
             return Result<StoryRun>.Fail("Cet univers n'existe plus.");
+
+        // Only a character marked playable can be played (lot 4); none means a story of the group.
+        var playable = (ToWorld(universe).Characters ?? []).Where(c => c.Playable).Select(c => c.Name).ToList();
+        var played = string.IsNullOrWhiteSpace(playedCharacter)
+            ? null
+            : playable.FirstOrDefault(n => string.Equals(n, playedCharacter.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(playedCharacter) && played is null)
+            return Result<StoryRun>.Fail($"« {playedCharacter} » n'est pas un personnage jouable de cet univers.");
 
         var world = ToWorld(universe);
         var characters = world.Characters ?? [];
@@ -1084,7 +1099,9 @@ public class GenerationService : IGenerationService
             characters,
             world.AppearanceFields,
             world.PersonalityTraits,
-            world.Scene);
+            world.Scene,
+            world.NarrationPerson,
+            played);
 
         var slotName = $"story-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
         var created = await CreateStoryAsync(slotName, request, ct);
@@ -1359,10 +1376,10 @@ public class GenerationService : IGenerationService
     /// so the UI is stable even when a small local model returns too few or malformed options.
     /// </summary>
     private async Task<IReadOnlyList<StoryChoice>> GenerateChoicesAsync(
-        string context, string model, LlmUsage? usage, CancellationToken ct)
+        string context, string model, LlmUsage? usage, string? played, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
-            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices()), model, ct, usage);
+            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices(played)), model, ct, usage);
 
         try
         {

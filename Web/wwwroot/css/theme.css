@@ -264,6 +264,10 @@ textarea.field { resize: vertical; line-height: 1.5; }
 .appearance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 12px; }
 .appearance { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--text-2); }
 
+/* The played character, under the title (lot 4). */
+.played-line { margin-top: 8px; font-size: 13px; color: var(--text-3); }
+.played-line strong { color: var(--accent); font-weight: 600; }
+
 /* The scene at the end of a page (lot 7). */
 .scene-line { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 20px; font-size: 12.5px; color: var(--text-3); }
 .scene-settings { display: flex; flex-direction: column; gap: 4px; }
