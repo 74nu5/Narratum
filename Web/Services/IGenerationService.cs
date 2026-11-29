@@ -63,6 +63,9 @@ public interface IGenerationService
         string? authorDirective = null,
         CancellationToken ct = default);
 
+    /// <summary>The scene at the end of a page (lot 7), or null when none was stored.</summary>
+    Task<SceneState?> GetPageSceneAsync(string slotName, int pageIndex, CancellationToken ct = default);
+
     /// <summary>
     /// Loads a specific page from the story.
     /// </summary>

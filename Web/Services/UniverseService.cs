@@ -44,6 +44,7 @@ public sealed class UniverseService
         string? narratorRules = null,
         IReadOnlyList<string>? appearanceFields = null,
         IReadOnlyList<string>? personalityTraits = null,
+        SceneSettings? scene = null,
         CancellationToken ct = default)
     {
         var universe = new Universe(
@@ -61,7 +62,8 @@ public sealed class UniverseService
             objective,
             narratorRules,
             SerializeList(appearanceFields),
-            SerializeList(personalityTraits));
+            SerializeList(personalityTraits),
+            scene is null ? null : JsonSerializer.Serialize(scene));
 
         var created = await this._repository.CreateAsync(universe, ct);
         this._logger.LogInformation("Created universe {UniverseId} ({Name})", created.UniverseId, created.Name);
@@ -85,7 +87,8 @@ public sealed class UniverseService
             universe.Objective,
             universe.NarratorRules,
             SerializeList(universe.AppearanceFields),
-            SerializeList(universe.PersonalityTraits)), ct);
+            SerializeList(universe.PersonalityTraits),
+            universe.Scene is null ? null : JsonSerializer.Serialize(universe.Scene)), ct);
 
     public Task DeleteAsync(string universeId, CancellationToken ct = default)
         => this._repository.DeleteAsync(universeId, ct);
@@ -132,7 +135,24 @@ public sealed class UniverseService
         u.Objective,
         u.NarratorRules,
         NullIfEmpty(Deserialize<string>(u.SerializedAppearanceFields)),
-        NullIfEmpty(Deserialize<string>(u.SerializedPersonalityTraits)));
+        NullIfEmpty(Deserialize<string>(u.SerializedPersonalityTraits)),
+        SceneSettingsOf(u.SerializedSceneSettings));
+
+    /// <summary>A universe's time settings; null when it has none or they no longer read.</summary>
+    public static SceneSettings? SceneSettingsOf(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<SceneSettings>(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     // An absent list stays null: the universe then uses the default list (universes before lot 2).
     private static string? SerializeList(IReadOnlyList<string>? list)

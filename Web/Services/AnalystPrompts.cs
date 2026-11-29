@@ -151,61 +151,77 @@ public static class AnalystPrompts
             + "ou écris « Aucune incohérence ».";
     }
 
-    /// <summary>Facts of a sheet shown to the character agent: the latest ones, the rest is kept by the merge.</summary>
-    public const int FactsShownPerCharacter = 8;
+    /// <summary>Facts of a sheet shown to the scene and characters agent: the latest ones.</summary>
+    public const int FactsShownPerCharacter = 3;
 
     /// <summary>
-    /// The character agent: reports what the new page adds to the sheets, which code then merges
-    /// (task 2.8), so a character's evolution carries over without rereading the whole story.
+    /// The scene and characters agent (lots 3 and 7): what the page changes — time, place, who is
+    /// present, and for each character in the page its new facts, names, appearance and
+    /// personality. It only sees the characters of the page (seen live on 29/11/2026: shown the
+    /// fifteen sheets of the run, it read 4 108 tokens and wrote 500), and every change must cite
+    /// the page: the code applies what it can check and rejects the rest.
     /// </summary>
-    /// <param name="previousRoster">The roster after the previous page; empty on the first pages.</param>
-    /// <param name="knownNames">The characters the story started with.</param>
-    public static string Characters(IReadOnlyList<CharacterProfile> previousRoster, IReadOnlyList<string> knownNames)
+    /// <param name="sceneBefore">The scene at the start of the page, as the narrator saw it.</param>
+    /// <param name="timeMode">How the universe tells time.</param>
+    /// <param name="inScene">The register sheets of the characters the page shows.</param>
+    /// <param name="otherNames">The names of the other known characters.</param>
+    /// <param name="appearanceFields">The universe's appearance fields.</param>
+    /// <param name="personalityTraits">The universe's personality traits.</param>
+    public static string SceneAndCharacters(
+        string? sceneBefore,
+        string timeMode,
+        IReadOnlyList<CharacterProfile> inScene,
+        IReadOnlyList<string> otherNames,
+        IReadOnlyList<string> appearanceFields,
+        IReadOnlyList<string> personalityTraits)
     {
         var sb = new StringBuilder();
-        sb.Append("Personnages connus au départ : ")
-          .Append(knownNames.Count > 0 ? string.Join(", ", knownNames) : "(aucun personnage prédéfini)")
-          .Append(".\n\n");
+        sb.Append("SCÈNE AU DÉBUT DE LA PAGE : ").Append(sceneBefore ?? "inconnue").Append(" (").Append(timeMode).Append(").\n\n");
 
-        if (previousRoster.Count > 0)
+        sb.Append("PERSONNAGES CONNUS QUI APPARAISSENT DANS LA PAGE :");
+        if (inScene.Count == 0)
+            sb.Append(" aucun");
+        foreach (var c in inScene)
         {
-            sb.Append("FICHES ACTUELLES (avant la dernière page) :\n");
-            foreach (var c in previousRoster)
-            {
-                sb.Append("- ").Append(c.Name);
-                if (!string.IsNullOrWhiteSpace(c.Role))
-                    sb.Append(" (").Append(c.Role).Append(')');
-                if (!string.IsNullOrWhiteSpace(c.Description))
-                    sb.Append(" : ").Append(c.Description);
-                if (!string.IsNullOrWhiteSpace(c.Evolution))
-                    sb.Append(" | Évolution : ").Append(c.Evolution);
-                if (c.KeyFacts.Count > 0)
-                    sb.Append(" | Faits : ").Append(string.Join(" ; ", c.KeyFacts.TakeLast(FactsShownPerCharacter)));
-                sb.Append('\n');
-            }
-
-            // The sheets are merged by code (task 2.8): the agent only reports what the page adds. Seen
-            // live on 29/11/2026: rewriting every sheet in full had reached 2 249 tokens and 82 s,
-            // past the answer's limit.
-            sb.Append('\n')
-              .Append("Donne UNIQUEMENT ce que la DERNIÈRE PAGE apporte : les personnages qui y apparaissent ou y agissent, ")
-              .Append("et pour chacun ses NOUVEAUX faits marquants (0 à 3), sans recopier ceux déjà listés. ")
-              .Append("Les personnages absents de la page peuvent être omis : leurs fiches sont conservées. ")
-              .Append("Ne mets à jour le rôle, la description ou l'évolution que s'ils changent (sinon laisse-les vides). ")
-              .Append("Garde le nom exact d'une fiche existante.\n");
-        }
-        else
-        {
-            sb.Append("Recense TOUS les personnages présents dans l'histoire (résumé et dernière page).\n");
+            sb.Append("\n- ").Append(c.Name);
+            if (c.Aliases is { Count: > 0 } aliases)
+                sb.Append(" (aussi : ").Append(string.Join(", ", aliases)).Append(')');
+            if (!string.IsNullOrWhiteSpace(c.Summary))
+                sb.Append(" — ").Append(c.Summary.Trim());
+            if (!c.Met)
+                sb.Append(" [pas encore rencontré]");
+            if (c.Appearance is { Count: > 0 } appearance)
+                sb.Append(" | apparence : ").Append(string.Join(" ; ", appearance.Select(a => $"{a.Key} = {a.Value}")));
+            if (c.Personality is { Count: > 0 } personality)
+                sb.Append(" | personnalité : ").Append(string.Join(", ", personality.Select(t => $"{t.Key} {t.Value}")));
+            if (c.KeyFacts.Count > 0)
+                sb.Append(" | faits récents : ").Append(string.Join(" ; ", c.KeyFacts.TakeLast(FactsShownPerCharacter)));
         }
 
-        sb.Append("Pour chacun :\n")
-          .Append("- « Name » : le nom ou un descripteur (ex. « Le Gardien ») ; uniquement des personnes ou des créatures, pas des objets ;\n")
-          .Append("- « Role » : sa fonction narrative (protagoniste, allié, adversaire, mentor…) ;\n")
-          .Append("- « Description » : une description concise (5 à 15 mots) ;\n")
-          .Append("- « Evolution » : comment il évolue au fil de l'histoire (vide si trop tôt) ;\n")
-          .Append("- « KeyFacts » : les faits marquants le concernant (liste courte).\n\n")
-          .Append("Reste strictement factuel : n'invente rien qui ne découle pas du texte.");
+        sb.Append("\n\nAUTRES PERSONNAGES CONNUS, ABSENTS DE LA PAGE : ")
+          .Append(otherNames.Count > 0 ? string.Join(", ", otherNames) : "aucun").Append(".\n")
+          .Append("CHAMPS D'APPARENCE PERMIS : ").Append(string.Join(", ", appearanceFields)).Append(".\n")
+          .Append("TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : ").Append(string.Join(", ", personalityTraits)).Append(".\n\n")
+          .Append("Rends SEULEMENT ce que la DERNIÈRE PAGE change. Le code vérifie tout : une proposition dont le passage ")
+          .Append("cité ne figure pas mot pour mot dans la page est rejetée.\n")
+          .Append("« Scene » :\n")
+          .Append("- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page ")
+          .Append("depuis la fin de la précédente ; 0 si elle enchaîne sans pause ; un saut annoncé (« trois semaines plus tard ») se compte en entier ;\n")
+          .Append("- « Place » : le lieu à la fin de la page ;\n")
+          .Append("- « Present » : les personnages présents à la fin de la page, sous leur nom de fiche.\n")
+          .Append("« Updates » : seulement les personnages connus qui apparaissent dans la page, sous leur nom de fiche exact :\n")
+          .Append("- « Evolution » : une phrase sur où il en est, vide si rien ne change ;\n")
+          .Append("- « NewFacts » : 0 à 3 faits nouveaux et marquants, jamais un fait déjà listé ;\n")
+          .Append("- « NewAliases » : un nom que la page lui donne pour la première fois ;\n")
+          .Append("- « Appearance » : chaque champ d'apparence qui change, avec « Proof » : le passage EXACT de la page qui le montre ;\n")
+          .Append("- « TraitShifts » : pour un trait déjà noté, un écart de -5 à +5, seulement si la page le montre vraiment, ")
+          .Append("avec « Reason » et « Proof » (passage exact) ;\n")
+          .Append("- « InitialTraits » : pour un personnage pas encore rencontré ou un trait sans note, sa note de 0 à 100, ")
+          .Append("seulement si la page la laisse deviner.\n")
+          .Append("« Newcomers » : les personnes ou créatures qui apparaissent pour la première fois (jamais un objet, jamais un ")
+          .Append("personnage connu sous un autre nom) : « Name », « Role », « Summary » (une phrase), « Proof » (le passage exact ")
+          .Append("où il apparaît), « Appearance » et « InitialTraits » d'après la page.\n")
+          .Append("Laisse les listes vides quand rien ne change. N'invente rien que la page ne montre pas.");
 
         return sb.ToString();
     }

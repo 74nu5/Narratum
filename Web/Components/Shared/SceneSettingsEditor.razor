@@ -1,0 +1,68 @@
+@* How a universe tells time, and where its runs start (lot 7), shared by the wizard and the universe editor. *@
+
+<div class="scene-settings">
+    <div class="char-grid">
+        <div>
+            <label class="fld-label">Temps de l'histoire</label>
+            <select class="field" @bind="Draft.Mode">
+                <option value="@SceneSettings.DayMode">Jours et moments (« Jour 3, soir »)</option>
+                <option value="@SceneSettings.CalendarMode">Date et heure</option>
+            </select>
+        </div>
+        <div>
+            <label class="fld-label">Lieu de départ</label>
+            <select class="field" @bind="Draft.StartPlace">
+                <option value="">— aucun lieu —</option>
+                @foreach (var place in Places)
+                {
+                    <option value="@place">@place</option>
+                }
+                @if (!string.IsNullOrWhiteSpace(Draft.StartPlace) && !Places.Contains(Draft.StartPlace))
+                {
+                    <option value="@Draft.StartPlace">@Draft.StartPlace (lieu retiré)</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    @if (Draft.Mode == SceneSettings.CalendarMode)
+    {
+        <div class="char-grid">
+            <div>
+                <label class="fld-label">Date et heure du début</label>
+                <input class="field" type="datetime-local" @bind="Draft.StartDate" />
+            </div>
+            <div>
+                <label class="fld-label">Ère ou calendrier <span class="char-hint">(facultatif)</span></label>
+                <input class="field" @bind="Draft.Era" placeholder="Ex : de l'ère des Verriers" />
+            </div>
+        </div>
+        @if (Draft.CalendarWithoutDate)
+        {
+            <div class="char-hint">Sans date de début, le temps se compte en jours et moments.</div>
+        }
+    }
+    else
+    {
+        <div class="char-grid">
+            <div>
+                <label class="fld-label">Moment du début</label>
+                <select class="field" @bind="Draft.StartMoment">
+                    @foreach (var moment in StoryClock.StartMoments)
+                    {
+                        <option value="@moment">@moment</option>
+                    }
+                </select>
+            </div>
+        </div>
+    }
+    <div class="char-hint">Après chaque page, l'analyste dit combien de temps a passé (un saut de trois semaines compris) ; le code avance l'horloge.</div>
+</div>
+
+@code {
+    /// <summary>Gets or sets the settings being edited.</summary>
+    [Parameter, EditorRequired] public SceneSettingsDraft Draft { get; set; } = new();
+
+    /// <summary>Gets or sets the universe's place names.</summary>
+    [Parameter] public IReadOnlyList<string> Places { get; set; } = [];
+}

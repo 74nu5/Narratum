@@ -133,6 +133,9 @@
                            placeholder="Ex : Retrouver le maître disparu et sceller le verre d'ombre." />
                     <div style="margin-top:6px;font-size:12px;color:var(--text-3)">▸ Le narrateur y tend sans l'atteindre trop vite, et les choix proposés y ramènent.</div>
                 </div>
+                <div style="margin-bottom:20px">
+                    <SceneSettingsEditor Draft="this.sceneDraft" Places="this.PlaceNames" />
+                </div>
                 <label class="fld-label">Première action</label>
                 <textarea class="field" @bind="this.firstAction" style="min-height:120px"
                           placeholder="Ex : Le gardien découvre une page arrachée du registre, écrite de la main de son frère disparu…"></textarea>

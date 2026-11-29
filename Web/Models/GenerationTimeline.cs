@@ -103,7 +103,7 @@ public static class GenerationTimeline
         (Save, "Enregistrement", "Enregistrement de la page…"),
         (PageSummary, "Résumé de page", "Résumé de la page…"),
         (Consistency, "Cohérence", "Vérification de la cohérence…"),
-        (Characters, "Personnages", "Mise à jour des personnages…"),
+        (Characters, "Scène et personnages", "Mise à jour de la scène et des personnages…"),
         (Choices, "Choix", "Préparation des choix…"),
         (Secrets, "Secrets", "Repérage des secrets…"),
         (Image, "Illustration", "Création de l'illustration…"),

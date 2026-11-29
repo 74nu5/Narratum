@@ -85,7 +85,7 @@ public sealed class UiProgressTests
         var steps = GenerationTimeline.FromTraces(traces);
 
         steps.Select(s => s.Name).Should().Equal(
-            "Mémoire", "Narrateur", "Enregistrement", "Résumé de page", "Cohérence", "Personnages", "Choix", "Secrets", "Clôture du chapitre");
+            "Mémoire", "Narrateur", "Enregistrement", "Résumé de page", "Cohérence", "Scène et personnages", "Choix", "Secrets", "Clôture du chapitre");
         steps.Should().OnlyContain(s => s.State == TimelineStepState.Done);
         steps[0].DurationMs.Should().Be(4000, "the catch-up before the narrator is the memory step");
         steps[1].Note.Should().Be("2 204 / 5 943 tokens estimés (37 %)");

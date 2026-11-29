@@ -329,6 +329,9 @@ public record UniverseEntity
 
     /// <summary>Traits de personnalité des fiches, notés de 0 à 100 (liste JSON ; null : la liste par défaut).</summary>
     public string? SerializedPersonalityTraits { get; init; }
+
+    /// <summary>Le temps de l'univers et le lieu de départ de ses parties (JSON ; null : jours et moments, matin).</summary>
+    public string? SerializedSceneSettings { get; init; }
 }
 
 /// <summary>

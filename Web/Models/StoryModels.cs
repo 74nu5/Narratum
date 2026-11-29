@@ -16,7 +16,8 @@ public record StoryCreationRequest(
     string? NarratorRules = null,
     IReadOnlyList<WorldCharacter>? Cast = null,
     IReadOnlyList<string>? AppearanceFields = null,
-    IReadOnlyList<string>? PersonalityTraits = null)
+    IReadOnlyList<string>? PersonalityTraits = null,
+    SceneSettings? Scene = null)
 {
     /// <summary>
     /// Les fiches complètes quand elles sont connues (une partie d'univers), sinon celles tirées de
@@ -42,7 +43,8 @@ public record StoryWorld(
     string? Objective = null,
     string? NarratorRules = null,
     IReadOnlyList<string>? AppearanceFields = null,
-    IReadOnlyList<string>? PersonalityTraits = null)
+    IReadOnlyList<string>? PersonalityTraits = null,
+    SceneSettings? Scene = null)
 {
     /// <summary>Rendu lisible pour un prompt : rien n'est émis quand la bible est vide.</summary>
     public string ToPromptSection()
@@ -135,13 +137,14 @@ public record UniverseInfo(
     string? Objective = null,
     string? NarratorRules = null,
     IReadOnlyList<string>? AppearanceFields = null,
-    IReadOnlyList<string>? PersonalityTraits = null)
+    IReadOnlyList<string>? PersonalityTraits = null,
+    SceneSettings? Scene = null)
 {
     /// <summary>La bible telle qu'elle est injectée dans les prompts.</summary>
     public StoryWorld ToWorld()
         => new(
             this.Name, this.GenreStyle, this.Description, this.NarrativeStyle, this.Characters, this.Locations,
-            this.Prologue, this.Objective, this.NarratorRules, this.AppearanceFields, this.PersonalityTraits);
+            this.Prologue, this.Objective, this.NarratorRules, this.AppearanceFields, this.PersonalityTraits, this.Scene);
 }
 
 /// <summary>

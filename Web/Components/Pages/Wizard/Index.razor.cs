@@ -39,6 +39,7 @@ public partial class Index
     private readonly List<CharacterDraft> characters = [];
     private readonly List<LocationInput> locations = [];
     private readonly CharacterSheetListsDraft sheetLists = new();
+    private readonly SceneSettingsDraft sceneDraft = new();
 
     private IReadOnlyList<CharacterDraft> NamedCharacters =>
         this.characters.Where(c => c.IsNamed).ToList();
@@ -137,7 +138,8 @@ public partial class Index
             Blank(this.objective),
             Blank(this.narratorRules),
             this.sheetLists.AppearanceFields,
-            this.sheetLists.PersonalityTraits);
+            this.sheetLists.PersonalityTraits,
+            this.sceneDraft.ToSettings());
 
         // The generation screen opens on the last writer used: make it the one chosen here.
         await this.Profiles.SetLastWriterModelAsync(this.model);

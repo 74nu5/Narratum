@@ -1,14 +1,47 @@
 namespace Narratum.Orchestration.Models;
 
 /// <summary>
-/// Fiche structurée d'un personnage à un instant de l'histoire.
+/// Fiche d'un personnage à un instant de l'histoire : une entrée du registre de la partie (lot 3).
+/// La partie fixe (nom, résumé, description, secret, rôle) vient de l'univers ou de la première
+/// apparition ; l'état (rencontré, lieu, apparence, personnalité, évolution, faits) change de page
+/// en page, toujours appliqué par le code, chaque changement noté dans <see cref="History"/>.
+/// Les champs ajoutés au lot 3 sont facultatifs : une fiche plus ancienne se relit telle quelle.
 /// </summary>
 public sealed record CharacterProfile(
     string Name,
     string Role,
     string Description,
     string Evolution,
-    IReadOnlyList<string> KeyFacts);
+    IReadOnlyList<string> KeyFacts,
+    IReadOnlyList<string>? Aliases = null,
+    string? Summary = null,
+    string? Secret = null,
+    bool Playable = false,
+    bool FromUniverse = false,
+    bool Met = false,
+    string? Place = null,
+    IReadOnlyDictionary<string, string>? Appearance = null,
+    IReadOnlyDictionary<string, int>? Personality = null,
+    IReadOnlyList<RegisterChange>? History = null);
+
+/// <summary>
+/// Un changement appliqué au registre : de quoi l'annuler et le vérifier.
+/// </summary>
+/// <param name="Page">La page qui l'a produit.</param>
+/// <param name="Kind">« trait », « apparence », « fait », « nom », « lieu », « arrivée ».</param>
+/// <param name="Key">Le trait, le champ… ce qui a changé.</param>
+/// <param name="Before">L'ancienne valeur.</param>
+/// <param name="After">La nouvelle valeur.</param>
+/// <param name="Reason">La raison donnée par l'agent.</param>
+/// <param name="Proof">Le passage de la page qui le montre.</param>
+public sealed record RegisterChange(
+    int Page,
+    string Kind,
+    string Key,
+    string? Before,
+    string? After,
+    string? Reason = null,
+    string? Proof = null);
 
 /// <summary>
 /// Enveloppe de sortie structurée pour l'agent Personnages (racine objet, plus fiable
@@ -96,7 +129,7 @@ public static class StoryCharacters
     /// « Livia » et « Livia Sombreverre » sont la même personne, comme « L'homme voûté » et
     /// « Homme voûté (Commanditaire) » (vu le 29/11) ; « Le Verrier » et « Les Verriers », non.
     /// </summary>
-    private static bool SameCharacter(string a, string b)
+    public static bool SameCharacter(string a, string b)
     {
         var (x, y) = (NameKey(a), NameKey(b));
         if (x.Length == 0 || y.Length == 0)
@@ -112,7 +145,7 @@ public static class StoryCharacters
     private static readonly string[] Articles = ["l'", "l’", "le ", "la ", "les ", "un ", "une "];
 
     /// <summary>Le nom sans précision entre parenthèses, sans article, en minuscules.</summary>
-    private static string NameKey(string name)
+    public static string NameKey(string name)
     {
         var key = System.Text.RegularExpressions.Regex.Replace(name, @"\([^)]*\)", " ").Trim().ToLowerInvariant();
         key = System.Text.RegularExpressions.Regex.Replace(key, @"\s+", " ");
@@ -127,10 +160,11 @@ public static class StoryCharacters
 
     private static string Prefer(string fresh, string old) => string.IsNullOrWhiteSpace(fresh) ? old : fresh;
 
-    private static string Normalize(string fact) => fact.Trim().TrimEnd('.').ToLowerInvariant();
+    /// <summary>Un fait comparable à un autre : sans point final ni casse.</summary>
+    public static string Normalize(string fact) => fact.Trim().TrimEnd('.').ToLowerInvariant();
 
     /// <summary>Garde les premiers faits et les plus récents quand il y en a trop.</summary>
-    private static CharacterProfile Capped(CharacterProfile c)
+    public static CharacterProfile Capped(CharacterProfile c)
         => c.KeyFacts.Count <= MaxFactsPerCharacter
             ? c
             : c with

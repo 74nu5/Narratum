@@ -101,6 +101,16 @@ public interface IStoryRepository
     Task<string?> GetPageChoicesAsync(string slotName, int pageIndex, CancellationToken ct = default);
 
     /// <summary>
+    /// Stores the scene at the end of a page (lot 7), serialized.
+    /// </summary>
+    Task SavePageSceneAsync(string slotName, int pageIndex, string sceneJson, CancellationToken ct = default);
+
+    /// <summary>
+    /// Reads the serialized scene at the end of a page, or null if none was stored.
+    /// </summary>
+    Task<string?> GetPageSceneAsync(string slotName, int pageIndex, CancellationToken ct = default);
+
+    /// <summary>
     /// Stores the author's hidden directive the page was written with (null or blank clears it).
     /// </summary>
     Task SavePageDirectiveAsync(string slotName, int pageIndex, string? directive, CancellationToken ct = default);

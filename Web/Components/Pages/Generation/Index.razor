@@ -132,6 +132,15 @@
                                         <div class="prologue-text">@_runWorld.Prologue</div>
                                     </div>
                                 }
+                                @if (!_isGenerating && SceneDisplay() is { Count: > 0 } scene)
+                                {
+                                    <div class="scene-line" title="La scène à la fin de cette page, tenue par le code">
+                                        @foreach (var part in scene)
+                                        {
+                                            <span>@part</span>
+                                        }
+                                    </div>
+                                }
                                 <div class="prose dropcap">@_currentNarrative@(_isGenerating ? "▋" : string.Empty)</div>
                                 @if (ExpertMode.IsExpertModeEnabled && !_isGenerating && !string.IsNullOrWhiteSpace(_currentPageDirective))
                                 {
@@ -217,7 +226,7 @@
             }
 
             @* Secrets + characters *@
-            @if (!_isGenerating && (VisibleSecrets.Count > 0 || _characters.Count > 0))
+            @if (!_isGenerating && (VisibleSecrets.Count > 0 || VisibleCharacters.Count > 0))
             {
                 <div class="gen-2col-secrets">
                     <div>
@@ -244,11 +253,15 @@
                     <div>
                         <div class="eyebrow" style="margin-bottom:12px">👥 Personnages</div>
                         <div style="display:flex;flex-direction:column;gap:10px">
-                            @foreach (var character in _characters)
+                            @foreach (var character in VisibleCharacters)
                             {
                                 <div class="person">
                                     <div class="person-head">
                                         <span class="person-name">@character.Name</span>
+                                        @if (!character.Met && character.FromUniverse)
+                                        {
+                                            <span class="badge-role" title="Visible en mode Expert seulement">pas encore rencontré</span>
+                                        }
                                         @if (!string.IsNullOrWhiteSpace(character.Role))
                                         {
                                             <span class="badge-role">@character.Role</span>
@@ -783,6 +796,14 @@
     private string _imagePrompt = string.Empty;
     private string _currentPageIntent = string.Empty;
     private string? _currentPageDirective;
+    private SceneState? _currentScene;
+
+    /// <summary>
+    /// The register under the page: a universe character the run has not met yet stays hidden,
+    /// so a secondary character is not spoiled — except in Expert mode (lot 3).
+    /// </summary>
+    private IReadOnlyList<CharacterProfile> VisibleCharacters
+        => ExpertMode.IsExpertModeEnabled ? _characters : [.. _characters.Where(c => c.Met || !c.FromUniverse)];
     private string _authorDirective = string.Empty;
     private bool _keepDirective;
 
@@ -1499,6 +1520,22 @@
         await LoadCharacters(pageIndex);
         await LoadSecrets(pageIndex);
         await LoadImage(pageIndex);
+        _currentScene = await GenService.GetPageSceneAsync(SlotName, pageIndex);
+    }
+
+    /// <summary>The scene at the end of the page on screen: « 🕰 Jour 3, soir », « 📍 la Halle », « 👥 Ilse, le Maître ».</summary>
+    private List<string> SceneDisplay()
+    {
+        var parts = new List<string>();
+        if (_currentScene is not { } scene)
+            return parts;
+        if (StoryClock.Describe(_runWorld?.Scene ?? SceneSettings.Default, scene.ElapsedMinutes) is { } time)
+            parts.Add($"🕰 {time}");
+        if (!string.IsNullOrWhiteSpace(scene.Place))
+            parts.Add($"📍 {scene.Place}");
+        if (scene.Present is { Count: > 0 } present)
+            parts.Add($"👥 {string.Join(", ", present)}");
+        return parts;
     }
 
     /// <param name="intent">The player's action, or the « continuer seul » intent.</param>
@@ -1568,6 +1605,7 @@
             await LoadCharacters(_currentPageIndex); // Character roster for the new page
             await LoadSecrets(_currentPageIndex);    // Revealed/hidden secrets for the new page
             await LoadImage(_currentPageIndex);      // Generated image for the new page
+            _currentScene = await GenService.GetPageSceneAsync(SlotName, _currentPageIndex);
 
             // Show the page as saved: a heading the narrator added is stripped before saving.
             // Its intent and hidden directive too: shown in Expert mode, and replayed by « Régénérer

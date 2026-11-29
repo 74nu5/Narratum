@@ -1,0 +1,181 @@
+namespace Narratum.Web.Models;
+
+using System.Globalization;
+
+/// <summary>
+/// How a universe tells time, and where its runs start (lot 7; decision Q12: the time format is
+/// chosen per universe). Absent for universes made before lot 7: they count days and moments.
+/// </summary>
+/// <param name="Mode"><see cref="SceneSettings.DayMode"/> (« Jour 3, soir ») or <see cref="SceneSettings.CalendarMode"/> (a date and an hour).</param>
+/// <param name="StartMoment">Day mode: the moment of the day a run starts at (« matin »).</param>
+/// <param name="StartDateTime">Calendar mode: the date and hour a run starts at.</param>
+/// <param name="Era">Calendar mode: what follows the year (« de l'ère des Verriers »).</param>
+/// <param name="StartPlace">The place where a run starts, one of the universe's places or free text.</param>
+public sealed record SceneSettings(
+    string Mode = SceneSettings.DayMode,
+    string? StartMoment = null,
+    DateTime? StartDateTime = null,
+    string? Era = null,
+    string? StartPlace = null)
+{
+    /// <summary>« Jour 3, soir ».</summary>
+    public const string DayMode = "jour";
+
+    /// <summary>A date and an hour.</summary>
+    public const string CalendarMode = "calendrier";
+
+    /// <summary>The settings of a universe that has none: days and moments, starting in the morning.</summary>
+    public static SceneSettings Default { get; } = new();
+
+    /// <summary>Gets a value indicating whether this universe counts with a calendar.</summary>
+    public bool IsCalendar => this.Mode == CalendarMode && this.StartDateTime is not null;
+}
+
+/// <summary>
+/// Where a run stands at the end of a page (lot 7): how much time has passed since the start, the
+/// current place, and who is present. Kept with each page, like the character register; going
+/// back to a page restores its scene.
+/// </summary>
+/// <param name="ElapsedMinutes">Minutes since the run started; null when unknown (a run started before lot 7).</param>
+/// <param name="Place">The current place, null when unknown.</param>
+/// <param name="Present">The characters present, by their register name.</param>
+public sealed record SceneState(
+    long? ElapsedMinutes = null,
+    string? Place = null,
+    IReadOnlyList<string>? Present = null)
+{
+    /// <summary>The scene of a run's page 0.</summary>
+    public static SceneState Start(SceneSettings settings) => new(0, string.IsNullOrWhiteSpace(settings.StartPlace) ? null : settings.StartPlace.Trim(), []);
+}
+
+/// <summary>
+/// The story's clock: turns minutes since the start into « Jour 3, soir » or a date, and moves
+/// forward by a duration the analyst reports. The model only says how long; the code counts
+/// (« le code porte l'état »).
+/// </summary>
+public static class StoryClock
+{
+    /// <summary>The moments of a day, in order, with the hour each one starts at.</summary>
+    public static readonly IReadOnlyList<(string Name, int StartHour)> Moments =
+    [
+        ("nuit", 0), ("aube", 5), ("matin", 7), ("midi", 12), ("après-midi", 14), ("soir", 18), ("nuit", 22),
+    ];
+
+    /// <summary>The moments offered when a universe starts its runs (each one once).</summary>
+    public static readonly IReadOnlyList<string> StartMoments = ["aube", "matin", "midi", "après-midi", "soir", "nuit"];
+
+    /// <summary>The units a duration can be given in, and their length in minutes in day mode.</summary>
+    public static readonly IReadOnlyDictionary<string, long> Units = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["minute"] = 1,
+        ["heure"] = 60,
+        ["jour"] = 1440,
+        ["semaine"] = 10_080,
+        ["mois"] = 43_200,
+        ["année"] = 525_600,
+    };
+
+    /// <summary>The most a single page may move the clock by: a jump of years is a choice, ten centuries is a slip.</summary>
+    public const long MaxJumpMinutes = 525_600L * 100;
+
+    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+
+    /// <summary>The minute of the first day a run starts at, in day mode (the start of its moment, plus an hour).</summary>
+    public static int StartMinuteOfDay(SceneSettings settings)
+    {
+        var moment = settings.StartMoment ?? "matin";
+        var hour = Moments.FirstOrDefault(m => string.Equals(m.Name, moment, StringComparison.OrdinalIgnoreCase)).StartHour;
+        return (moment == "nuit" ? 22 : hour + 1) * 60;
+    }
+
+    /// <summary>« Jour 3, soir » or « mardi 12 mars 1888, 20 h 15 de l'ère des Verriers »; null when the time is unknown.</summary>
+    public static string? Describe(SceneSettings settings, long? elapsedMinutes)
+    {
+        if (elapsedMinutes is not { } elapsed)
+            return null;
+
+        if (settings.IsCalendar)
+        {
+            var now = settings.StartDateTime!.Value.AddMinutes(elapsed);
+            var text = now.ToString("dddd d MMMM yyyy, H' h 'mm", French);
+            return string.IsNullOrWhiteSpace(settings.Era) ? text : $"{text} {settings.Era.Trim()}";
+        }
+
+        var absolute = StartMinuteOfDay(settings) + elapsed;
+        var day = 1 + (absolute / 1440);
+        var hourOfDay = (int)(absolute % 1440 / 60);
+        var moment = Moments.Last(m => m.StartHour <= hourOfDay).Name;
+        return $"Jour {day}, {moment}";
+    }
+
+    /// <summary>
+    /// Moves the clock forward: a negative or unknown duration moves nothing, a duration beyond
+    /// <see cref="MaxJumpMinutes"/> is capped. Months and years follow the calendar in calendar mode.
+    /// </summary>
+    public static long? Advance(SceneSettings settings, long? elapsedMinutes, long amount, string? unit)
+    {
+        if (elapsedMinutes is not { } elapsed)
+            return null;
+        if (amount <= 0 || unit is null || !Units.TryGetValue(unit.Trim(), out var minutesPerUnit))
+            return elapsed;
+
+        long step;
+        if (settings.IsCalendar && unit.Trim() is var u && (u.Equals("mois", StringComparison.OrdinalIgnoreCase) || u.Equals("année", StringComparison.OrdinalIgnoreCase)))
+        {
+            var now = settings.StartDateTime!.Value.AddMinutes(elapsed);
+            var count = (int)Math.Min(amount, 1200);
+            var later = u.Equals("mois", StringComparison.OrdinalIgnoreCase) ? now.AddMonths(count) : now.AddYears(Math.Min(count, 100));
+            step = (long)(later - now).TotalMinutes;
+        }
+        else
+        {
+            step = amount > MaxJumpMinutes / minutesPerUnit ? MaxJumpMinutes : amount * minutesPerUnit;
+        }
+
+        return elapsed + Math.Min(step, MaxJumpMinutes);
+    }
+}
+
+/// <summary>A universe's time settings while they are edited (wizard, universe editor).</summary>
+public sealed class SceneSettingsDraft
+{
+    /// <summary>Gets or sets <see cref="SceneSettings.DayMode"/> or <see cref="SceneSettings.CalendarMode"/>.</summary>
+    public string Mode { get; set; } = SceneSettings.DayMode;
+
+    /// <summary>Gets or sets the starting moment (day mode).</summary>
+    public string StartMoment { get; set; } = "matin";
+
+    /// <summary>Gets or sets the starting date and hour (calendar mode).</summary>
+    public DateTime? StartDate { get; set; }
+
+    /// <summary>Gets or sets what follows the year (calendar mode).</summary>
+    public string Era { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the starting place (empty for none).</summary>
+    public string StartPlace { get; set; } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the calendar mode lacks a valid start date (it then counts days).</summary>
+    public bool CalendarWithoutDate => this.Mode == SceneSettings.CalendarMode && this.StartDate is null;
+
+    /// <summary>The draft of a universe's settings (the defaults for one that has none).</summary>
+    public static SceneSettingsDraft From(SceneSettings? settings) => new()
+    {
+        Mode = settings?.Mode ?? SceneSettings.DayMode,
+        StartMoment = settings?.StartMoment ?? "matin",
+        StartDate = settings?.StartDateTime,
+        Era = settings?.Era ?? string.Empty,
+        StartPlace = settings?.StartPlace ?? string.Empty,
+    };
+
+    /// <summary>The settings to save.</summary>
+    public SceneSettings ToSettings()
+    {
+        var calendar = this.Mode == SceneSettings.CalendarMode;
+        return new SceneSettings(
+            calendar ? SceneSettings.CalendarMode : SceneSettings.DayMode,
+            calendar ? null : this.StartMoment,
+            calendar ? this.StartDate : null,
+            calendar && !string.IsNullOrWhiteSpace(this.Era) ? this.Era.Trim() : null,
+            string.IsNullOrWhiteSpace(this.StartPlace) ? null : this.StartPlace.Trim());
+    }
+}
