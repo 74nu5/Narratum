@@ -1,0 +1,52 @@
+@using Narratum.Web.Models
+@* The sentences the consistency agent corrected in the page (lot 10; decision Q15): visible under
+   the page, each one undoable. *@
+
+@if (Corrections.Count > 0)
+{
+    <details class="corrections">
+        <summary>
+            ✎ La Cohérence a corrigé @Active phrase@(Active > 1 ? "s" : null)@(Undone > 0 ? $" ({Undone} annulée{(Undone > 1 ? "s" : null)})" : null)
+        </summary>
+        @for (var i = 0; i < Corrections.Count; i++)
+        {
+            var index = i;
+            var correction = Corrections[i];
+            <div class="correction @(correction.Undone ? "correction-undone" : null)">
+                <div class="correction-before">« @correction.Original »</div>
+                <div class="correction-after">→ « @correction.Corrected »</div>
+                @if (!string.IsNullOrWhiteSpace(correction.Reason))
+                {
+                    <div class="correction-reason">@correction.Reason</div>
+                }
+                @if (correction.Undone)
+                {
+                    <div class="correction-reason">Annulée : la phrase du narrateur a été remise.</div>
+                }
+                else if (CanUndo)
+                {
+                    <button class="btn btn-quiet btn-sm" style="padding-left:0" @onclick="() => OnUndo.InvokeAsync(index)" disabled="@Busy"
+                            title="Remettre la phrase écrite par le narrateur">↶ Annuler cette correction</button>
+                }
+            </div>
+        }
+    </details>
+}
+
+@code {
+    /// <summary>The page's corrections, undone ones included.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<PageCorrection> Corrections { get; set; } = [];
+
+    /// <summary>True when the author may undo them (not while a page is written).</summary>
+    [Parameter] public bool CanUndo { get; set; }
+
+    /// <summary>An undo is being saved.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The correction to undo, by its place in the list.</summary>
+    [Parameter] public EventCallback<int> OnUndo { get; set; }
+
+    private int Undone => Corrections.Count(c => c.Undone);
+
+    private int Active => Corrections.Count - Undone;
+}

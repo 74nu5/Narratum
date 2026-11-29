@@ -147,8 +147,14 @@ public static class AnalystPrompts
             + "Compare surtout les détails concrets, phrase par phrase : tenue et chaussures, objets portés ou tenus, "
             + "blessures, lieux, moment de la journée, qui est présent, ce que chacun sait. Un détail qui change sans "
             + "explication est une incohérence (ex. : pieds nus à une page, en bottes à la suivante).\n"
-            + "Réponds brièvement : une incohérence par ligne, en citant la page et le fait contredit, "
-            + "ou écris « Aucune incohérence ».";
+            + "Un changement que la page explique n'en est pas un (elle retire ses gants : ses mains sont nues). "
+            + "N'invente pas d'incohérence : en cas de doute, n'en signale pas.\n\n"
+            + "Pour chaque incohérence (" + PageCorrector.MaxCorrections + " au plus), dans « Issues » :\n"
+            + "- « Sentence » : la phrase fautive de la DERNIÈRE PAGE, recopiée mot pour mot ;\n"
+            + "- « Contradicts » : le fait contredit, et d'où il vient ;\n"
+            + "- « Correction » : la même phrase corrigée, en changeant le moins de mots possible, même style, même personne ; "
+            + "remplace le détail fautif, n'en ajoute pas un à côté.\n"
+            + "« Issues » vide quand la page est cohérente.";
     }
 
     /// <summary>Facts of a sheet shown to the scene and characters agent: the latest ones.</summary>

@@ -105,6 +105,12 @@ public record PageSnapshotEntity
     public string? SerializedScene { get; init; }
 
     /// <summary>
+    /// Phrases de la page corrigées par l'agent Cohérence (lot 10) : avant, après, raison, et si
+    /// l'auteur a annulé la correction (JSON).
+    /// </summary>
+    public string? SerializedCorrections { get; init; }
+
+    /// <summary>
     /// Output brut LLM avant validation (mode expert).
     /// </summary>
     public string? RawLlmOutput { get; init; }

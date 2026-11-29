@@ -468,6 +468,30 @@ public class StoryRepository : IStoryRepository
             .FirstOrDefaultAsync(ct);
     }
 
+    public async Task SavePageCorrectionsAsync(string slotName, int pageIndex, string correctionsJson, CancellationToken ct = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+
+        var page = await db.PageSnapshots
+            .FirstOrDefaultAsync(p => p.SlotName == slotName && p.PageIndex == pageIndex, ct);
+        if (page == null)
+            return;
+
+        db.Entry(page).CurrentValues.SetValues(page with { SerializedCorrections = correctionsJson });
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<string?> GetPageCorrectionsAsync(string slotName, int pageIndex, CancellationToken ct = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+
+        return await db.PageSnapshots
+            .AsNoTracking()
+            .Where(p => p.SlotName == slotName && p.PageIndex == pageIndex)
+            .Select(p => p.SerializedCorrections)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public async Task SavePageDirectiveAsync(string slotName, int pageIndex, string? directive, CancellationToken ct = default)
     {
         await using var db = await _contextFactory.CreateDbContextAsync(ct);

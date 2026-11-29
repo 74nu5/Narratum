@@ -202,6 +202,12 @@
                 </div>
             }
 
+            @* What the consistency agent corrected in the page, each undoable (lot 10). *@
+            @if (!_isGenerating && !_editing && _corrections.Count > 0)
+            {
+                <CorrectionsNote Corrections="_corrections" CanUndo="!Busy" Busy="_undoingCorrection" OnUndo="UndoCorrectionAsync" />
+            }
+
             @* Page-level actions: correct it, rewrite it, or take it back. *@
             @if (!_isGenerating && !_editing && !string.IsNullOrEmpty(_currentNarrative) && _currentPageIndex > 0)
             {
@@ -767,6 +773,27 @@
 
     // Changes by hand to the register of the latest page (lot 6): the next page starts from them.
     private bool _savingSecrets;
+    private IReadOnlyList<PageCorrection> _corrections = [];
+    private bool _undoingCorrection;
+
+    private async Task LoadCorrections(int pageIndex) => _corrections = await GenService.GetPageCorrectionsAsync(SlotName, pageIndex);
+
+    // Q15: the author disagrees with a correction; the narrator's sentence goes back in the page.
+    private async Task UndoCorrectionAsync(int index)
+    {
+        _undoingCorrection = true;
+        try
+        {
+            if (await GenService.UndoCorrectionAsync(SlotName, _currentPageIndex, index) is { } undone)
+                (_currentNarrative, _corrections) = (undone.Text, undone.Corrections);
+            else
+                _errorMessage = "La phrase corrigée n'est plus dans la page (texte modifié depuis) : rien n'a été annulé.";
+        }
+        finally
+        {
+            _undoingCorrection = false;
+        }
+    }
 
     // The author's change to the page's secrets (lot 9), on any page: each page keeps its own, and
     // the narrator of the pages written after this one reads them.
@@ -1080,6 +1107,7 @@
         _choices = Array.Empty<StoryChoice>();
         _characters = Array.Empty<CharacterProfile>();
         _secrets = Array.Empty<StorySecret>();
+        _corrections = [];
         _agentTraces = Array.Empty<AgentTraceInfo>();
         _pageHistory = new();
         _currentPageIndex = 0;
@@ -1553,6 +1581,7 @@
         await LoadChoices(pageIndex);
         await LoadCharacters(pageIndex);
         await LoadSecrets(pageIndex);
+        await LoadCorrections(pageIndex);
         await LoadImage(pageIndex);
         _currentScene = await GenService.GetPageSceneAsync(SlotName, pageIndex);
     }
@@ -1589,6 +1618,7 @@
         _choices = Array.Empty<StoryChoice>();          // hide stale choices while the next page streams
         _characters = Array.Empty<CharacterProfile>();  // and the previous roster
         _secrets = Array.Empty<StorySecret>();          // and the previous secrets
+        _corrections = [];                              // and the previous corrections
         _currentPageImage = null;                       // and the previous image
         _notice = null;
         _liveSteps = GenerationTimeline.Planned(withImage: !string.IsNullOrEmpty(_selectedImageModel));
@@ -1642,6 +1672,7 @@
             await LoadChoices(_currentPageIndex);    // Next-step choices for the new page
             await LoadCharacters(_currentPageIndex); // Character roster for the new page
             await LoadSecrets(_currentPageIndex);    // Revealed/hidden secrets for the new page
+            await LoadCorrections(_currentPageIndex); // What the consistency agent corrected
             await LoadImage(_currentPageIndex);      // Generated image for the new page
             _currentScene = await GenService.GetPageSceneAsync(SlotName, _currentPageIndex);
 

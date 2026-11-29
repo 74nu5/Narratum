@@ -550,6 +550,84 @@ public class GenerationServiceTests
     }
 
     [Fact]
+    public async Task GenerateNextPageStreamingAsync_Consistency_CorrectsTheSentence_BeforeTheOtherAgentsReadThePage()
+    {
+        // Arrange — the consistency agent finds bare feet where the sheet says boots (lot 10; Q15).
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World");
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 0, "Previous page", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 1,
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 1, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        string? correctedText = null;
+        _mockRepository
+            .Setup(r => r.UpdatePageTextAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, text, _) => correctedText = text)
+            .Returns(Task.CompletedTask);
+        string? savedCorrections = null;
+        _mockRepository
+            .Setup(r => r.SavePageCorrectionsAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, json, _) => savedCorrections = json)
+            .Returns(Task.CompletedTask);
+
+        const string report = """
+            {"Issues":[{"Sentence":"Ilse avance pieds nus.","Contradicts":"Ilse porte des bottes (fiche)","Correction":"Ilse avance dans ses bottes."}]}
+            """;
+        var fakeClient = new FakeStreamingLlmClient("Ilse avance pieds nus. ", "La porte grince.")
+        {
+            Responder = r => (AgentType)r.Metadata["llm.agentType"] == AgentType.Consistency ? report : null,
+        };
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        // Act
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, "Avancer"))
+        {
+        }
+
+        // Assert — the page is corrected and the correction noted; every later agent reads it so.
+        correctedText.Should().Be("Ilse avance dans ses bottes. La porte grince.");
+        System.Text.Json.JsonSerializer.Deserialize<List<PageCorrection>>(savedCorrections!).Should().Equal(
+            new PageCorrection("Ilse avance pieds nus.", "Ilse avance dans ses bottes.", "Ilse porte des bottes (fiche)"));
+        fakeClient.Requests
+            .Where(r => (AgentType)r.Metadata["llm.agentType"] is AgentType.Summary or AgentType.Character or AgentType.Choice)
+            .Should().NotBeEmpty()
+            .And.OnlyContain(r => r.UserPrompt.Contains("Ilse avance dans ses bottes.") && !r.UserPrompt.Contains("pieds nus"));
+    }
+
+    [Fact]
+    public async Task UndoCorrectionAsync_PutsTheSentenceBack_AndKeepsTheCorrectionNoted()
+    {
+        var correction = new PageCorrection("Il ajuste ses lunettes.", "Il ajuste son monocle.", "monocle");
+        _mockRepository
+            .Setup(r => r.GetPageCorrectionsAsync("slot", 2, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(System.Text.Json.JsonSerializer.Serialize(new[] { correction }));
+        _mockRepository
+            .Setup(r => r.LoadPageAsync("slot", 2, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                "slot", 2, "Le Maître entre. Il ajuste son monocle.", "intent", "m", DateTime.UtcNow, StoryState.Create(Id.New(), "W"))));
+
+        var undone = await _service.UndoCorrectionAsync("slot", 2, 0);
+
+        undone!.Value.Text.Should().Be("Le Maître entre. Il ajuste ses lunettes.");
+        undone.Value.Corrections.Should().Equal(correction with { Undone = true });
+        _mockRepository.Verify(r => r.UpdatePageTextAsync("slot", 2, "Le Maître entre. Il ajuste ses lunettes.", It.IsAny<CancellationToken>()));
+        (await _service.UndoCorrectionAsync("slot", 2, 5)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task UpdatePageSecretsAsync_SavesTheAuthorsSecrets_Cleaned()
     {
         string? saved = null;
@@ -762,7 +840,7 @@ public class GenerationServiceTests
         afterPage.Should().OnlyContain(p => p.StartsWith(sharedPrefix, StringComparison.Ordinal));
 
         // The consistency agent checks against the characters' facts and the previous page.
-        var consistency = fakeClient.Requests.Single(r => AgentOf(r) == AgentType.Consistency).UserPrompt;
+        var consistency = fakeClient.Requests.First(r => AgentOf(r) == AgentType.Consistency).UserPrompt;
         consistency.Should().Contain("Livia Sombreverre : Marche pieds nus dans la cendre");
         consistency.Should().Contain("FIN DE LA PAGE PRÉCÉDENTE :\nPrevious page");
 
@@ -1027,7 +1105,7 @@ public class GenerationServiceTests
             .And.BeLessThan(narrator.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal));
         narrator.Should().Contain("- Ilse Varn : porte accessoires = gants de laine")
             .And.Contain("en secret, à ne pas révéler : Elle dessine en dormant.");
-        fakeClient.Requests.Single(r => r.UserPrompt.Contains("=== CONSIGNE : COHÉRENCE")).UserPrompt
+        fakeClient.Requests.First(r => r.UserPrompt.Contains("=== CONSIGNE : COHÉRENCE")).UserPrompt
             .Should().Contain("Au début de la page, Ilse Varn porte : accessoires = gants de laine");
 
         // The fake agent gives no usable report: the clock stays, Ilse (named in the page) is present.
@@ -1064,6 +1142,9 @@ public class GenerationServiceTests
     {
         public List<LlmRequest> Requests { get; } = new();
 
+        /// <summary>An agent's answer for a given request; null falls back to the chunks.</summary>
+        public Func<LlmRequest, string?>? Responder { get; init; }
+
         public string ClientName => "Fake";
 
         public Task<bool> IsHealthyAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
@@ -1071,7 +1152,7 @@ public class GenerationServiceTests
         public Task<Result<LlmResponse>> GenerateAsync(LlmRequest request, CancellationToken cancellationToken = default)
         {
             Requests.Add(request);
-            return Task.FromResult(Result<LlmResponse>.Ok(new LlmResponse(request.RequestId, string.Concat(chunks))));
+            return Task.FromResult(Result<LlmResponse>.Ok(new LlmResponse(request.RequestId, Responder?.Invoke(request) ?? string.Concat(chunks))));
         }
 
         public async IAsyncEnumerable<string> GenerateStreamingAsync(

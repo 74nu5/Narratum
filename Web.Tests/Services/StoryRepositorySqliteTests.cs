@@ -85,6 +85,19 @@ public sealed class StoryRepositorySqliteTests : IDisposable
     }
 
     [Fact]
+    public async Task PageCorrections_AreStoredWithTheirPage()
+    {
+        _dbContext.PageSnapshots.Add(NewPage("slot-c", 1, "Fantasy", new DateTime(2026, 1, 1)));
+        await _dbContext.SaveChangesAsync();
+        var repository = new StoryRepository(_factory, Mock.Of<ISnapshotService>());
+
+        await repository.SavePageCorrectionsAsync("slot-c", 1, """[{"Original":"a","Corrected":"b"}]""");
+
+        (await repository.GetPageCorrectionsAsync("slot-c", 1)).Should().Be("""[{"Original":"a","Corrected":"b"}]""");
+        (await repository.GetPageCorrectionsAsync("slot-c", 2)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task ListStoriesAsync_WithNoStories_ReturnsEmptyList()
     {
         var repository = new StoryRepository(_factory, Mock.Of<ISnapshotService>());
