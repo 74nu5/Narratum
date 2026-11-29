@@ -75,6 +75,8 @@ public sealed class UniverseRepository : IUniverseRepository
             Prologue = universe.Prologue,
             Objective = universe.Objective,
             NarratorRules = universe.NarratorRules,
+            SerializedAppearanceFields = universe.SerializedAppearanceFields,
+            SerializedPersonalityTraits = universe.SerializedPersonalityTraits,
         });
 
         await db.SaveChangesAsync(ct);
@@ -112,6 +114,8 @@ public sealed class UniverseRepository : IUniverseRepository
         Prologue = u.Prologue,
         Objective = u.Objective,
         NarratorRules = u.NarratorRules,
+        SerializedAppearanceFields = u.SerializedAppearanceFields,
+        SerializedPersonalityTraits = u.SerializedPersonalityTraits,
     };
 
     private static Universe ToModel(UniverseEntity e) => new(
@@ -127,5 +131,7 @@ public sealed class UniverseRepository : IUniverseRepository
         e.CreatedAt,
         e.Prologue,
         e.Objective,
-        e.NarratorRules);
+        e.NarratorRules,
+        e.SerializedAppearanceFields,
+        e.SerializedPersonalityTraits);
 }

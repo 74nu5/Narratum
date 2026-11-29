@@ -7,7 +7,8 @@ using Narratum.Web.Services;
 
 public partial class Index
 {
-    private readonly string[] stepTitles = ["Monde", "Genre", "Personnages", "Lieux", "Départ", "Résumé"];
+    // Places come before characters, so a character's « Où le trouver » can offer them.
+    private readonly string[] stepTitles = ["Monde", "Genre", "Lieux", "Personnages", "Départ", "Résumé"];
     private int currentStep;
 
     // Genre catalogue (code → French label).
@@ -35,11 +36,15 @@ public partial class Index
     private IReadOnlyList<ModelOption> localModels = [];
     private IReadOnlyList<AzureSubscriptionInfo> subscriptions = [];
     private string? currentSubscription;
-    private readonly List<CharacterInput> characters = [];
+    private readonly List<CharacterDraft> characters = [];
     private readonly List<LocationInput> locations = [];
+    private readonly CharacterSheetListsDraft sheetLists = new();
 
-    private IReadOnlyList<CharacterInput> NamedCharacters =>
-        this.characters.Where(c => !string.IsNullOrWhiteSpace(c.Name)).ToList();
+    private IReadOnlyList<CharacterDraft> NamedCharacters =>
+        this.characters.Where(c => c.IsNamed).ToList();
+
+    private IReadOnlyList<string> PlaceNames =>
+        [.. this.NamedLocations.Select(l => l.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private IReadOnlyList<LocationInput> NamedLocations =>
         this.locations.Where(l => !string.IsNullOrWhiteSpace(l.Name)).ToList();
@@ -95,11 +100,11 @@ public partial class Index
     private bool CanProceed => this.currentStep switch
     {
         0 => !string.IsNullOrWhiteSpace(this.worldName),
-        2 => this.characters.Count > 0,
         _ => true,
     };
 
-    private bool CanCreate => !string.IsNullOrWhiteSpace(this.worldName) && this.characters.Count > 0;
+    // No minimum cast (decision Q2): a universe may have no character at all.
+    private bool CanCreate => !string.IsNullOrWhiteSpace(this.worldName);
 
     private void NextStep()
     {
@@ -124,13 +129,15 @@ public partial class Index
             this.genre,
             string.IsNullOrWhiteSpace(this.worldDescription) ? null : this.worldDescription,
             string.IsNullOrWhiteSpace(this.narrativeStyle) ? null : this.narrativeStyle,
-            [.. this.characters.Select(c => new WorldCharacter(c.Name, c.Description))],
-            [.. this.locations.Select(l => new WorldPlace(l.Name, l.Description))],
+            [.. this.NamedCharacters.Select(c => c.ToCharacter(this.sheetLists.PersonalityTraits, this.sheetLists.AppearanceFields))],
+            [.. this.NamedLocations.Select(l => new WorldPlace(l.Name.Trim(), l.Description))],
             string.IsNullOrWhiteSpace(this.firstAction) ? null : this.firstAction.Trim(),
             this.model,
             Blank(this.prologue),
             Blank(this.objective),
-            Blank(this.narratorRules));
+            Blank(this.narratorRules),
+            this.sheetLists.AppearanceFields,
+            this.sheetLists.PersonalityTraits);
 
         // The generation screen opens on the last writer used: make it the one chosen here.
         await this.Profiles.SetLastWriterModelAsync(this.model);
@@ -148,13 +155,6 @@ public partial class Index
     }
 
     private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    /// <summary>Character row captured by the wizard form.</summary>
-    public sealed class CharacterInput
-    {
-        public string Name { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-    }
 
     /// <summary>Location row captured by the wizard form.</summary>
     public sealed class LocationInput

@@ -15,7 +15,7 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129181408_AddPageAuthorDirective";
+    public override string LastMigrationId => "20261129183322_AddUniverseCharacterSheetLists";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -283,10 +283,16 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Prologue")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("SerializedAppearanceFields")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("SerializedCharacters")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SerializedLocations")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SerializedPersonalityTraits")
                     .HasColumnType("TEXT");
 
                 b.HasKey("UniverseId");

@@ -42,6 +42,8 @@ public sealed class UniverseService
         string? prologue = null,
         string? objective = null,
         string? narratorRules = null,
+        IReadOnlyList<string>? appearanceFields = null,
+        IReadOnlyList<string>? personalityTraits = null,
         CancellationToken ct = default)
     {
         var universe = new Universe(
@@ -57,7 +59,9 @@ public sealed class UniverseService
             DateTime.UtcNow,
             prologue,
             objective,
-            narratorRules);
+            narratorRules,
+            SerializeList(appearanceFields),
+            SerializeList(personalityTraits));
 
         var created = await this._repository.CreateAsync(universe, ct);
         this._logger.LogInformation("Created universe {UniverseId} ({Name})", created.UniverseId, created.Name);
@@ -79,7 +83,9 @@ public sealed class UniverseService
             universe.CreatedAt,
             universe.Prologue,
             universe.Objective,
-            universe.NarratorRules), ct);
+            universe.NarratorRules,
+            SerializeList(universe.AppearanceFields),
+            SerializeList(universe.PersonalityTraits)), ct);
 
     public Task DeleteAsync(string universeId, CancellationToken ct = default)
         => this._repository.DeleteAsync(universeId, ct);
@@ -124,7 +130,15 @@ public sealed class UniverseService
         u.CreatedAt,
         u.Prologue,
         u.Objective,
-        u.NarratorRules);
+        u.NarratorRules,
+        NullIfEmpty(Deserialize<string>(u.SerializedAppearanceFields)),
+        NullIfEmpty(Deserialize<string>(u.SerializedPersonalityTraits)));
+
+    // An absent list stays null: the universe then uses the default list (universes before lot 2).
+    private static string? SerializeList(IReadOnlyList<string>? list)
+        => list is { Count: > 0 } ? JsonSerializer.Serialize(list) : null;
+
+    private static IReadOnlyList<string>? NullIfEmpty(IReadOnlyList<string> list) => list.Count > 0 ? list : null;
 
     private static IReadOnlyList<T> Deserialize<T>(string? json)
     {

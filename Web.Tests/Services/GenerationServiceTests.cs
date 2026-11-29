@@ -137,6 +137,43 @@ public class GenerationServiceTests
     }
 
     [Fact]
+    public async Task StartRunAsync_FreezesTheFullCharacterSheets_AndTheUniversesLists()
+    {
+        var sheets = new[]
+        {
+            new WorldCharacter("Ilse Varn", "Myope.", Playable: true, Aliases: ["l'apprentie"], Summary: "Apprentie.",
+                Place: "La Tour", Secret: "Elle dessine en dormant.",
+                Personality: new Dictionary<string, int> { ["pudeur"] = 90 },
+                Appearance: new Dictionary<string, string> { ["haut"] = "pull gris" }),
+        };
+        var universe = SampleUniverse("La Tour") with
+        {
+            SerializedCharacters = System.Text.Json.JsonSerializer.Serialize(sheets),
+            SerializedAppearanceFields = """["haut","bas"]""",
+            SerializedPersonalityTraits = """["pudeur","volonté"]""",
+        };
+        var service = CreateServiceWithUniverse(universe);
+        _mockRepository
+            .Setup(r => r.CreateStoryAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<StoryState>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string slot, string _, string _, string _, StoryState _, string _, string _, CancellationToken _) =>
+                Result<StoryMetadata>.Ok(new StoryMetadata(slot, "La Tour", "Fantasy", DateTime.UtcNow, 1)));
+        _mockRepository.Setup(r => r.ListStoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        string? savedWorld = null;
+        _mockRepository
+            .Setup(r => r.SaveStoryWorldAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, json, _) => savedWorld = json)
+            .Returns(Task.CompletedTask);
+
+        await service.StartRunAsync(universe.UniverseId);
+
+        var world = System.Text.Json.JsonSerializer.Deserialize<StoryWorld>(savedWorld!)!;
+        world.Characters.Should().BeEquivalentTo(sheets, "a run keeps the whole sheet, not just the name and description");
+        world.AppearanceFields.Should().Equal("haut", "bas");
+        world.PersonalityTraits.Should().Equal("pudeur", "volonté");
+    }
+
+    [Fact]
     public async Task GetRunWorldAsync_PrefersTheSnapshotTakenWhenTheRunStarted()
     {
         // Retouching a universe must shape the next run, never rewrite what an existing one was
@@ -256,20 +293,21 @@ public class GenerationServiceTests
     }
 
     [Fact]
-    public async Task CreateStoryAsync_WhenNoCharacters_ReturnsFailure()
+    public async Task CreateStoryAsync_WithNoCharacter_Succeeds_TheStoryInventsThem()
     {
-        // Arrange
+        // Decision Q2: no minimum cast.
         var request = new StoryCreationRequest(
             WorldName: "Test",
             GenreStyle: "Fantasy",
             Characters: new List<(string Name, string? Description)>());
+        _mockRepository
+            .Setup(r => r.CreateStoryAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<StoryState>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<StoryMetadata>.Ok(new StoryMetadata("test-slot", "Test", "Fantasy", DateTime.UtcNow, 1)));
 
-        // Act
         var result = await _service.CreateStoryAsync("test-slot", request);
 
-        // Assert
-        var failure = result.Should().BeOfType<Result<string>.Failure>().Subject;
-        failure.Message.Should().Contain("personnage");
+        result.Should().BeOfType<Result<string>.Success>();
     }
 
     [Fact]

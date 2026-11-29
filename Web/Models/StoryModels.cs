@@ -13,7 +13,18 @@ public record StoryCreationRequest(
     string? Model = null,
     string? Prologue = null,
     string? Objective = null,
-    string? NarratorRules = null);
+    string? NarratorRules = null,
+    IReadOnlyList<WorldCharacter>? Cast = null,
+    IReadOnlyList<string>? AppearanceFields = null,
+    IReadOnlyList<string>? PersonalityTraits = null)
+{
+    /// <summary>
+    /// Les fiches complètes quand elles sont connues (une partie d'univers), sinon celles tirées de
+    /// <see cref="Characters"/>, qui ne portent qu'un nom et une description.
+    /// </summary>
+    public IReadOnlyList<WorldCharacter> Sheets
+        => this.Cast ?? [.. this.Characters.Select(c => new WorldCharacter(c.Name, c.Description))];
+}
 
 /// <summary>
 /// La « bible » de l'univers : tout ce que l'auteur a défini à la création et qui ne change
@@ -29,7 +40,9 @@ public record StoryWorld(
     IReadOnlyList<WorldPlace>? Locations = null,
     string? Prologue = null,
     string? Objective = null,
-    string? NarratorRules = null)
+    string? NarratorRules = null,
+    IReadOnlyList<string>? AppearanceFields = null,
+    IReadOnlyList<string>? PersonalityTraits = null)
 {
     /// <summary>Rendu lisible pour un prompt : rien n'est émis quand la bible est vide.</summary>
     public string ToPromptSection()
@@ -58,10 +71,17 @@ public record StoryWorld(
         var characters = (this.Characters ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Name)).ToList();
         if (characters.Count > 0)
         {
+            // Name, other names, summary and description. The rest of the sheet (playable, place,
+            // secret, personality, appearance) reaches the prompts with lots 4 and 5.
             sb.Append("\nPersonnages :");
             foreach (var c in characters)
-                sb.Append("\n- ").Append(c.Name)
-                  .Append(string.IsNullOrWhiteSpace(c.Description) ? string.Empty : $" — {c.Description}");
+            {
+                sb.Append("\n- ").Append(c.Name);
+                if (c.Aliases is { Count: > 0 } aliases)
+                    sb.Append(" (aussi appelé : ").Append(string.Join(", ", aliases)).Append(')');
+                if (c.Portrait() is { Length: > 0 } portrait)
+                    sb.Append(" — ").Append(portrait);
+            }
         }
 
         var places = (this.Locations ?? []).Where(l => !string.IsNullOrWhiteSpace(l.Name)).ToList();
@@ -85,8 +105,11 @@ public record StoryWorld(
         if (!string.IsNullOrWhiteSpace(this.NarratorRules))
             yield return $"Règles du monde : {this.NarratorRules}";
 
-        foreach (var c in (this.Characters ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Description)))
-            yield return $"{c.Name} : {c.Description}";
+        foreach (var c in this.Characters ?? [])
+        {
+            if (c.Portrait() is { Length: > 0 } portrait)
+                yield return $"{c.Name} : {portrait}";
+        }
 
         foreach (var l in (this.Locations ?? []).Where(l => !string.IsNullOrWhiteSpace(l.Description)))
             yield return $"{l.Name} : {l.Description}";
@@ -110,17 +133,57 @@ public record UniverseInfo(
     DateTime CreatedAt,
     string? Prologue = null,
     string? Objective = null,
-    string? NarratorRules = null)
+    string? NarratorRules = null,
+    IReadOnlyList<string>? AppearanceFields = null,
+    IReadOnlyList<string>? PersonalityTraits = null)
 {
     /// <summary>La bible telle qu'elle est injectée dans les prompts.</summary>
     public StoryWorld ToWorld()
         => new(
             this.Name, this.GenreStyle, this.Description, this.NarrativeStyle, this.Characters, this.Locations,
-            this.Prologue, this.Objective, this.NarratorRules);
+            this.Prologue, this.Objective, this.NarratorRules, this.AppearanceFields, this.PersonalityTraits);
 }
 
-/// <summary>Un personnage tel que défini à la création (nom + description libre).</summary>
-public record WorldCharacter(string Name, string? Description = null);
+/// <summary>
+/// La fiche fixe d'un personnage de l'univers (lot 2 ; décisions Q3 à Q10). Les champs ajoutés
+/// au lot 2 sont facultatifs : une fiche plus ancienne (nom + description) se relit telle quelle.
+/// </summary>
+/// <param name="Name">Le nom canonique.</param>
+/// <param name="Description">Rôle, histoire, caractère : le détail.</param>
+/// <param name="Playable">Une partie peut être jouée en l'incarnant.</param>
+/// <param name="Aliases">Les autres noms : surnoms, titres, descripteurs.</param>
+/// <param name="Summary">Une ou deux phrases, toujours données au narrateur.</param>
+/// <param name="Place">Le lieu de l'univers où on le trouve.</param>
+/// <param name="PlaceDetail">Une précision libre sur ce lieu (« la nuit, sur les toits »).</param>
+/// <param name="Secret">Ce que le narrateur sait et le joueur non.</param>
+/// <param name="Personality">La personnalité de départ : trait → score de 0 à 100.</param>
+/// <param name="Appearance">L'apparence de départ : champ → texte.</param>
+public record WorldCharacter(
+    string Name,
+    string? Description = null,
+    bool Playable = false,
+    IReadOnlyList<string>? Aliases = null,
+    string? Summary = null,
+    string? Place = null,
+    string? PlaceDetail = null,
+    string? Secret = null,
+    IReadOnlyDictionary<string, int>? Personality = null,
+    IReadOnlyDictionary<string, string>? Appearance = null)
+{
+    /// <summary>Le résumé puis la description, pour la bible : « Apprentie. Myope, gants de laine. ».</summary>
+    public string Portrait()
+    {
+        var summary = this.Summary?.Trim() ?? string.Empty;
+        var description = this.Description?.Trim() ?? string.Empty;
+        if (summary.Length == 0)
+            return description;
+        if (description.Length == 0)
+            return summary;
+        return summary.EndsWith('.') || summary.EndsWith('!') || summary.EndsWith('?') || summary.EndsWith('…')
+            ? $"{summary} {description}"
+            : $"{summary}. {description}";
+    }
+}
 
 /// <summary>Un lieu tel que défini à la création (nom + description libre).</summary>
 public record WorldPlace(string Name, string? Description = null);

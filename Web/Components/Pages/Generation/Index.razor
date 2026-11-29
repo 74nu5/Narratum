@@ -614,7 +614,15 @@
                         @foreach (var c in _runWorld.Characters)
                         {
                             <div style="font-family:var(--serif);font-size:15.5px;color:var(--text-2);line-height:1.5">
-                                <strong style="color:var(--text)">@c.Name</strong>@(string.IsNullOrWhiteSpace(c.Description) ? "" : $" — {c.Description}")
+                                <strong style="color:var(--text)">@c.Name</strong>@(c.Playable ? " · jouable" : "")@(c.Aliases is { Count: > 0 } aliases ? $" (aussi : {string.Join(", ", aliases)})" : "")@(c.Portrait() is { Length: > 0 } portrait ? $" — {portrait}" : "")
+                                @if (!string.IsNullOrWhiteSpace(c.Place))
+                                {
+                                    <div style="font-size:13.5px;color:var(--text-3)">📍 @c.Place@(string.IsNullOrWhiteSpace(c.PlaceDetail) ? "" : $", {c.PlaceDetail}")</div>
+                                }
+                                @if (ExpertMode.IsExpertModeEnabled && !string.IsNullOrWhiteSpace(c.Secret))
+                                {
+                                    <div style="font-size:13.5px;color:var(--text-3)">🔒 @c.Secret</div>
+                                }
                             </div>
                         }
                     </div>

@@ -45,4 +45,6 @@ public record Universe(
     DateTime CreatedAt = default,
     string? Prologue = null,
     string? Objective = null,
-    string? NarratorRules = null);
+    string? NarratorRules = null,
+    string? SerializedAppearanceFields = null,
+    string? SerializedPersonalityTraits = null);

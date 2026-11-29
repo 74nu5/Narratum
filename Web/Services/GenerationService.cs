@@ -128,11 +128,7 @@ public class GenerationService : IGenerationService
             return Result<string>.Fail("Le nom du monde ne peut pas être vide");
         }
 
-        if (!request.Characters.Any())
-        {
-            _logger.LogWarning("Story creation failed: no characters");
-            return Result<string>.Fail("Au moins un personnage est requis");
-        }
+        // No minimum cast (decision Q2): a universe may have no character, the story invents them.
 
         // Create initial state with characters
         var worldId = Id.New();
@@ -175,11 +171,13 @@ public class GenerationService : IGenerationService
                 request.GenreStyle,
                 request.WorldDescription,
                 request.NarrativeStyle,
-                [.. request.Characters.Select(c => new WorldCharacter(c.Name, c.Description))],
+                request.Sheets,
                 [.. (request.Locations ?? []).Select(l => new WorldPlace(l.Name, l.Description))],
                 request.Prologue,
                 request.Objective,
-                request.NarratorRules);
+                request.NarratorRules,
+                request.AppearanceFields,
+                request.PersonalityTraits);
 
             try
             {
@@ -997,7 +995,9 @@ public class GenerationService : IGenerationService
         Deserialize<Models.WorldPlace>(u.SerializedLocations),
         u.Prologue,
         u.Objective,
-        u.NarratorRules);
+        u.NarratorRules,
+        Deserialize<string>(u.SerializedAppearanceFields) is { Count: > 0 } fields ? fields : null,
+        Deserialize<string>(u.SerializedPersonalityTraits) is { Count: > 0 } traits ? traits : null);
 
     private static IReadOnlyList<T> Deserialize<T>(string? json)
     {
@@ -1034,7 +1034,10 @@ public class GenerationService : IGenerationService
             universe.DefaultModel,
             universe.Prologue,
             universe.Objective,
-            universe.NarratorRules);
+            universe.NarratorRules,
+            characters,
+            world.AppearanceFields,
+            world.PersonalityTraits);
 
         var slotName = $"story-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
         var created = await CreateStoryAsync(slotName, request, ct);

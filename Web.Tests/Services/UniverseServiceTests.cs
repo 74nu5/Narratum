@@ -151,4 +151,47 @@ public sealed class UniverseServiceTests
     [Fact]
     public void TheChoiceAgent_IsToldToHeadForTheObjective()
         => AnalystPrompts.Choices().Should().Contain("objectif");
+
+    // ---------- Character sheets and the universe's lists (lot 2) ----------
+
+    [Fact]
+    public async Task CreateAndUpdate_KeepTheUniversesLists_AndFullSheets()
+    {
+        Universe? created = null;
+        _repository
+            .Setup(r => r.CreateAsync(It.IsAny<Universe>(), It.IsAny<CancellationToken>()))
+            .Callback<Universe, CancellationToken>((u, _) => created = u)
+            .ReturnsAsync((Universe u, CancellationToken _) => u);
+        var ilse = new WorldCharacter("Ilse", Playable: true, Personality: new Dictionary<string, int> { ["pudeur"] = 90 });
+
+        var info = await _service.CreateAsync(
+            "La Tour", "Fantasy", null, null, [ilse], [], null, null,
+            appearanceFields: ["haut", "bas"], personalityTraits: ["pudeur"]);
+
+        info.AppearanceFields.Should().Equal("haut", "bas");
+        info.PersonalityTraits.Should().Equal("pudeur");
+        info.Characters.Single().Should().BeEquivalentTo(ilse);
+
+        Universe? saved = null;
+        _repository
+            .Setup(r => r.UpdateAsync(It.IsAny<Universe>(), It.IsAny<CancellationToken>()))
+            .Callback<Universe, CancellationToken>((u, _) => saved = u)
+            .Returns(Task.CompletedTask);
+        await _service.UpdateAsync(info with { PersonalityTraits = ["volonté"] });
+
+        System.Text.Json.JsonSerializer.Deserialize<List<string>>(saved!.SerializedPersonalityTraits!).Should().Equal("volonté");
+        created!.SerializedAppearanceFields.Should().Be("""["haut","bas"]""");
+    }
+
+    [Fact]
+    public async Task AUniverseWithoutLists_UsesTheDefaults()
+    {
+        GivenUniverseWithCast("[]");
+
+        var info = await _service.GetAsync(UniverseId);
+
+        info!.AppearanceFields.Should().BeNull();
+        CharacterSheet.OrDefault(info.AppearanceFields, CharacterSheet.DefaultAppearanceFields)
+            .Should().Equal(CharacterSheet.DefaultAppearanceFields);
+    }
 }

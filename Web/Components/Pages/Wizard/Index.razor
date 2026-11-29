@@ -97,23 +97,13 @@
                 </div>
                 break;
 
-            case 2:
+            case 3:
                 <h2 style="font-size:23px;margin-bottom:4px">Personnages</h2>
-                <p style="font-size:13px;color:var(--text-3);margin:0 0 22px">Qui peuplera votre récit ? (facultatif)</p>
-                <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
-                    @foreach (var c in this.characters)
-                    {
-                        <div class="editor-row">
-                            <div><label class="fld-label">Nom</label><input class="field" @bind="c.Name" placeholder="Nom" /></div>
-                            <div><label class="fld-label">Description</label><input class="field" @bind="c.Description" placeholder="Rôle, traits…" /></div>
-                            <button class="icon-btn editor-del" title="Retirer" @onclick="() => this.characters.Remove(c)">✕</button>
-                        </div>
-                    }
-                </div>
-                <button class="btn btn-dashed" @onclick="() => this.characters.Add(new())">＋ Ajouter un personnage</button>
+                <p style="font-size:13px;color:var(--text-3);margin:0 0 22px">Qui peuplera votre récit ? (facultatif : sans personnage, le récit les invente) Cochez « Jouable » pour ceux qu'une partie pourra incarner.</p>
+                <CharacterCards Characters="this.characters" Places="this.PlaceNames" Lists="this.sheetLists" />
                 break;
 
-            case 3:
+            case 2:
                 <h2 style="font-size:23px;margin-bottom:4px">Lieux</h2>
                 <p style="font-size:13px;color:var(--text-3);margin:0 0 22px">Les décors marquants de l'aventure. (facultatif)</p>
                 <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
@@ -184,7 +174,9 @@
                     <div style="display:flex;flex-direction:column;gap:6px">
                         @foreach (var c in NamedCharacters)
                         {
-                            <div style="font-family:var(--serif);font-size:15px;color:var(--text-2)"><strong style="color:var(--text)">@c.Name</strong>@(string.IsNullOrWhiteSpace(c.Description) ? "" : $" — {c.Description}")</div>
+                            <div style="font-family:var(--serif);font-size:15px;color:var(--text-2)">
+                                <strong style="color:var(--text)">@c.Name</strong>@(c.Playable ? " · jouable" : "")@(string.IsNullOrWhiteSpace(c.Summary) ? (string.IsNullOrWhiteSpace(c.Description) ? "" : $" — {c.Description}") : $" — {c.Summary}")
+                            </div>
                         }
                     </div>
                 }

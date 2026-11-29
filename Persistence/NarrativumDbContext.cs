@@ -323,6 +323,12 @@ public record UniverseEntity
 
     /// <summary>Règles du monde et consignes au narrateur.</summary>
     public string? NarratorRules { get; init; }
+
+    /// <summary>Champs d'apparence des fiches de personnage (liste JSON ; null : la liste par défaut).</summary>
+    public string? SerializedAppearanceFields { get; init; }
+
+    /// <summary>Traits de personnalité des fiches, notés de 0 à 100 (liste JSON ; null : la liste par défaut).</summary>
+    public string? SerializedPersonalityTraits { get; init; }
 }
 
 /// <summary>
