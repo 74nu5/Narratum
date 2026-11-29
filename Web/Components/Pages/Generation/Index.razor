@@ -1556,8 +1556,14 @@
             await LoadImage(_currentPageIndex);      // Generated image for the new page
 
             // Show the page as saved: a heading the narrator added is stripped before saving.
+            // Its intent and hidden directive too: shown in Expert mode, and replayed by « Régénérer
+            // cette page » right away (they used to keep the previous page's until the next load).
             if (await GenService.LoadPageAsync(SlotName, _currentPageIndex) is Narratum.Core.Result<PageInfo>.Success saved)
+            {
                 _currentNarrative = saved.Value.NarrativeText;
+                _currentPageIntent = saved.Value.IntentDescription;
+                _currentPageDirective = saved.Value.AuthorDirective;
+            }
 
             // Reflect the new page count in the sidebar.
             _library = await LibraryService.ListStoriesAsync();
