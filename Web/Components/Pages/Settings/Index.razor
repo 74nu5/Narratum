@@ -1,0 +1,106 @@
+@page "/parametres"
+@rendermode InteractiveServer
+@inject StoryMemoryService Memory
+@inject LmStudioState LmStudio
+@inject Narratum.Llm.Configuration.LlmClientConfig LlmConfig
+@using Narratum.Llm.LmStudio
+
+<PageTitle>Paramètres - Narratum</PageTitle>
+
+@* Global settings (task 3.9). Room is kept for the Connexions section of decision D6. *@
+<div style="max-width:760px;margin:0 auto;padding:56px 28px 72px">
+    <div class="kicker" style="margin-bottom:12px">Réglages globaux</div>
+    <h1 style="font-size:46px;line-height:1.05;margin-bottom:28px">Paramètres</h1>
+
+    <div class="card" style="padding:26px 28px;margin-bottom:22px">
+        <h2 style="font-size:22px;margin-bottom:6px">Chapitres</h2>
+        <p style="margin:0 0 18px;font-size:13px;color:var(--text-3);line-height:1.55">
+            À la fin de chaque chapitre, ses pages sont résumées et le résumé global de l'histoire est mis à jour :
+            c'est ce que le narrateur garde en mémoire quand l'histoire ne tient plus dans son contexte.
+            Le premier chapitre met l'histoire en place, les suivants sont plus courts.
+            Les chapitres déjà clos gardent leurs pages.
+        </p>
+        <div class="params-grid" style="max-width:420px">
+            <label>Premier chapitre (pages)
+                <input class="field" type="number" min="@ChapterSettings.MinPages" max="@ChapterSettings.MaxPages" @bind="_first" />
+            </label>
+            <label>Chapitres suivants (pages)
+                <input class="field" type="number" min="@ChapterSettings.MinPages" max="@ChapterSettings.MaxPages" @bind="_next" />
+            </label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap">
+            <button class="btn btn-accent btn-sm" @onclick="SaveChaptersAsync">✓ Enregistrer</button>
+            <button class="btn btn-quiet btn-sm" @onclick="ResetChapters">↺ Valeurs par défaut (@ChapterSettings.DefaultFirst puis @ChapterSettings.DefaultNext)</button>
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <span style="font-size:12px;color:var(--text-3)">@_message</span>
+            }
+        </div>
+        <p style="margin:14px 0 0;font-size:12px;color:var(--text-3)">Les résumés se consultent dans les coulisses des agents, en mode expert.</p>
+    </div>
+
+    <div class="card" style="padding:26px 28px">
+        <h2 style="font-size:22px;margin-bottom:6px">Connexions</h2>
+        <p style="margin:0 0 16px;font-size:13px;color:var(--text-3);line-height:1.55">
+            Les serveurs de modèles que Narratum utilise. Pour l'instant, les modèles se chargent dans LM Studio
+            (décision D6) ; leur chargement par l'application et les autres serveurs viendront ici.
+        </p>
+        <div style="font-size:13.5px;line-height:1.7">
+            <div><strong>LM Studio</strong> · <span class="mono" style="font-size:12px">@LlmConfig.LmStudio.BaseUrl</span></div>
+            @if (_catalog is null)
+            {
+                <div style="color:var(--text-3)">Lecture du catalogue…</div>
+            }
+            else if (!_catalog.IsReachable)
+            {
+                <div style="color:var(--text-3)">○ @_catalog.Error</div>
+            }
+            else
+            {
+                <div>● joignable · @_catalog.Models.Count(m => m.IsTextModel) modèles de texte</div>
+                @foreach (var model in _catalog.Models.Where(m => m.IsLoaded == true))
+                {
+                    <div style="color:var(--text-2)">— chargé : @model.DisplayName@(model.Quantization is null ? "" : $" ({model.Quantization})")@(model.LoadedContextLength is { } ctx ? $" · contexte {ctx} tokens" : "")</div>
+                }
+                @if (!_catalog.Models.Any(m => m.IsLoaded == true))
+                {
+                    <div style="color:var(--text-3)">Aucun modèle chargé.</div>
+                }
+            }
+            <div style="color:var(--text-3);margin-top:6px">
+                Raisonnement des modèles : @(LlmConfig.LmStudio.DisableReasoning ? "coupé par Narratum (reasoning_effort « none »)" : "laissé au réglage de chaque modèle")
+            </div>
+        </div>
+        <button class="btn btn-quiet btn-sm" style="margin-top:14px" @onclick="RefreshCatalogAsync">↻ Revérifier</button>
+    </div>
+</div>
+
+@code {
+    private int _first = ChapterSettings.DefaultFirst;
+    private int _next = ChapterSettings.DefaultNext;
+    private string _message = string.Empty;
+    private LmStudioCatalogResult? _catalog;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var settings = await Memory.GetSettingsAsync();
+        (_first, _next) = (settings.FirstChapterPages, settings.NextChapterPages);
+        _catalog = await LmStudio.GetCatalogAsync();
+    }
+
+    private async Task SaveChaptersAsync()
+    {
+        var saved = new ChapterSettings(_first, _next).Clamped();
+        await Memory.SaveSettingsAsync(saved);
+        (_first, _next) = (saved.FirstChapterPages, saved.NextChapterPages);
+        _message = $"Enregistré : {_first} pages, puis {_next}.";
+    }
+
+    private void ResetChapters()
+    {
+        (_first, _next) = (ChapterSettings.DefaultFirst, ChapterSettings.DefaultNext);
+        _message = "Valeurs par défaut rétablies : enregistrez pour les appliquer.";
+    }
+
+    private async Task RefreshCatalogAsync() => _catalog = await LmStudio.GetCatalogAsync(refresh: true);
+}
