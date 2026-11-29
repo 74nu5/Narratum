@@ -15,7 +15,13 @@ public enum SamplingParameter
     TopP = 1 << 1,
     MaxOutputTokens = 1 << 2,
     StopSequences = 1 << 3,
-    All = Temperature | TopP | MaxOutputTokens | StopSequences,
+    TopK = 1 << 4,
+    RepeatPenalty = 1 << 5,
+    PresencePenalty = 1 << 6,
+    FrequencyPenalty = 1 << 7,
+    Seed = 1 << 8,
+    All = Temperature | TopP | MaxOutputTokens | StopSequences
+        | TopK | RepeatPenalty | PresencePenalty | FrequencyPenalty | Seed,
 }
 
 /// <summary>
@@ -51,6 +57,11 @@ public sealed class ModelParameterCapabilities
         ("max_output_tokens", SamplingParameter.MaxOutputTokens),
         ("max_tokens", SamplingParameter.MaxOutputTokens),
         ("stop", SamplingParameter.StopSequences),
+        ("top_k", SamplingParameter.TopK),
+        ("repeat_penalty", SamplingParameter.RepeatPenalty),
+        ("presence_penalty", SamplingParameter.PresencePenalty),
+        ("frequency_penalty", SamplingParameter.FrequencyPenalty),
+        ("seed", SamplingParameter.Seed),
     ];
 
     /// <summary>

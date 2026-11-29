@@ -50,6 +50,7 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
     {
         LlmProviderType.FoundryLocal => "FoundryLocalClient",
         LlmProviderType.Ollama => "OllamaClient",
+        LlmProviderType.LmStudio => "LmStudioClient",
         _ => "ChatClient"
     };
 
@@ -120,7 +121,9 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             var chatResponse = await GetResponseWithParamFallbackAsync(messages, servedModelId, request, cancellationToken);
             stopwatch.Stop();
 
-            var content = chatResponse.Text;
+            // Reasoning models may leave their <think> block in the text when the server doesn't
+            // split it out: it is never part of the answer.
+            var content = ThinkTagFilter.Strip(chatResponse.Text);
             if (string.IsNullOrEmpty(content))
             {
                 return Result<LlmResponse>.Fail("LLM returned empty content");
@@ -163,6 +166,11 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             _logger.LogWarning(ex, "LLM network error: {Message}", ex.Message);
             return Result<LlmResponse>.Fail($"Network error: {ex.Message}");
         }
+        catch (LlmContextExceededException ex)
+        {
+            _logger.LogWarning("LLM context is full for model {Model}", modelName);
+            return Result<LlmResponse>.Fail(ex.Message);
+        }
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex, "LLM invalid operation: {Message}", ex.Message);
@@ -203,7 +211,51 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
         if (!unsupported.HasFlag(SamplingParameter.StopSequences) && request.Parameters.StopTokens.Count > 0)
             options.StopSequences = request.Parameters.StopTokens.ToList();
 
+        if (request.Parameters.PresencePenalty is { } presence && !unsupported.HasFlag(SamplingParameter.PresencePenalty))
+            options.PresencePenalty = (float)presence;
+
+        if (request.Parameters.FrequencyPenalty is { } frequency && !unsupported.HasFlag(SamplingParameter.FrequencyPenalty))
+            options.FrequencyPenalty = (float)frequency;
+
+        if (request.Parameters.Seed is { } seed && !unsupported.HasFlag(SamplingParameter.Seed))
+            options.Seed = seed;
+
+        if (SupportsExtendedSampling)
+            ApplyExtendedSampling(options, request.Parameters, unsupported);
+
         return options;
+    }
+
+    /// <summary>
+    /// <c>top_k</c> and <c>repeat_penalty</c> are not part of the OpenAI API: only servers built on
+    /// llama.cpp (LM Studio) understand them. Sending them anywhere else would just earn a 400.
+    /// </summary>
+    private bool SupportsExtendedSampling => _config.Provider == LlmProviderType.LmStudio;
+
+    /// <summary>
+    /// Adds the non-OpenAI knobs to the request body. The SDK has no property for them, so they
+    /// are patched onto the raw <see cref="OpenAI.Chat.ChatCompletionOptions"/> that
+    /// Microsoft.Extensions.AI then fills with everything else (proven by ExtendedSamplingWireTests).
+    /// </summary>
+    private static void ApplyExtendedSampling(ChatOptions options, LlmParameters parameters, SamplingParameter unsupported)
+    {
+        var topK = unsupported.HasFlag(SamplingParameter.TopK) ? null : parameters.TopK;
+        var repeatPenalty = unsupported.HasFlag(SamplingParameter.RepeatPenalty) ? null : parameters.RepeatPenalty;
+        if (topK is null && repeatPenalty is null)
+            return;
+
+        options.RawRepresentationFactory = _ =>
+        {
+            var raw = new OpenAI.Chat.ChatCompletionOptions();
+#pragma warning disable SCME0001 // JsonPatch is the SDK's escape hatch for fields it does not model.
+            if (topK is { } k)
+                raw.Patch.Set("$.top_k"u8, k);
+
+            if (repeatPenalty is { } penalty)
+                raw.Patch.Set("$.repeat_penalty"u8, penalty);
+#pragma warning restore SCME0001
+            return raw;
+        };
     }
 
     /// <summary>True for HTTP 400/422 — the model rejected a request parameter.</summary>
@@ -230,6 +282,10 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
                 && _capabilities.Learn(servedModelId, ex.Message))
             {
                 // Learned which parameter is unwelcome — rebuild the request without it.
+            }
+            catch (Exception ex) when (ex is not LlmContextExceededException && LlmContextExceededException.Matches(ex))
+            {
+                throw new LlmContextExceededException(ex);
             }
         }
     }
@@ -265,8 +321,9 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
                 if (typed.TryGetResult(out var value))
                     return Result<T>.Ok(value);
 
-                // Native call succeeded but the payload wasn't parseable as T — try tolerant parse.
-                if (StructuredLlm.TryDeserialize<T>(typed.Text, out var parsed))
+                // Native call succeeded but the payload wasn't parseable as T — try tolerant parse,
+                // once any reasoning block left in the text is out of the way.
+                if (StructuredLlm.TryDeserialize<T>(ThinkTagFilter.Strip(typed.Text), out var parsed))
                     return Result<T>.Ok(parsed!);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -304,11 +361,19 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             new(ChatRole.User, request.UserPrompt)
         };
 
+        // A reasoning block must never reach the reader, even when its tags are split across chunks.
+        var thinkFilter = new ThinkTagFilter();
         await foreach (var chunk in StreamWithParamFallbackAsync(messages, servedModelId, request, cancellationToken)
             .WithCancellation(cancellationToken))
         {
-            yield return chunk;
+            var visible = thinkFilter.Push(chunk);
+            if (visible.Length > 0)
+                yield return visible;
         }
+
+        var tail = thinkFilter.Flush();
+        if (tail.Length > 0)
+            yield return tail;
     }
 
     /// <summary>
@@ -343,6 +408,10 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
                     {
                         learned = true;
                         break;
+                    }
+                    catch (Exception ex) when (LlmContextExceededException.Matches(ex))
+                    {
+                        throw new LlmContextExceededException(ex);
                     }
 
                     if (!moved)

@@ -40,6 +40,16 @@ public class NarrativumDbContext : DbContext
     public DbSet<UniverseEntity> Universes { get; set; } = null!;
 
     /// <summary>
+    /// Table des profils de modèle : réglages d'échantillonnage attachés à un modèle (décision D2).
+    /// </summary>
+    public DbSet<ModelProfileEntity> ModelProfiles { get; set; } = null!;
+
+    /// <summary>
+    /// Table des réglages de l'application, en clé / valeur.
+    /// </summary>
+    public DbSet<AppSettingEntity> AppSettings { get; set; } = null!;
+
+    /// <summary>
     /// Configure le modèle EF Core et les relations.
     /// </summary>
     /// <param name="modelBuilder">Builder pour configurer le modèle</param>
@@ -132,6 +142,28 @@ public class NarrativumDbContext : DbContext
         modelBuilder.Entity<PageSnapshotEntity>()
             .HasIndex(p => new { p.SlotName, p.PageIndex })
             .IsUnique();
+
+        // Profils de modèle : une ligne par identifiant de modèle (lmstudio:…, azure:…, local).
+        modelBuilder.Entity<ModelProfileEntity>()
+            .HasKey(p => p.ModelId);
+
+        modelBuilder.Entity<ModelProfileEntity>()
+            .Property(p => p.ModelId)
+            .IsRequired()
+            .HasMaxLength(1000);
+
+        // Réglages de l'application.
+        modelBuilder.Entity<AppSettingEntity>()
+            .HasKey(s => s.Key);
+
+        modelBuilder.Entity<AppSettingEntity>()
+            .Property(s => s.Key)
+            .IsRequired()
+            .HasMaxLength(255);
+
+        modelBuilder.Entity<AppSettingEntity>()
+            .Property(s => s.Value)
+            .IsRequired();
     }
 
     /// <summary>
@@ -268,4 +300,41 @@ public record UniverseEntity
 
     /// <summary>Date de création.</summary>
     public required DateTime CreatedAt { get; init; }
+}
+
+/// <summary>
+/// Réglages d'échantillonnage d'un modèle. Un champ vide reprend la valeur par défaut (la
+/// température de l'agent, ou celle du serveur).
+/// </summary>
+public record ModelProfileEntity
+{
+    /// <summary>Identifiant du modèle, tel qu'il circule dans <c>llm.model</c>.</summary>
+    public required string ModelId { get; init; }
+
+    public double? Temperature { get; init; }
+
+    public double? TopP { get; init; }
+
+    public int? TopK { get; init; }
+
+    public double? RepeatPenalty { get; init; }
+
+    public double? PresencePenalty { get; init; }
+
+    public double? FrequencyPenalty { get; init; }
+
+    public int? MaxTokens { get; init; }
+
+    public long? Seed { get; init; }
+
+    /// <summary>Dernière modification.</summary>
+    public required DateTime UpdatedAt { get; init; }
+}
+
+/// <summary>Un réglage de l'application (clé / valeur).</summary>
+public record AppSettingEntity
+{
+    public required string Key { get; init; }
+
+    public required string Value { get; init; }
 }

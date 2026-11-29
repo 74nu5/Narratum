@@ -18,5 +18,11 @@ public enum LlmProviderType
     /// <summary>
     /// Azure AI Foundry (cloud) — modèles déployés sur Azure, auth Entra ID, endpoint /openai/v1.
     /// </summary>
-    AzureFoundry
+    AzureFoundry,
+
+    /// <summary>
+    /// LM Studio (local, llama.cpp) — API compatible OpenAI ; accepte en plus <c>top_k</c> et
+    /// <c>repeat_penalty</c>.
+    /// </summary>
+    LmStudio
 }

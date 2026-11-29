@@ -53,14 +53,22 @@ public partial class Index
         this.subscriptions = await this.AzureState.GetSubscriptionsAsync();
         this.currentSubscription = this.AzureState.CurrentSubscriptionId;
         await this.RebuildModelListAsync();
-        this.model = this.models.FirstOrDefault()?.Id ?? this.model;
+
+        // The writer used last is the default here too (decision D4).
+        var lastUsed = await this.Profiles.GetLastWriterModelAsync();
+        this.model = !string.IsNullOrWhiteSpace(lastUsed) && this.models.Any(m => m.Id == lastUsed)
+            ? lastUsed
+            : this.models.FirstOrDefault(m => this.LmStudio.Find(m.Id)?.IsLoaded == true)?.Id
+              ?? this.models.FirstOrDefault()?.Id
+              ?? this.model;
     }
 
-    // Merge local Foundry models with the current Azure subscription's chat deployments.
+    // LM Studio first (decision D1), then Foundry Local, then the current Azure subscription.
     private async Task RebuildModelListAsync()
     {
+        var lmStudioModels = await this.LmStudio.GetModelOptionsAsync();
         var azureModels = await this.AzureState.GetAzureModelsAsync();
-        this.models = [.. this.localModels, .. azureModels];
+        this.models = [.. lmStudioModels, .. this.localModels, .. azureModels];
     }
 
     private async Task OnSubscriptionChanged()
@@ -109,7 +117,10 @@ public partial class Index
             string.IsNullOrWhiteSpace(this.firstAction) ? null : this.firstAction.Trim(),
             this.model);
 
-        var run = await this.GenService.StartRunAsync(universe.UniverseId);
+        // The generation screen opens on the last writer used: make it the one chosen here.
+        await this.Profiles.SetLastWriterModelAsync(this.model);
+
+        var run =await this.GenService.StartRunAsync(universe.UniverseId);
         if (run is not Result<StoryRun>.Success success)
             return;
 
