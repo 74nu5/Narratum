@@ -230,6 +230,16 @@ textarea.field { resize: vertical; line-height: 1.5; }
 /* Hidden secrets (Expert only): the author's material, not yet revealed to the reader. */
 .secret-hidden { background: transparent; border-style: dashed; opacity: .78; }
 .secret-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+
+/* Lot 10: what the consistency agent corrected, under the page. */
+.corrections { margin-top: 20px; border: 1px dashed var(--border); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
+.corrections > summary { cursor: pointer; color: var(--text-2); }
+.correction { padding: 10px 0 4px; border-top: 1px dashed var(--border); margin-top: 10px; }
+.correction-before { color: var(--text-3); text-decoration: line-through; font-family: var(--serif); }
+.correction-after { font-family: var(--serif); margin-top: 4px; }
+.correction-reason { color: var(--text-3); font-size: 12.5px; margin-top: 4px; font-style: italic; }
+.correction-undone .correction-before { text-decoration: none; color: inherit; }
+.correction-undone .correction-after { text-decoration: line-through; color: var(--text-3); }
 .secret .person-actions { margin-top: 10px; }
 
 /* ---- Character card ------------------------------------------------------ */

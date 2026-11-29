@@ -593,7 +593,47 @@ public class GenerationService : IGenerationService
         var pageContext = AnalystPrompts.PageContext(
             world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
 
-        // The page's own summary first (step 3): the memory's first level, on the warm prefix.
+        // 3. Consistency agent (lot 10; decision Q15) — checks the page against the bible, the
+        // previous page, the scene, what the characters wear and the facts gathered so far, and
+        // corrects the faulty sentences. The code applies a correction only where it finds the
+        // sentence once and the fix stays a fix; each one is shown under the page and can be undone.
+        // First, so that every agent after it reads the corrected page.
+        Started(GenerationTimeline.Consistency);
+        var consistencyTimer = Stopwatch.StartNew();
+        var consistencyUsage = new LlmUsage();
+        var consistency = await GenerateConsistencyAsync(
+            AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(
+                SceneFacts(sceneLine)
+                    .Concat(CharacterRegister.AppearanceFacts(sceneCharacters))
+                    .Concat(EstablishedFacts(register, storyState)))),
+            analyst, consistencyUsage, ct);
+        var corrected = PageCorrector.Apply(fullText, consistency?.Issues);
+        if (corrected.Applied.Count > 0)
+        {
+            try
+            {
+                await _storyRepository.UpdatePageTextAsync(slotName, newPageIndex, corrected.Text, ct);
+                await _storyRepository.SavePageCorrectionsAsync(slotName, newPageIndex, JsonSerializer.Serialize(corrected.Applied), ct);
+                fullText = corrected.Text;
+                pageContext = AnalystPrompts.PageContext(
+                    world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to save the consistency corrections for page {PageIndex}", newPageIndex);
+            }
+        }
+        consistencyTimer.Stop();
+        traces.Add(new AgentTraceInfo(
+            "Cohérence", "Vérifie le texte contre les faits établis et corrige les phrases fautives",
+            DescribeConsistency(consistency, corrected),
+            consistencyTimer.Elapsed.TotalMilliseconds,
+            analyst,
+            Tokens(consistencyUsage).Prompt,
+            Tokens(consistencyUsage).Completion));
+        Ended(GenerationTimeline.Consistency, traces[^1]);
+
+        // The page's own summary (step 3): the memory's first level, on the warm prefix.
         Started(GenerationTimeline.PageSummary);
         var pageSummary = await RunAgentAsync(
             AgentType.Summary, "Résumé de page", "Résume la page pour la mémoire de l'histoire",
@@ -602,18 +642,6 @@ public class GenerationService : IGenerationService
         Ended(GenerationTimeline.PageSummary, pageSummary);
         if (_memory is not null && UsableOutput(pageSummary.Output) is { } pageSummaryText)
             await _memory.SavePageSummaryAsync(slotName, newPageIndex, pageSummaryText, ct);
-
-        // 3. Consistency agent — checks the page against the bible and the previous page (in the
-        // context), and against the facts the characters' sheets have gathered so far.
-        Started(GenerationTimeline.Consistency);
-        traces.Add(await RunAgentAsync(
-            AgentType.Consistency, "Cohérence", "Vérifie le texte contre les faits établis",
-            AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(
-                SceneFacts(sceneLine)
-                    .Concat(CharacterRegister.AppearanceFacts(sceneCharacters))
-                    .Concat(EstablishedFacts(register, storyState)))),
-            analyst, ct));
-        Ended(GenerationTimeline.Consistency, traces[^1]);
 
         // 4. Scene and characters agent (lots 3 and 7): it sees only the characters of the page and
         // proposes what the page changes; the code checks every proposal against the page and the
@@ -1488,6 +1516,45 @@ public class GenerationService : IGenerationService
         return null;
     }
 
+    /// <summary>The consistency agent's report, or null when it gave nothing usable (the page stays as written).</summary>
+    private async Task<ConsistencyReport?> GenerateConsistencyAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
+    {
+        var request = await AnalystRequestAsync(AgentType.Consistency, prompt, model, ct, usage);
+
+        try
+        {
+            var result = await _llmClient.GenerateStructuredAsync<ConsistencyReport>(request, ct);
+            if (result is Result<ConsistencyReport>.Success success)
+                return success.Value;
+
+            _logger.LogWarning("Consistency agent produced no valid structured output");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Consistency agent failed");
+        }
+
+        return null;
+    }
+
+    /// <summary>The consistency trace: what was found, corrected and refused.</summary>
+    internal static string DescribeConsistency(ConsistencyReport? report, CorrectionOutcome outcome)
+    {
+        if (report is null)
+            return "Réponse de l'agent illisible : la page reste telle qu'écrite.";
+        if (report.Issues is not { Count: > 0 })
+            return "Aucune incohérence.";
+
+        var lines = outcome.Applied
+            .Select(c => $"✓ corrigé : « {c.Original} » → « {c.Corrected} » ({c.Reason})")
+            .Concat(outcome.Rejected.Select(r => $"✗ écarté : {r}"));
+        return string.Join("\n", lines);
+    }
+
     /// <summary>The sheets agent's completion, or null when it gave nothing usable (values then stay neutral).</summary>
     private async Task<SheetCompletion?> GenerateSheetCompletionAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
     {
@@ -1657,6 +1724,41 @@ public class GenerationService : IGenerationService
     /// <summary>
     /// Reads the secrets stored for a page (both revealed and hidden; the UI shows only revealed).
     /// </summary>
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<PageCorrection>> GetPageCorrectionsAsync(string slotName, int pageIndex, CancellationToken ct = default)
+    {
+        var json = await _storyRepository.GetPageCorrectionsAsync(slotName, pageIndex, ct);
+        if (string.IsNullOrWhiteSpace(json))
+            return [];
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<PageCorrection>>(json) ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<(string Text, IReadOnlyList<PageCorrection> Corrections)?> UndoCorrectionAsync(
+        string slotName, int pageIndex, int correction, CancellationToken ct = default)
+    {
+        var corrections = (await GetPageCorrectionsAsync(slotName, pageIndex, ct)).ToList();
+        if (correction < 0 || correction >= corrections.Count || corrections[correction].Undone)
+            return null;
+        if (await LoadPageAsync(slotName, pageIndex, ct) is not Result<PageInfo>.Success page)
+            return null;
+        if (PageCorrector.Undo(page.Value.NarrativeText, corrections[correction]) is not { } text)
+            return null;
+
+        corrections[correction] = corrections[correction] with { Undone = true };
+        await _storyRepository.UpdatePageTextAsync(slotName, pageIndex, text, ct);
+        await _storyRepository.SavePageCorrectionsAsync(slotName, pageIndex, JsonSerializer.Serialize(corrections), ct);
+        return (text, corrections);
+    }
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<StorySecret>> UpdatePageSecretsAsync(
         string slotName, int pageIndex, IReadOnlyList<StorySecret> secrets, CancellationToken ct = default)

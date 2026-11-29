@@ -156,6 +156,16 @@ public interface IGenerationService
     /// ones are dropped and categories normalized; returns what was saved. The next pages' narrator
     /// reads them from there.
     /// </summary>
+    /// <summary>The sentences the consistency agent corrected in a page (lot 10); empty when none.</summary>
+    Task<IReadOnlyList<PageCorrection>> GetPageCorrectionsAsync(string slotName, int pageIndex, CancellationToken ct = default);
+
+    /// <summary>
+    /// Puts back the narrator's sentence of a correction (decision Q15: undoable). Returns the
+    /// page's text and corrections, or null when the corrected sentence is no longer in the page.
+    /// </summary>
+    Task<(string Text, IReadOnlyList<PageCorrection> Corrections)?> UndoCorrectionAsync(
+        string slotName, int pageIndex, int correction, CancellationToken ct = default);
+
     Task<IReadOnlyList<StorySecret>> UpdatePageSecretsAsync(
         string slotName,
         int pageIndex,

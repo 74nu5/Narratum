@@ -20,7 +20,7 @@ public sealed class UiProgressTests
     public void Planned_ListsEveryStepOfAPage_PendingAndInOrder()
     {
         GenerationTimeline.Planned(withImage: false).Select(s => s.Key).Should().Equal(
-            "memoire", "narrateur", "enregistrement", "resume", "coherence", "personnages", "choix", "secrets");
+            "memoire", "narrateur", "enregistrement", "coherence", "resume", "personnages", "choix", "secrets");
         GenerationTimeline.Planned(withImage: true).Select(s => s.Key).Should().EndWith("image");
         GenerationTimeline.Planned(withImage: false).Should().OnlyContain(s => s.State == TimelineStepState.Pending);
     }
@@ -50,7 +50,7 @@ public sealed class UiProgressTests
         GenerationTimeline.Apply(steps, new GenerationProgress(GenerationTimeline.Sheets));
 
         steps.Select(s => s.Key).Should().Equal(
-            "memoire", "narrateur", "enregistrement", "resume", "coherence", "personnages", "fiches", "choix", "secrets");
+            "memoire", "narrateur", "enregistrement", "coherence", "resume", "personnages", "fiches", "choix", "secrets");
         steps.Single(s => s.Key == "fiches").Name.Should().Be("Fiches complétées");
     }
 

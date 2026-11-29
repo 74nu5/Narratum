@@ -111,6 +111,16 @@ public interface IStoryRepository
     Task<string?> GetPageSceneAsync(string slotName, int pageIndex, CancellationToken ct = default);
 
     /// <summary>
+    /// Stores the sentences the consistency agent corrected in a page (lot 10), serialized.
+    /// </summary>
+    Task SavePageCorrectionsAsync(string slotName, int pageIndex, string correctionsJson, CancellationToken ct = default);
+
+    /// <summary>
+    /// Reads the serialized corrections of a page, or null if none was stored.
+    /// </summary>
+    Task<string?> GetPageCorrectionsAsync(string slotName, int pageIndex, CancellationToken ct = default);
+
+    /// <summary>
     /// Stores the author's hidden directive the page was written with (null or blank clears it).
     /// </summary>
     Task SavePageDirectiveAsync(string slotName, int pageIndex, string? directive, CancellationToken ct = default);
