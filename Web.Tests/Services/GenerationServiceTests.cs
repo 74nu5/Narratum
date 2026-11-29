@@ -180,6 +180,48 @@ public class GenerationServiceTests
             It.IsAny<string>(), 0, It.Is<string>(json => json.Contains("\"ElapsedMinutes\":0")), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData("Ilse Varn", "Ilse Varn")]
+    [InlineData("ilse varn", "Ilse Varn")]
+    [InlineData(null, null)]
+    public async Task StartRunAsync_PlaysAPlayableCharacter_OrNobody(string? asked, string? played)
+    {
+        var universe = SampleUniverse("La Tour") with
+        {
+            SerializedCharacters = """[{"Name":"Ilse Varn","Playable":true},{"Name":"Le Maître"}]""",
+            NarrationPerson = "je",
+        };
+        var service = CreateServiceWithUniverse(universe);
+        _mockRepository
+            .Setup(r => r.CreateStoryAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<StoryState>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string slot, string _, string _, string _, StoryState _, string _, string _, CancellationToken _) =>
+                Result<StoryMetadata>.Ok(new StoryMetadata(slot, "La Tour", "Fantasy", DateTime.UtcNow, 1)));
+        _mockRepository.Setup(r => r.ListStoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        string? savedWorld = null;
+        _mockRepository
+            .Setup(r => r.SaveStoryWorldAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, json, _) => savedWorld = json)
+            .Returns(Task.CompletedTask);
+
+        var run = await service.StartRunAsync(universe.UniverseId, asked);
+
+        run.Should().BeOfType<Result<StoryRun>.Success>();
+        var world = System.Text.Json.JsonSerializer.Deserialize<StoryWorld>(savedWorld!)!;
+        world.PlayedCharacter.Should().Be(played);
+        world.NarrationPerson.Should().Be("je");
+    }
+
+    [Fact]
+    public async Task StartRunAsync_RefusesACharacterThatIsNotPlayable()
+    {
+        var universe = SampleUniverse("La Tour") with { SerializedCharacters = """[{"Name":"Ilse Varn","Playable":true},{"Name":"Le Maître"}]""" };
+
+        var run = await CreateServiceWithUniverse(universe).StartRunAsync(universe.UniverseId, "Le Maître");
+
+        run.Should().BeOfType<Result<StoryRun>.Failure>().Which.Message.Should().Contain("n'est pas un personnage jouable");
+    }
+
     [Fact]
     public async Task GetRunWorldAsync_PrefersTheSnapshotTakenWhenTheRunStarted()
     {

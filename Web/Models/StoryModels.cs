@@ -17,7 +17,9 @@ public record StoryCreationRequest(
     IReadOnlyList<WorldCharacter>? Cast = null,
     IReadOnlyList<string>? AppearanceFields = null,
     IReadOnlyList<string>? PersonalityTraits = null,
-    SceneSettings? Scene = null)
+    SceneSettings? Scene = null,
+    string? NarrationPerson = null,
+    string? PlayedCharacter = null)
 {
     /// <summary>
     /// Les fiches complètes quand elles sont connues (une partie d'univers), sinon celles tirées de
@@ -44,7 +46,9 @@ public record StoryWorld(
     string? NarratorRules = null,
     IReadOnlyList<string>? AppearanceFields = null,
     IReadOnlyList<string>? PersonalityTraits = null,
-    SceneSettings? Scene = null)
+    SceneSettings? Scene = null,
+    string? NarrationPerson = null,
+    string? PlayedCharacter = null)
 {
     /// <summary>Rendu lisible pour un prompt : rien n'est émis quand la bible est vide.</summary>
     public string ToPromptSection()
@@ -60,6 +64,11 @@ public record StoryWorld(
 
         if (!string.IsNullOrWhiteSpace(this.NarrativeStyle))
             sb.Append("\nStyle narratif à tenir : ").Append(this.NarrativeStyle);
+
+        // The played character and the person of the story (lot 4): in the bible, so every agent knows
+        // who « je » or « tu » is.
+        if (Narration.PointOfView(this.PlayedCharacter, this.NarrationPerson) is { } pointOfView)
+            sb.Append('\n').Append(pointOfView);
 
         if (!string.IsNullOrWhiteSpace(this.NarratorRules))
             sb.Append("\nRègles du monde et consignes, à respecter impérativement :\n").Append(this.NarratorRules.Trim());
@@ -142,13 +151,18 @@ public record UniverseInfo(
     string? NarratorRules = null,
     IReadOnlyList<string>? AppearanceFields = null,
     IReadOnlyList<string>? PersonalityTraits = null,
-    SceneSettings? Scene = null)
+    SceneSettings? Scene = null,
+    string? NarrationPerson = null)
 {
     /// <summary>La bible telle qu'elle est injectée dans les prompts.</summary>
     public StoryWorld ToWorld()
         => new(
             this.Name, this.GenreStyle, this.Description, this.NarrativeStyle, this.Characters, this.Locations,
-            this.Prologue, this.Objective, this.NarratorRules, this.AppearanceFields, this.PersonalityTraits, this.Scene);
+            this.Prologue, this.Objective, this.NarratorRules, this.AppearanceFields, this.PersonalityTraits, this.Scene,
+            this.NarrationPerson);
+
+    /// <summary>The characters a run may be played as.</summary>
+    public IReadOnlyList<WorldCharacter> Playable => [.. this.Characters.Where(c => c.Playable && !string.IsNullOrWhiteSpace(c.Name))];
 }
 
 /// <summary>

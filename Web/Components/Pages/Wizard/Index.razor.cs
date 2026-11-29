@@ -40,6 +40,10 @@ public partial class Index
     private readonly List<LocationInput> locations = [];
     private readonly CharacterSheetListsDraft sheetLists = new();
     private readonly SceneSettingsDraft sceneDraft = new();
+    private string narrationPerson = Narration.ThirdPerson;
+    private string played = string.Empty;
+
+    private IReadOnlyList<CharacterDraft> PlayableCharacters => this.NamedCharacters.Where(c => c.Playable).ToList();
 
     private IReadOnlyList<CharacterDraft> NamedCharacters =>
         this.characters.Where(c => c.IsNamed).ToList();
@@ -139,12 +143,15 @@ public partial class Index
             Blank(this.narratorRules),
             this.sheetLists.AppearanceFields,
             this.sheetLists.PersonalityTraits,
-            this.sceneDraft.ToSettings());
+            this.sceneDraft.ToSettings(),
+            this.narrationPerson);
 
         // The generation screen opens on the last writer used: make it the one chosen here.
         await this.Profiles.SetLastWriterModelAsync(this.model);
 
-        var run =await this.GenService.StartRunAsync(universe.UniverseId);
+        // The run is played as the chosen character, if it is still playable (lot 4).
+        var playedName = this.PlayableCharacters.Any(c => c.Name.Trim() == this.played) ? this.played : null;
+        var run = await this.GenService.StartRunAsync(universe.UniverseId, playedName);
         if (run is not Result<StoryRun>.Success success)
             return;
 

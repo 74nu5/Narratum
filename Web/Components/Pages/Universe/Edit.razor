@@ -66,6 +66,16 @@
             </div>
 
             <div style="margin-bottom:20px">
+                <label class="fld-label">Personne du récit, quand on incarne un personnage</label>
+                <select class="field" @bind="_narrationPerson">
+                        @foreach (var p in Narration.Persons)
+                        {
+                            <option value="@p.Value">@p.Label</option>
+                        }
+                    </select>
+            </div>
+
+            <div style="margin-bottom:20px">
                 <label class="fld-label">Prologue</label>
                 <textarea class="field" @bind="_prologue" style="min-height:100px"
                           placeholder="Affiché en tête de la page 1 de chaque partie…"></textarea>
@@ -149,6 +159,7 @@
     private readonly List<Row> _locations = [];
     private CharacterSheetListsDraft _sheetLists = new();
     private SceneSettingsDraft _sceneDraft = new();
+    private string _narrationPerson = Narration.ThirdPerson;
 
     private IReadOnlyList<string> PlaceNames
         => [.. _locations.Where(Named).Select(l => l.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)];
@@ -178,6 +189,7 @@
         _characters.AddRange(_universe.Characters.Select(CharacterDraft.From));
         _sheetLists = CharacterSheetListsDraft.From(_universe.AppearanceFields, _universe.PersonalityTraits);
         _sceneDraft = SceneSettingsDraft.From(_universe.Scene);
+        _narrationPerson = Narration.Normalize(_universe.NarrationPerson);
 
         _locations.Clear();
         _locations.AddRange(_universe.Locations.Select(l => new Row { Name = l.Name, Description = l.Description ?? string.Empty }));
@@ -206,6 +218,7 @@
                 AppearanceFields = _sheetLists.AppearanceFields,
                 PersonalityTraits = _sheetLists.PersonalityTraits,
                 Scene = _sceneDraft.ToSettings(),
+                NarrationPerson = _narrationPerson,
                 Locations = [.. _locations.Where(Named).Select(l => new WorldPlace(l.Name.Trim(), l.Description))],
             });
 

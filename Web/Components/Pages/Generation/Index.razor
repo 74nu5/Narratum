@@ -56,6 +56,10 @@
                     <div class="kicker" style="margin-bottom:12px">@_genre</div>
                 }
                 <h1 style="font-size:52px;line-height:1.05">@_displayTitle</h1>
+                @if (!string.IsNullOrWhiteSpace(_runWorld?.PlayedCharacter))
+                {
+                    <div class="played-line">Vous incarnez <strong>@_runWorld.PlayedCharacter</strong></div>
+                }
                 @if (!string.IsNullOrEmpty(_currentPageModel) && !_isGenerating)
                 {
                     <div style="font-size:12.5px;color:var(--text-3);margin-top:12px">Généré avec <strong style="color:var(--text-2)">@ModelBadge(_currentPageModel)</strong>@(string.IsNullOrEmpty(_currentPageImage) ? "" : " · illustration")</div>
@@ -335,7 +339,7 @@
 
                 @* The composer, right under the choices: a click on a choice fills the action. *@
                 <div class="composer">
-                    <label class="fld-label">Votre action</label>
+                    <label class="fld-label">@(string.IsNullOrWhiteSpace(_runWorld?.PlayedCharacter) ? "Votre action" : $"Ce que fait {_runWorld.PlayedCharacter}")</label>
                     <textarea class="field" style="min-height:72px" @bind="_userIntent" @bind:event="oninput" disabled="@_isGenerating"
                               placeholder="Choisissez une suite ci-dessus, ou écrivez la vôtre…"></textarea>
                     <div class="composer-hint">Un clic sur un choix la remplit, à envoyer telle quelle ou à retoucher ; un double-clic l'envoie directement.</div>
@@ -706,7 +710,7 @@
 
         _universeDiverged = _runWorld is not null
             && _liveUniverse is not null
-            && System.Text.Json.JsonSerializer.Serialize(_runWorld)
+            && System.Text.Json.JsonSerializer.Serialize(_runWorld with { PlayedCharacter = null })
                 != System.Text.Json.JsonSerializer.Serialize(_liveUniverse.ToWorld());
     }
 

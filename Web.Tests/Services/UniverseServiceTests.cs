@@ -184,6 +184,23 @@ public sealed class UniverseServiceTests
     }
 
     [Fact]
+    public async Task TheNarrationPerson_IsKept_AndAnUnknownOneBecomesTheThird()
+    {
+        Universe? created = null;
+        _repository
+            .Setup(r => r.CreateAsync(It.IsAny<Universe>(), It.IsAny<CancellationToken>()))
+            .Callback<Universe, CancellationToken>((u, _) => created = u)
+            .ReturnsAsync((Universe u, CancellationToken _) => u);
+
+        var info = await _service.CreateAsync("La Tour", "Fantasy", null, null, [], [], null, null, narrationPerson: "tu");
+        info.NarrationPerson.Should().Be("tu");
+        info.ToWorld().NarrationPerson.Should().Be("tu");
+
+        await _service.CreateAsync("La Tour", "Fantasy", null, null, [], [], null, null, narrationPerson: "vous");
+        created!.NarrationPerson.Should().Be("il");
+    }
+
+    [Fact]
     public async Task AUniverseWithoutLists_UsesTheDefaults()
     {
         GivenUniverseWithCast("[]");

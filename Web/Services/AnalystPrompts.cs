@@ -247,8 +247,10 @@ public static class AnalystPrompts
             : "?";
 
     /// <summary>The choice agent: exactly three ways forward from the page.</summary>
-    public static string Choices() =>
-        "Propose EXACTEMENT 3 suites possibles à la dernière page, nettement différentes les unes des autres, "
+    /// <param name="played">The character the player plays (lot 4): each choice is then one of their actions.</param>
+    public static string Choices(string? played = null) =>
+        (string.IsNullOrWhiteSpace(played) ? string.Empty : $"Le joueur incarne {played.Trim()} : chaque suite est une action de {played.Trim()}.\n")
+        + "Propose EXACTEMENT 3 suites possibles à la dernière page, nettement différentes les unes des autres, "
         + "sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :\n"
         + "- « Text » : l'action, à l'infinitif, 8 à 15 mots ;\n"
         + "- « Description » : la conséquence pressentie, intrigante, 15 à 25 mots.\n"

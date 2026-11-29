@@ -217,8 +217,12 @@ public interface IGenerationService
     /// Starts a new run of a universe: a story seeded from the setting, attached to it, named
     /// « <em>univers</em> — partie N ». The universe's opening action is returned to be replayed.
     /// </summary>
+    /// <param name="universeId">The universe.</param>
+    /// <param name="playedCharacter">The playable character the run is played as (lot 4); null for a story of the group.</param>
+    /// <param name="ct">Cancellation token.</param>
     Task<Result<StoryRun>> StartRunAsync(
         string universeId,
+        string? playedCharacter = null,
         CancellationToken ct = default);
 
     /// <summary>

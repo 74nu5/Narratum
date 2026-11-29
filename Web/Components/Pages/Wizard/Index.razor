@@ -72,6 +72,16 @@
                     <input class="field" @bind="this.narrativeStyle" placeholder="Ex : Phrases courtes, présent de narration ; à la manière de Le Guin…" />
                     <div style="margin-top:6px;font-size:12px;color:var(--text-3)">▸ Ton, rythme, temps du récit ; vous pouvez citer des auteurs à imiter.</div>
                 </div>
+                <div style="margin-bottom:20px">
+                    <label class="fld-label">Personne du récit, quand on incarne un personnage</label>
+                    <select class="field" @bind="this.narrationPerson">
+                        @foreach (var p in Narration.Persons)
+                        {
+                            <option value="@p.Value">@p.Label</option>
+                        }
+                    </select>
+                    <div style="margin-top:6px;font-size:12px;color:var(--text-3)">▸ Sans personnage incarné, le récit suit le groupe à la troisième personne.</div>
+                </div>
                 @if (this.subscriptions.Count > 0)
                 {
                     <div style="margin-bottom:20px">
@@ -171,6 +181,19 @@
                     <span class="chip" style="text-transform:none;letter-spacing:0;font-size:12.5px;padding:6px 13px;background:var(--surface-2)">👥 @NamedCharacters.Count personnage(s)</span>
                     <span class="chip" style="text-transform:none;letter-spacing:0;font-size:12.5px;padding:6px 13px;background:var(--surface-2)">📍 @NamedLocations.Count lieu(x)</span>
                 </div>
+                @if (PlayableCharacters.Count > 0)
+                {
+                    <div style="margin-bottom:20px">
+                        <label class="fld-label">Personnage incarné dans cette première partie</label>
+                        <select class="field" @bind="this.played">
+                            <option value="">Aucun — une histoire de groupe</option>
+                            @foreach (var c in PlayableCharacters)
+                            {
+                                <option value="@c.Name.Trim()">@c.Name.Trim()</option>
+                            }
+                        </select>
+                    </div>
+                }
                 @if (NamedCharacters.Count > 0)
                 {
                     <div class="eyebrow" style="margin-bottom:8px">Distribution</div>

@@ -332,6 +332,9 @@ public record UniverseEntity
 
     /// <summary>Le temps de l'univers et le lieu de départ de ses parties (JSON ; null : jours et moments, matin).</summary>
     public string? SerializedSceneSettings { get; init; }
+
+    /// <summary>Personne du récit quand une partie incarne un personnage : « je », « tu » ou « il ».</summary>
+    public string? NarrationPerson { get; init; }
 }
 
 /// <summary>

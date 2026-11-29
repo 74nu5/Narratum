@@ -196,6 +196,14 @@ public static class CharacterRegister
 
         if (report?.Scene is null)
             present.AddRange(inScene.Where(n => !present.Contains(n)));
+
+        // The played character is in every page they narrate, named or not (lot 4).
+        foreach (var c in register.Where(c => IsPlayed(c, input.PlayedCharacter)))
+        {
+            inScene.Add(c.Name);
+            if (!present.Contains(c.Name))
+                present.Insert(0, c.Name);
+        }
         foreach (var name in present)
             inScene.Add(name);
 
@@ -257,12 +265,16 @@ public static class CharacterRegister
     /// of the previous page, and those the player's action or the hidden directive names.
     /// </summary>
     public static IReadOnlyList<CharacterProfile> ForNarrator(
-        IReadOnlyList<CharacterProfile> register, SceneState sceneBefore, string? requestText)
+        IReadOnlyList<CharacterProfile> register, SceneState sceneBefore, string? requestText, string? played = null)
     {
         var present = new HashSet<string>(sceneBefore.Present ?? [], StringComparer.Ordinal);
         var named = string.IsNullOrWhiteSpace(requestText) ? [] : InScene(register, requestText);
-        return [.. register.Where(c => present.Contains(c.Name) || named.Contains(c))];
+        return [.. register.Where(c => present.Contains(c.Name) || named.Contains(c) || IsPlayed(c, played))];
     }
+
+    /// <summary>The sheet of the played character (lot 4): always in the scene, whatever the page calls them.</summary>
+    public static bool IsPlayed(CharacterProfile c, string? played)
+        => !string.IsNullOrWhiteSpace(played) && StoryCharacters.SameCharacter(c.Name, played);
 
     /// <summary>
     /// The state of the characters in the scene, for the end of the narrator's prompt (lot 5): what
@@ -699,6 +711,7 @@ public static class CharacterRegister
 /// <param name="PersonalityTraits">The universe's traits.</param>
 /// <param name="AppearanceFields">The universe's appearance fields.</param>
 /// <param name="PlaceNames">The universe's places.</param>
+/// <param name="PlayedCharacter">The character the player plays, if any (lot 4).</param>
 public sealed record RegisterInput(
     IReadOnlyList<CharacterProfile> Register,
     SceneState SceneBefore,
@@ -707,7 +720,8 @@ public sealed record RegisterInput(
     string PageText,
     IReadOnlyList<string> PersonalityTraits,
     IReadOnlyList<string> AppearanceFields,
-    IReadOnlyList<string> PlaceNames);
+    IReadOnlyList<string> PlaceNames,
+    string? PlayedCharacter = null);
 
 /// <summary>The register and scene after a page, and what was applied or rejected (Expert trace).</summary>
 public sealed record RegisterOutcome(
