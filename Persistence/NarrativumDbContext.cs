@@ -314,6 +314,15 @@ public record UniverseEntity
 
     /// <summary>Date de création.</summary>
     public required DateTime CreatedAt { get; init; }
+
+    /// <summary>Prologue affiché avant la page 1 de chaque partie et donné au narrateur.</summary>
+    public string? Prologue { get; init; }
+
+    /// <summary>Objectif que le récit poursuit.</summary>
+    public string? Objective { get; init; }
+
+    /// <summary>Règles du monde et consignes au narrateur.</summary>
+    public string? NarratorRules { get; init; }
 }
 
 /// <summary>

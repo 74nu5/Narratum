@@ -10,7 +10,10 @@ public record StoryCreationRequest(
     string? WorldDescription = null,
     string? NarrativeStyle = null,
     List<(string Name, string? Description)>? Locations = null,
-    string? Model = null);
+    string? Model = null,
+    string? Prologue = null,
+    string? Objective = null,
+    string? NarratorRules = null);
 
 /// <summary>
 /// La « bible » de l'univers : tout ce que l'auteur a défini à la création et qui ne change
@@ -23,7 +26,10 @@ public record StoryWorld(
     string? WorldDescription = null,
     string? NarrativeStyle = null,
     IReadOnlyList<WorldCharacter>? Characters = null,
-    IReadOnlyList<WorldPlace>? Locations = null)
+    IReadOnlyList<WorldPlace>? Locations = null,
+    string? Prologue = null,
+    string? Objective = null,
+    string? NarratorRules = null)
 {
     /// <summary>Rendu lisible pour un prompt : rien n'est émis quand la bible est vide.</summary>
     public string ToPromptSection()
@@ -39,6 +45,15 @@ public record StoryWorld(
 
         if (!string.IsNullOrWhiteSpace(this.NarrativeStyle))
             sb.Append("\nStyle narratif à tenir : ").Append(this.NarrativeStyle);
+
+        if (!string.IsNullOrWhiteSpace(this.NarratorRules))
+            sb.Append("\nRègles du monde et consignes, à respecter impérativement :\n").Append(this.NarratorRules.Trim());
+
+        if (!string.IsNullOrWhiteSpace(this.Objective))
+            sb.Append("\nObjectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : ").Append(this.Objective.Trim());
+
+        if (!string.IsNullOrWhiteSpace(this.Prologue))
+            sb.Append("\nPrologue (ce qui précède la page 1, déjà connu du lecteur) :\n").Append(this.Prologue.Trim());
 
         var characters = (this.Characters ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Name)).ToList();
         if (characters.Count > 0)
@@ -67,6 +82,9 @@ public record StoryWorld(
         if (!string.IsNullOrWhiteSpace(this.WorldDescription))
             yield return $"Univers : {this.WorldDescription}";
 
+        if (!string.IsNullOrWhiteSpace(this.NarratorRules))
+            yield return $"Règles du monde : {this.NarratorRules}";
+
         foreach (var c in (this.Characters ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Description)))
             yield return $"{c.Name} : {c.Description}";
 
@@ -89,11 +107,16 @@ public record UniverseInfo(
     IReadOnlyList<WorldPlace> Locations,
     string? OpeningAction,
     string? DefaultModel,
-    DateTime CreatedAt)
+    DateTime CreatedAt,
+    string? Prologue = null,
+    string? Objective = null,
+    string? NarratorRules = null)
 {
     /// <summary>La bible telle qu'elle est injectée dans les prompts.</summary>
     public StoryWorld ToWorld()
-        => new(this.Name, this.GenreStyle, this.Description, this.NarrativeStyle, this.Characters, this.Locations);
+        => new(
+            this.Name, this.GenreStyle, this.Description, this.NarrativeStyle, this.Characters, this.Locations,
+            this.Prologue, this.Objective, this.NarratorRules);
 }
 
 /// <summary>Un personnage tel que défini à la création (nom + description libre).</summary>

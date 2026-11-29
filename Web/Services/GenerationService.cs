@@ -176,7 +176,10 @@ public class GenerationService : IGenerationService
                 request.WorldDescription,
                 request.NarrativeStyle,
                 [.. request.Characters.Select(c => new WorldCharacter(c.Name, c.Description))],
-                [.. (request.Locations ?? []).Select(l => new WorldPlace(l.Name, l.Description))]);
+                [.. (request.Locations ?? []).Select(l => new WorldPlace(l.Name, l.Description))],
+                request.Prologue,
+                request.Objective,
+                request.NarratorRules);
 
             try
             {
@@ -969,7 +972,10 @@ public class GenerationService : IGenerationService
         u.Description,
         u.NarrativeStyle,
         Deserialize<Models.WorldCharacter>(u.SerializedCharacters),
-        Deserialize<Models.WorldPlace>(u.SerializedLocations));
+        Deserialize<Models.WorldPlace>(u.SerializedLocations),
+        u.Prologue,
+        u.Objective,
+        u.NarratorRules);
 
     private static IReadOnlyList<T> Deserialize<T>(string? json)
     {
@@ -1003,7 +1009,10 @@ public class GenerationService : IGenerationService
             universe.Description,
             universe.NarrativeStyle,
             [.. (world.Locations ?? []).Select(l => (l.Name, (string?)l.Description))],
-            universe.DefaultModel);
+            universe.DefaultModel,
+            universe.Prologue,
+            universe.Objective,
+            universe.NarratorRules);
 
         var slotName = $"story-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
         var created = await CreateStoryAsync(slotName, request, ct);

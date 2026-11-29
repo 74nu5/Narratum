@@ -124,6 +124,14 @@
                             }
                             else
                             {
+                                @* The universe's prologue opens the run: shown above its first page only. *@
+                                @if (_currentPageIndex == 1 && !string.IsNullOrWhiteSpace(_runWorld?.Prologue))
+                                {
+                                    <div class="prologue">
+                                        <div class="eyebrow" style="margin-bottom:8px">Prologue</div>
+                                        <div class="prologue-text">@_runWorld.Prologue</div>
+                                    </div>
+                                }
                                 <div class="prose dropcap">@_currentNarrative@(_isGenerating ? "▋" : string.Empty)</div>
                             }
 
@@ -556,6 +564,24 @@
                 {
                     <div class="eyebrow" style="margin-bottom:7px">Le monde</div>
                     <p style="font-family:var(--serif);font-size:16px;line-height:1.6;color:var(--text-2);margin:0 0 24px">@_runWorld.WorldDescription</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_runWorld.NarratorRules))
+                {
+                    <div class="eyebrow" style="margin-bottom:7px">Règles et consignes</div>
+                    <p style="font-family:var(--serif);font-size:16px;line-height:1.6;color:var(--text-2);margin:0 0 24px;white-space:pre-line">@_runWorld.NarratorRules</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_runWorld.Objective))
+                {
+                    <div class="eyebrow" style="margin-bottom:7px">Objectif</div>
+                    <p style="font-family:var(--serif);font-size:16px;line-height:1.6;color:var(--text-2);margin:0 0 24px">@_runWorld.Objective</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_runWorld.Prologue))
+                {
+                    <div class="eyebrow" style="margin-bottom:7px">Prologue</div>
+                    <p style="font-family:var(--serif);font-size:16px;line-height:1.6;color:var(--text-2);margin:0 0 24px;white-space:pre-line">@_runWorld.Prologue</p>
                 }
 
                 @if (_runWorld.Characters is { Count: > 0 })

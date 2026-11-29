@@ -44,9 +44,14 @@
                     <label class="fld-label">Nom du monde <span class="fld-req">*</span></label>
                     <input class="field" @bind="this.worldName" @bind:event="oninput" placeholder="Ex : Le Commandement Stargate" />
                 </div>
-                <div>
+                <div style="margin-bottom:20px">
                     <label class="fld-label">Description du monde</label>
-                    <textarea class="field" @bind="this.worldDescription" style="min-height:120px" placeholder="Ambiance, époque, règles, ton…"></textarea>
+                    <textarea class="field" @bind="this.worldDescription" style="min-height:120px" placeholder="Le décor : lieux, époque, ambiance…"></textarea>
+                </div>
+                <div>
+                    <label class="fld-label">Règles et consignes au narrateur (optionnel)</label>
+                    <textarea class="field" @bind="this.narratorRules" style="min-height:100px"
+                              placeholder="Les lois du monde et ce que le narrateur doit faire ou éviter. Ex : Crier fissure le verre. Ne jamais tuer un personnage sans que le joueur l'ait choisi."></textarea>
                 </div>
                 break;
 
@@ -64,7 +69,8 @@
                 </div>
                 <div style="margin-bottom:20px">
                     <label class="fld-label">Style narratif (optionnel)</label>
-                    <input class="field" @bind="this.narrativeStyle" placeholder="Ex : Épique, sombre, humoristique…" />
+                    <input class="field" @bind="this.narrativeStyle" placeholder="Ex : Phrases courtes, présent de narration ; à la manière de Le Guin…" />
+                    <div style="margin-top:6px;font-size:12px;color:var(--text-3)">▸ Ton, rythme, temps du récit ; vous pouvez citer des auteurs à imiter.</div>
                 </div>
                 @if (this.subscriptions.Count > 0)
                 {
@@ -124,8 +130,19 @@
                 break;
 
             case 4:
-                <h2 style="font-size:23px;margin-bottom:4px">Première page</h2>
-                <p style="font-size:13px;color:var(--text-3);margin:0 0 22px">Par quoi l'histoire commence-t-elle ? (facultatif — vous pourrez aussi l'écrire plus tard)</p>
+                <h2 style="font-size:23px;margin-bottom:4px">Le départ</h2>
+                <p style="font-size:13px;color:var(--text-3);margin:0 0 22px">Ce qui précède l'histoire, ce qu'elle poursuit, et par quoi elle commence. (tout est facultatif)</p>
+                <div style="margin-bottom:20px">
+                    <label class="fld-label">Prologue</label>
+                    <textarea class="field" @bind="this.prologue" style="min-height:110px"
+                              placeholder="Affiché en tête de la page 1 de chaque partie. Ex : Depuis cinq ans, le maître de Livia a disparu dans le lac…"></textarea>
+                </div>
+                <div style="margin-bottom:20px">
+                    <label class="fld-label">Objectif de l'histoire</label>
+                    <input class="field" @bind="this.objective"
+                           placeholder="Ex : Retrouver le maître disparu et sceller le verre d'ombre." />
+                    <div style="margin-top:6px;font-size:12px;color:var(--text-3)">▸ Le narrateur y tend sans l'atteindre trop vite, et les choix proposés y ramènent.</div>
+                </div>
                 <label class="fld-label">Première action</label>
                 <textarea class="field" @bind="this.firstAction" style="min-height:120px"
                           placeholder="Ex : Le gardien découvre une page arrachée du registre, écrite de la main de son frère disparu…"></textarea>
@@ -143,6 +160,18 @@
                     <div style="grid-column:1/-1"><div class="eyebrow" style="margin-bottom:3px">Description</div><div style="font-family:var(--serif);font-size:15px;color:var(--text-2);line-height:1.5">@(string.IsNullOrWhiteSpace(this.worldDescription) ? "Aucune description." : this.worldDescription)</div></div>
                     <div><div class="eyebrow" style="margin-bottom:3px">Style</div><div style="font-family:var(--serif);font-size:15px;color:var(--text-2)">@(string.IsNullOrWhiteSpace(this.narrativeStyle) ? "—" : this.narrativeStyle)</div></div>
                     <div><div class="eyebrow" style="margin-bottom:3px">Modèle</div><div style="font-family:var(--serif);font-size:15px;color:var(--text-2)">@ModelDisplay.Badge(this.model, this.models)</div></div>
+                    @if (!string.IsNullOrWhiteSpace(this.narratorRules))
+                    {
+                        <div style="grid-column:1/-1"><div class="eyebrow" style="margin-bottom:3px">Règles et consignes</div><div style="font-family:var(--serif);font-size:15px;color:var(--text-2);line-height:1.5;white-space:pre-line">@this.narratorRules</div></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(this.prologue))
+                    {
+                        <div style="grid-column:1/-1"><div class="eyebrow" style="margin-bottom:3px">Prologue</div><div style="font-family:var(--serif);font-size:15px;color:var(--text-2);line-height:1.5;white-space:pre-line">@this.prologue</div></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(this.objective))
+                    {
+                        <div style="grid-column:1/-1"><div class="eyebrow" style="margin-bottom:3px">Objectif</div><div style="font-family:var(--serif);font-size:15px;color:var(--text-2);line-height:1.5">@this.objective</div></div>
+                    }
                     <div style="grid-column:1/-1"><div class="eyebrow" style="margin-bottom:3px">Première page</div><div style="font-family:var(--serif);font-size:15px;color:var(--text-2);line-height:1.5">@(string.IsNullOrWhiteSpace(this.firstAction) ? "— à écrire depuis l'écran de génération —" : this.firstAction)</div></div>
                 </div>
                 <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">

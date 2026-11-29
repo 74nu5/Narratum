@@ -72,6 +72,9 @@ public sealed class UniverseRepository : IUniverseRepository
             SerializedLocations = universe.SerializedLocations,
             OpeningAction = universe.OpeningAction,
             DefaultModel = universe.DefaultModel,
+            Prologue = universe.Prologue,
+            Objective = universe.Objective,
+            NarratorRules = universe.NarratorRules,
         });
 
         await db.SaveChangesAsync(ct);
@@ -106,6 +109,9 @@ public sealed class UniverseRepository : IUniverseRepository
         OpeningAction = u.OpeningAction,
         DefaultModel = u.DefaultModel,
         CreatedAt = u.CreatedAt,
+        Prologue = u.Prologue,
+        Objective = u.Objective,
+        NarratorRules = u.NarratorRules,
     };
 
     private static Universe ToModel(UniverseEntity e) => new(
@@ -118,5 +124,8 @@ public sealed class UniverseRepository : IUniverseRepository
         e.SerializedLocations,
         e.OpeningAction,
         e.DefaultModel,
-        e.CreatedAt);
+        e.CreatedAt,
+        e.Prologue,
+        e.Objective,
+        e.NarratorRules);
 }

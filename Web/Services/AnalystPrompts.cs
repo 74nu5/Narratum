@@ -216,6 +216,7 @@ public static class AnalystPrompts
         + "sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :\n"
         + "- « Text » : l'action, à l'infinitif, 8 à 15 mots ;\n"
         + "- « Description » : la conséquence pressentie, intrigante, 15 à 25 mots.\n"
+        + "Si la bible fixe un objectif à l'histoire, au moins une des trois suites doit en rapprocher le récit.\n"
         + "Adapte le ton à celui du récit.";
 
     /// <summary>The secret agent: what the reader just learned, and what only the narrator knows.</summary>

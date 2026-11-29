@@ -101,6 +101,42 @@ public class GenerationServiceTests
         "univers-1", name, "Fantasy", "Version courante", null, "[]", "[]", null, null, DateTime.UtcNow);
 
     [Fact]
+    public async Task StartRunAsync_FreezesThePrologueTheObjectiveAndTheRules_InTheRunsBible()
+    {
+        // One character: a run still needs one until lot 2 lifts that rule (decision Q2).
+        var universe = SampleUniverse("Le Pont des Verriers") with
+        {
+            SerializedCharacters = """[{"Name":"Livia"}]""",
+            Prologue = "Depuis cinq ans, le maître a disparu.",
+            Objective = "Retrouver le maître.",
+            NarratorRules = "Crier fissure le verre.",
+        };
+        var service = CreateServiceWithUniverse(universe);
+
+        _mockRepository
+            .Setup(r => r.CreateStoryAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<StoryState>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string slot, string _, string _, string _, StoryState _, string _, string _, CancellationToken _) =>
+                Result<StoryMetadata>.Ok(new StoryMetadata(slot, "Le Pont des Verriers", "Fantasy", DateTime.UtcNow, 1)));
+        _mockRepository
+            .Setup(r => r.ListStoriesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        string? savedWorld = null;
+        _mockRepository
+            .Setup(r => r.SaveStoryWorldAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, json, _) => savedWorld = json)
+            .Returns(Task.CompletedTask);
+
+        var run = await service.StartRunAsync(universe.UniverseId);
+
+        run.Should().BeOfType<Result<StoryRun>.Success>();
+        var world = System.Text.Json.JsonSerializer.Deserialize<StoryWorld>(savedWorld!);
+        world!.Prologue.Should().Be("Depuis cinq ans, le maître a disparu.");
+        world.Objective.Should().Be("Retrouver le maître.");
+        world.NarratorRules.Should().Be("Crier fissure le verre.");
+    }
+
+    [Fact]
     public async Task GetRunWorldAsync_PrefersTheSnapshotTakenWhenTheRunStarted()
     {
         // Retouching a universe must shape the next run, never rewrite what an existing one was

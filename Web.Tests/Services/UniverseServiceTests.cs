@@ -79,4 +79,76 @@ public sealed class UniverseServiceTests
 
         (await _service.AddCharacterAsync(UniverseId, new WorldCharacter("Orvane"))).Should().BeFalse();
     }
+
+    // ---------- Prologue, objective and narrator rules (lot 1) ----------
+
+    [Fact]
+    public async Task CreateAsync_KeepsThePrologueTheObjectiveAndTheRules()
+    {
+        Universe? created = null;
+        _repository
+            .Setup(r => r.CreateAsync(It.IsAny<Universe>(), It.IsAny<CancellationToken>()))
+            .Callback<Universe, CancellationToken>((u, _) => created = u)
+            .ReturnsAsync((Universe u, CancellationToken _) => u);
+
+        var info = await _service.CreateAsync(
+            "Le Pont des Verriers", "Fantasy", "Une cité de verre", null, [], [], null, null,
+            prologue: "Depuis cinq ans, le maître a disparu.",
+            objective: "Retrouver le maître.",
+            narratorRules: "Crier fissure le verre.");
+
+        created!.Prologue.Should().Be("Depuis cinq ans, le maître a disparu.");
+        created.Objective.Should().Be("Retrouver le maître.");
+        created.NarratorRules.Should().Be("Crier fissure le verre.");
+        info.ToWorld().Should().BeEquivalentTo(new
+        {
+            Prologue = "Depuis cinq ans, le maître a disparu.",
+            Objective = "Retrouver le maître.",
+            NarratorRules = "Crier fissure le verre.",
+        });
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsThePrologueTheObjectiveAndTheRules()
+    {
+        Universe? saved = null;
+        _repository
+            .Setup(r => r.UpdateAsync(It.IsAny<Universe>(), It.IsAny<CancellationToken>()))
+            .Callback<Universe, CancellationToken>((u, _) => saved = u)
+            .Returns(Task.CompletedTask);
+
+        await _service.UpdateAsync(new UniverseInfo(
+            UniverseId, "Le Pont des Verriers", "Fantasy", null, null, [], [], null, null, DateTime.UtcNow,
+            Prologue: "P", Objective: "O", NarratorRules: "R"));
+
+        saved!.Prologue.Should().Be("P");
+        saved.Objective.Should().Be("O");
+        saved.NarratorRules.Should().Be("R");
+    }
+
+    [Fact]
+    public void TheBible_GivesTheRulesTheObjectiveAndThePrologue_ToEveryPrompt()
+    {
+        var world = new StoryWorld(
+            "Le Pont des Verriers", "Fantasy", "Une cité de verre", "Phrases courtes",
+            Prologue: "Depuis cinq ans, le maître a disparu.",
+            Objective: "Retrouver le maître.",
+            NarratorRules: "Crier fissure le verre.");
+
+        var section = world.ToPromptSection();
+
+        section.Should().Contain("Règles du monde et consignes, à respecter impérativement :\nCrier fissure le verre.")
+            .And.Contain("Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le maître.")
+            .And.Contain("Prologue (ce qui précède la page 1, déjà connu du lecteur) :\nDepuis cinq ans, le maître a disparu.");
+        world.ToFacts().Should().Contain("Règles du monde : Crier fissure le verre.");
+    }
+
+    [Fact]
+    public void TheBible_WithoutTheNewFields_IsUnchanged()
+        => new StoryWorld("Monde", "Fantasy", "Décor").ToPromptSection()
+            .Should().Be("Monde : Monde (Fantasy)\nDécor");
+
+    [Fact]
+    public void TheChoiceAgent_IsToldToHeadForTheObjective()
+        => AnalystPrompts.Choices().Should().Contain("objectif");
 }

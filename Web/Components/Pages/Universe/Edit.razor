@@ -40,7 +40,13 @@
             <div style="margin-bottom:20px">
                 <label class="fld-label">Description du monde</label>
                 <textarea class="field" @bind="_description" style="min-height:120px"
-                          placeholder="Ambiance, époque, règles, ton…"></textarea>
+                          placeholder="Le décor : lieux, époque, ambiance…"></textarea>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="fld-label">Règles et consignes au narrateur</label>
+                <textarea class="field" @bind="_narratorRules" style="min-height:100px"
+                          placeholder="Les lois du monde et ce que le narrateur doit faire ou éviter…"></textarea>
             </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px">
@@ -55,8 +61,19 @@
                 </div>
                 <div>
                     <label class="fld-label">Style narratif</label>
-                    <input class="field" @bind="_narrativeStyle" placeholder="Ex : Épique, sombre…" />
+                    <input class="field" @bind="_narrativeStyle" placeholder="Ex : Phrases courtes, présent de narration ; à la manière de Le Guin…" />
                 </div>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="fld-label">Prologue</label>
+                <textarea class="field" @bind="_prologue" style="min-height:100px"
+                          placeholder="Affiché en tête de la page 1 de chaque partie…"></textarea>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="fld-label">Objectif de l'histoire</label>
+                <input class="field" @bind="_objective" placeholder="Ce que le récit poursuit…" />
             </div>
 
             <div style="margin-bottom:20px">
@@ -131,6 +148,9 @@
     private string _genre = "Fantasy";
     private string _narrativeStyle = string.Empty;
     private string _openingAction = string.Empty;
+    private string _narratorRules = string.Empty;
+    private string _prologue = string.Empty;
+    private string _objective = string.Empty;
     private readonly List<Row> _characters = [];
     private readonly List<Row> _locations = [];
 
@@ -151,6 +171,9 @@
         _genre = _universe.GenreStyle;
         _narrativeStyle = _universe.NarrativeStyle ?? string.Empty;
         _openingAction = _universe.OpeningAction ?? string.Empty;
+        _narratorRules = _universe.NarratorRules ?? string.Empty;
+        _prologue = _universe.Prologue ?? string.Empty;
+        _objective = _universe.Objective ?? string.Empty;
 
         _characters.Clear();
         _characters.AddRange(_universe.Characters.Select(c => new Row { Name = c.Name, Description = c.Description ?? string.Empty }));
@@ -175,6 +198,9 @@
                 GenreStyle = _genre,
                 NarrativeStyle = Blank(_narrativeStyle),
                 OpeningAction = Blank(_openingAction),
+                NarratorRules = Blank(_narratorRules),
+                Prologue = Blank(_prologue),
+                Objective = Blank(_objective),
                 Characters = [.. _characters.Where(Named).Select(c => new WorldCharacter(c.Name.Trim(), c.Description))],
                 Locations = [.. _locations.Where(Named).Select(l => new WorldPlace(l.Name.Trim(), l.Description))],
             });

@@ -7,7 +7,7 @@ using Narratum.Web.Services;
 
 public partial class Index
 {
-    private readonly string[] stepTitles = ["Monde", "Genre", "Personnages", "Lieux", "Première page", "Résumé"];
+    private readonly string[] stepTitles = ["Monde", "Genre", "Personnages", "Lieux", "Départ", "Résumé"];
     private int currentStep;
 
     // Genre catalogue (code → French label).
@@ -24,6 +24,9 @@ public partial class Index
     private string worldDescription = string.Empty;
     private string genre = "Fantasy";
     private string narrativeStyle = string.Empty;
+    private string narratorRules = string.Empty;
+    private string prologue = string.Empty;
+    private string objective = string.Empty;
 
     // Optional opening action: when filled, the first page is generated right after creation.
     private string firstAction = string.Empty;
@@ -124,7 +127,10 @@ public partial class Index
             [.. this.characters.Select(c => new WorldCharacter(c.Name, c.Description))],
             [.. this.locations.Select(l => new WorldPlace(l.Name, l.Description))],
             string.IsNullOrWhiteSpace(this.firstAction) ? null : this.firstAction.Trim(),
-            this.model);
+            this.model,
+            Blank(this.prologue),
+            Blank(this.objective),
+            Blank(this.narratorRules));
 
         // The generation screen opens on the last writer used: make it the one chosen here.
         await this.Profiles.SetLastWriterModelAsync(this.model);
@@ -140,6 +146,8 @@ public partial class Index
 
         this.Navigation.NavigateTo(target);
     }
+
+    private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>Character row captured by the wizard form.</summary>
     public sealed class CharacterInput

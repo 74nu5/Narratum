@@ -39,6 +39,9 @@ public sealed class UniverseService
         IReadOnlyList<WorldPlace> locations,
         string? openingAction,
         string? defaultModel,
+        string? prologue = null,
+        string? objective = null,
+        string? narratorRules = null,
         CancellationToken ct = default)
     {
         var universe = new Universe(
@@ -51,7 +54,10 @@ public sealed class UniverseService
             JsonSerializer.Serialize(locations),
             openingAction,
             defaultModel,
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            prologue,
+            objective,
+            narratorRules);
 
         var created = await this._repository.CreateAsync(universe, ct);
         this._logger.LogInformation("Created universe {UniverseId} ({Name})", created.UniverseId, created.Name);
@@ -70,7 +76,10 @@ public sealed class UniverseService
             JsonSerializer.Serialize(universe.Locations),
             universe.OpeningAction,
             universe.DefaultModel,
-            universe.CreatedAt), ct);
+            universe.CreatedAt,
+            universe.Prologue,
+            universe.Objective,
+            universe.NarratorRules), ct);
 
     public Task DeleteAsync(string universeId, CancellationToken ct = default)
         => this._repository.DeleteAsync(universeId, ct);
@@ -112,7 +121,10 @@ public sealed class UniverseService
         Deserialize<WorldPlace>(u.SerializedLocations),
         u.OpeningAction,
         u.DefaultModel,
-        u.CreatedAt);
+        u.CreatedAt,
+        u.Prologue,
+        u.Objective,
+        u.NarratorRules);
 
     private static IReadOnlyList<T> Deserialize<T>(string? json)
     {
