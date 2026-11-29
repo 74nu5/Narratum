@@ -76,23 +76,46 @@ public static class AnalystPrompts
         => context + "\n\n=== CONSIGNE : " + agentName.ToUpperInvariant() + " ===\n" + instruction.Trim() + "\n\n" + FrenchOnly;
 
     /// <summary>
-    /// The summary agent, run before the narrator: no page yet, so it gets the bible and the
-    /// story so far. It still shares the system prompt and the bible with the agents after it.
+    /// The page summary (step 3), run after the page is saved with the other analysts, on the
+    /// shared context: the first level of the memory, written once per page.
     /// </summary>
-    public static string Summary(StoryWorld? world, string? storySoFar)
-    {
-        if (string.IsNullOrWhiteSpace(storySoFar))
-        {
-            return Request(Bible(world) + "HISTOIRE JUSQU'ICI :\n" + NotStarted, "Résumé",
-                "Il n'y a pas encore d'histoire à résumer : réponds simplement « " + NotStarted + " ».");
-        }
+    public static string PageSummary() =>
+        "Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles : qui agit, ce qui se passe, où, et ce qui "
+        + "change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. "
+        + "Réponds uniquement avec le résumé.";
 
-        return Request(
-            Bible(world) + "HISTOIRE JUSQU'ICI :\n" + storySoFar.Trim(),
-            "Résumé",
-            "Résume cette histoire en 2 à 3 phrases, de façon strictement factuelle et sans rien inventer : "
-            + "qui sont les personnages, ce qui s'est passé, où en est l'intrigue.");
-    }
+    /// <summary>
+    /// A page summary written on its own, when an older page has none (a story begun before step 3,
+    /// or a failed agent): the bible and the page, nothing else.
+    /// </summary>
+    public static string StandalonePageSummary(StoryWorld? world, int pageIndex, string text)
+        => Request(
+            Bible(world) + $"PAGE {pageIndex} :\n" + (string.IsNullOrWhiteSpace(text) ? "(page vide)" : text.Trim()),
+            "Résumé de page",
+            "Résume cette page en 2 à 3 phrases factuelles : qui agit, ce qui se passe, où, et ce qui change "
+            + "(objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. "
+            + "Réponds uniquement avec le résumé.");
+
+    /// <summary>A chapter summary, merged from its pages' summaries when it closes (decision D8).</summary>
+    public static string ChapterSummary(StoryWorld? world, int number, IReadOnlyList<(int PageIndex, string Summary)> pages)
+        => Request(
+            Bible(world) + $"RÉSUMÉS DES PAGES DU CHAPITRE {number} :\n"
+                + string.Join("\n", pages.Select(p => $"- Page {p.PageIndex} : {p.Summary.Trim()}")),
+            "Résumé de chapitre",
+            "Fusionne ces résumés en un résumé du chapitre de 4 à 6 phrases, factuel et chronologique. Garde les "
+            + "moments marquants, y compris ceux de la mise en place, les personnages, les objets et les lieux "
+            + "importants, et l'état dans lequel le chapitre laisse l'histoire. Réponds uniquement avec le résumé.");
+
+    /// <summary>The global summary, rolled forward with the chapter that just closed.</summary>
+    public static string GlobalSummary(StoryWorld? world, string? previousGlobal, int number, string chapterSummary)
+        => Request(
+            Bible(world)
+                + (string.IsNullOrWhiteSpace(previousGlobal) ? string.Empty : "RÉSUMÉ GLOBAL DE L'HISTOIRE JUSQU'ICI :\n" + previousGlobal.Trim() + "\n\n")
+                + $"CHAPITRE {number}, QUI VIENT DE SE CLORE :\n" + chapterSummary.Trim(),
+            "Résumé global",
+            "Rédige le nouveau résumé global de toute l'histoire en 6 à 10 phrases factuelles et chronologiques : "
+            + "garde l'essentiel de ce qui précède, ajoute ce chapitre, et termine sur la situation actuelle. "
+            + "N'invente rien. Réponds uniquement avec le résumé.");
 
     /// <summary>The most established facts the consistency agent gets.</summary>
     public const int MaxConsistencyFacts = 40;

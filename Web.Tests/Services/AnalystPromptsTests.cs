@@ -79,19 +79,24 @@ public sealed class AnalystPromptsTests
     }
 
     [Fact]
-    public void Summary_SharesTheBibleWithThePostPageAgents()
+    public void MemoryPrompts_ShareTheBible_AndSayWhatToKeep()
     {
-        var summary = AnalystPrompts.Summary(World, "Page 1. Page 2.");
-        var context = AnalystPrompts.PageContext(World, "résumé", null, Page);
+        var bibleEnd = AnalystPrompts.PageContext(World, "résumé", null, Page).IndexOf("RÉSUMÉ DE L'HISTOIRE", StringComparison.Ordinal);
+        var bible = AnalystPrompts.PageContext(World, "résumé", null, Page)[..bibleEnd];
 
-        var bibleEnd = context.IndexOf("RÉSUMÉ DE L'HISTOIRE", StringComparison.Ordinal);
-        summary.Should().StartWith(context[..bibleEnd], "the bible is a prefix the summary shares with the agents after the page");
-        summary.Should().Contain("HISTOIRE JUSQU'ICI :\nPage 1. Page 2.");
+        var page = AnalystPrompts.StandalonePageSummary(World, 4, "Livia court vers le lac.");
+        var chapter = AnalystPrompts.ChapterSummary(World, 2, [(9, "Livia part."), (10, "Le Verrier les voit.")]);
+        var global = AnalystPrompts.GlobalSummary(World, "Avant.", 2, "Le chapitre 2.");
+
+        foreach (var prompt in new[] { page, chapter, global })
+            prompt.Should().StartWith(bible).And.EndWith(AnalystPrompts.FrenchOnly);
+
+        page.Should().Contain("PAGE 4 :\nLivia court vers le lac.");
+        chapter.Should().Contain("- Page 9 : Livia part.").And.Contain("mise en place");
+        global.Should().Contain("RÉSUMÉ GLOBAL DE L'HISTOIRE JUSQU'ICI :\nAvant.").And.Contain("CHAPITRE 2, QUI VIENT DE SE CLORE :\nLe chapitre 2.");
+        AnalystPrompts.GlobalSummary(World, null, 1, "Le chapitre 1.").Should().NotContain("JUSQU'ICI");
+        AnalystPrompts.PageSummary().Should().Contain("DERNIÈRE PAGE").And.Contain("tenue");
     }
-
-    [Fact]
-    public void Summary_OfAnEmptyStory_AsksForThePlaceholder()
-        => AnalystPrompts.Summary(null, "  ").Should().Contain("réponds simplement « (histoire à peine commencée) »");
 
     [Fact]
     public void Characters_WithAPreviousRoster_AsksToUpdateIt()

@@ -332,6 +332,7 @@ public class StoryRepository : IStoryRepository
             .ToListAsync(ct);
 
         db.PageSnapshots.RemoveRange(pages);
+        db.StoryChapters.RemoveRange(db.StoryChapters.Where(c => c.SlotName == slotName));
 
         var metadata = await db.SaveSlots.FindAsync(new object[] { slotName }, ct);
         if (metadata != null)
@@ -352,6 +353,9 @@ public class StoryRepository : IStoryRepository
             return 0;
 
         db.PageSnapshots.RemoveRange(obsolete);
+
+        // A chapter that ran past the cut no longer exists: its pages will be written again.
+        db.StoryChapters.RemoveRange(db.StoryChapters.Where(c => c.SlotName == slotName && c.LastPage > pageIndex));
         await db.SaveChangesAsync(ct);
 
         return obsolete.Count;
@@ -625,7 +629,9 @@ public class StoryRepository : IStoryRepository
         if (page == null)
             return;
 
-        db.Entry(page).CurrentValues.SetValues(page with { NarrativeText = narrativeText });
+        // The author rewrote the page: its summary, and the chapters built on it, are stale.
+        db.Entry(page).CurrentValues.SetValues(page with { NarrativeText = narrativeText, PageSummary = null });
+        db.StoryChapters.RemoveRange(db.StoryChapters.Where(c => c.SlotName == slotName && c.LastPage >= pageIndex));
         await db.SaveChangesAsync(ct);
     }
 }

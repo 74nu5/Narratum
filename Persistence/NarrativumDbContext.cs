@@ -50,6 +50,11 @@ public class NarrativumDbContext : DbContext
     public DbSet<AppSettingEntity> AppSettings { get; set; } = null!;
 
     /// <summary>
+    /// Chapitres clos d'une histoire, avec leur résumé et le résumé global à leur clôture (étape 3).
+    /// </summary>
+    public DbSet<StoryChapterEntity> StoryChapters { get; set; } = null!;
+
+    /// <summary>
     /// Configure le modèle EF Core et les relations.
     /// </summary>
     /// <param name="modelBuilder">Builder pour configurer le modèle</param>
@@ -151,6 +156,15 @@ public class NarrativumDbContext : DbContext
             .Property(p => p.ModelId)
             .IsRequired()
             .HasMaxLength(1000);
+
+        // Chapitres clos : un par numéro et par histoire.
+        modelBuilder.Entity<StoryChapterEntity>()
+            .HasKey(c => new { c.SlotName, c.Number });
+
+        modelBuilder.Entity<StoryChapterEntity>()
+            .Property(c => c.SlotName)
+            .IsRequired()
+            .HasMaxLength(100);
 
         // Réglages de l'application.
         modelBuilder.Entity<AppSettingEntity>()
@@ -340,4 +354,32 @@ public record AppSettingEntity
     public required string Key { get; init; }
 
     public required string Value { get; init; }
+}
+
+/// <summary>
+/// Chapitre clos d'une histoire : ses pages, son résumé, et le résumé global de l'histoire jusqu'à
+/// sa fin (l'ancien global fusionné avec ce chapitre).
+/// </summary>
+public record StoryChapterEntity
+{
+    /// <summary>Histoire.</summary>
+    public required string SlotName { get; init; }
+
+    /// <summary>Numéro du chapitre, à partir de 1.</summary>
+    public required int Number { get; init; }
+
+    /// <summary>Première page du chapitre.</summary>
+    public required int FirstPage { get; init; }
+
+    /// <summary>Dernière page du chapitre.</summary>
+    public required int LastPage { get; init; }
+
+    /// <summary>Résumé du chapitre.</summary>
+    public required string Summary { get; init; }
+
+    /// <summary>Résumé global de l'histoire à la clôture du chapitre.</summary>
+    public required string GlobalSummary { get; init; }
+
+    /// <summary>Date de clôture.</summary>
+    public required DateTime CreatedAt { get; init; }
 }

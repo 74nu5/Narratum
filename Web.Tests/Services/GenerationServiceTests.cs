@@ -460,7 +460,7 @@ public class GenerationServiceTests
         capturedExpertJson.Should().NotBeNull();
         var traces = System.Text.Json.JsonSerializer.Deserialize<List<AgentTraceInfo>>(capturedExpertJson!);
         traces.Should().NotBeNull();
-        traces!.Select(t => t.Agent).Should().Contain(new[] { "Résumé", "Narrateur", "Cohérence" });
+        traces!.Select(t => t.Agent).Should().Contain(new[] { "Résumé de page", "Narrateur", "Cohérence", "Contexte" });
         traces!.Should().Contain(t => t.Agent.StartsWith("Personnage"));
         traces!.Single(t => t.Agent == "Narrateur").Output.Should().Be("Il était une fois.");
         _mockRepository.Verify(r => r.SavePageExpertDataAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -568,7 +568,7 @@ public class GenerationServiceTests
         // The backstage says which model ran each agent.
         var traces = System.Text.Json.JsonSerializer.Deserialize<List<AgentTraceInfo>>(capturedExpertJson!)!;
         traces.Single(t => t.Agent == "Paramètres").Model.Should().Be(writer);
-        traces.Where(t => t.Agent is "Résumé" or "Cohérence" or "Personnages" or "Choix" or "Secrets")
+        traces.Where(t => t.Agent is "Résumé de page" or "Cohérence" or "Personnages" or "Choix" or "Secrets")
             .Should().HaveCount(5).And.OnlyContain(t => t.Model == analyst);
     }
 

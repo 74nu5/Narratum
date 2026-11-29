@@ -15,7 +15,7 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129143307_AddModelProfileMinP";
+    public override string LastMigrationId => "20261129152559_AddPageSummariesAndChapters";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -107,6 +107,9 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("PageIndex")
                     .HasColumnType("INTEGER");
+
+                b.Property<string>("PageSummary")
+                    .HasColumnType("TEXT");
 
                 b.Property<string>("PromptsSent")
                     .HasColumnType("TEXT");
@@ -205,6 +208,37 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("SavedStates");
+            });
+
+        modelBuilder.Entity("Narratum.Persistence.StoryChapterEntity", b =>
+            {
+                b.Property<string>("SlotName")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Number")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("FirstPage")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("GlobalSummary")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("LastPage")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Summary")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("SlotName", "Number");
+
+                b.ToTable("StoryChapters");
             });
 
         modelBuilder.Entity("Narratum.Persistence.UniverseEntity", b =>
