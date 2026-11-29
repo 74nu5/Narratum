@@ -500,6 +500,78 @@ public class GenerationServiceTests
     }
 
     [Fact]
+    public async Task GenerateNextPageStreamingAsync_NarratorNotes_StayHidden_AndReplaceTheSecretsAgent()
+    {
+        // Arrange — the narrator writes its page, the separator, then its notes (lot 9; Q14).
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World");
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 0, "Previous page", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        string? savedText = null;
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 1,
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, string, string, StoryState, CancellationToken>((_, _, text, _, _, _, _) => savedText = text)
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 1, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        string? savedSecrets = null;
+        _mockRepository
+            .Setup(r => r.SavePageSecretsAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, json, _) => savedSecrets = json)
+            .Returns(Task.CompletedTask);
+
+        var fakeClient = new FakeStreamingLlmClient(
+            "Il ", "était ", "une fois.\n", "=== NOTES CACHÉES ===\n", "- Le roi cache une seconde couronne.\n");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        // Act
+        var shown = new List<string>();
+        await foreach (var chunk in service.GenerateNextPageStreamingAsync(slotName, "Continuer"))
+            shown.Add(chunk);
+
+        // Assert — the player saw the page only; the notes became the page's hidden secrets.
+        string.Concat(shown).Should().Be("Il était une fois.\n");
+        savedText.Should().Be("Il était une fois.");
+        System.Text.Json.JsonSerializer.Deserialize<List<Narratum.Orchestration.Models.StorySecret>>(savedSecrets!)
+            .Should().Equal(new Narratum.Orchestration.Models.StorySecret("Le roi cache une seconde couronne.", "plot", false));
+        fakeClient.Requests.Should().NotContain(r => (AgentType)r.Metadata["llm.agentType"] == AgentType.Secret);
+        fakeClient.Requests.First(r => (AgentType)r.Metadata["llm.agentType"] == AgentType.Narrator)
+            .SystemPrompt.Should().Contain(NarratorNotes.Separator);
+    }
+
+    [Fact]
+    public async Task UpdatePageSecretsAsync_SavesTheAuthorsSecrets_Cleaned()
+    {
+        string? saved = null;
+        _mockRepository
+            .Setup(r => r.SavePageSecretsAsync("slot", 3, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, json, _) => saved = json)
+            .Returns(Task.CompletedTask);
+
+        var result = await _service.UpdatePageSecretsAsync("slot", 3,
+        [
+            new Narratum.Orchestration.Models.StorySecret("  La porte mène au sommet.  ", "Location", true),
+            new Narratum.Orchestration.Models.StorySecret(" ", "plot", false),
+            new Narratum.Orchestration.Models.StorySecret("Le Maître ment.", "inconnue", false),
+        ]);
+
+        result.Should().Equal(
+            new Narratum.Orchestration.Models.StorySecret("La porte mène au sommet.", "location", true),
+            new Narratum.Orchestration.Models.StorySecret("Le Maître ment.", "plot", false));
+        System.Text.Json.JsonSerializer.Deserialize<List<Narratum.Orchestration.Models.StorySecret>>(saved!).Should().Equal(result);
+    }
+
+    [Fact]
     public async Task GenerateNextPageStreamingAsync_WhenIntentTooLong_Throws()
     {
         var service = new GenerationService(

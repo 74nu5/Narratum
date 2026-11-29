@@ -152,6 +152,17 @@ public interface IGenerationService
         CancellationToken ct = default);
 
     /// <summary>
+    /// Replaces a page's secrets with the author's (lot 9: correct, add, remove, reveal). Empty
+    /// ones are dropped and categories normalized; returns what was saved. The next pages' narrator
+    /// reads them from there.
+    /// </summary>
+    Task<IReadOnlyList<StorySecret>> UpdatePageSecretsAsync(
+        string slotName,
+        int pageIndex,
+        IReadOnlyList<StorySecret> secrets,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Gets the generated image URL for a page, or null if none.
     /// </summary>
     Task<string?> GetPageImageAsync(

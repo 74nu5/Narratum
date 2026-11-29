@@ -230,29 +230,15 @@
             }
 
             @* Secrets + characters *@
-            @if (!_isGenerating && (VisibleSecrets.Count > 0 || VisibleCharacters.Count > 0))
+            @if (!_isGenerating && (VisibleSecrets.Count > 0 || VisibleCharacters.Count > 0 || _currentPageIndex > 0))
             {
                 <div class="gen-2col-secrets">
                     <div>
-                        <div class="eyebrow" style="margin-bottom:12px">
-                            🔑 Secrets révélés@(ExpertMode.IsExpertModeEnabled ? " + cachés" : null)
-                        </div>
-                        @if (VisibleSecrets.Count > 0)
-                        {
-                            <div style="display:flex;flex-direction:column;gap:10px">
-                                @foreach (var secret in VisibleSecrets)
-                                {
-                                    <div class="secret @(secret.IsRevealed ? null : "secret-hidden")">
-                                        <span class="chip-secret" style="margin-bottom:8px">@secret.Category@(secret.IsRevealed ? null : " · caché")</span>
-                                        <p>@secret.Content</p>
-                                    </div>
-                                }
-                            </div>
-                        }
-                        else
-                        {
-                            <div style="font-size:13.5px;color:var(--text-3);font-style:italic">Aucun secret révélé pour l'instant.</div>
-                        }
+                        <SecretsPanel Secrets="_secrets"
+                                      Expert="ExpertMode.IsExpertModeEnabled"
+                                      CanEdit="@(!Busy && _currentPageIndex > 0)"
+                                      Busy="_savingSecrets"
+                                      OnChange="SaveSecretsAsync" />
                     </div>
                     <div>
                         <div class="eyebrow" style="margin-bottom:12px">👥 Personnages</div>
@@ -780,6 +766,27 @@
     private IReadOnlyList<string> SheetFields => CharacterSheet.OrDefault(_runWorld?.AppearanceFields, CharacterSheet.DefaultAppearanceFields);
 
     // Changes by hand to the register of the latest page (lot 6): the next page starts from them.
+    private bool _savingSecrets;
+
+    // The author's change to the page's secrets (lot 9), on any page: each page keeps its own, and
+    // the narrator of the pages written after this one reads them.
+    private async Task SaveSecretsAsync(IReadOnlyList<StorySecret> secrets)
+    {
+        _savingSecrets = true;
+        try
+        {
+            _secrets = await GenService.UpdatePageSecretsAsync(SlotName, _currentPageIndex, secrets);
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Erreur : les secrets n'ont pas été enregistrés ({ex.Message}).";
+        }
+        finally
+        {
+            _savingSecrets = false;
+        }
+    }
+
     private async Task CorrectCharacterAsync(string name, CharacterCorrection correction)
         => await ChangeRegisterAsync(() => GenService.CorrectCharacterAsync(SlotName, _currentPageIndex, name, correction));
 
