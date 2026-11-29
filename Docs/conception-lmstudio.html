@@ -1,0 +1,1280 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narratum — Conception LM Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+<script>
+  // Apply the saved theme before first paint (no flash).
+  try { var t = localStorage.getItem('narratum-doc-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* Tokens mirror Web/wwwroot/css/theme.css so the doc looks like the app. */
+  :root {
+    --bg: #f3ede2; --bg-glow: rgba(180,120,40,.10);
+    --surface: #fbf7ef; --surface-2: #f1e9da; --border: #e2d7c4; --border-strong: #d3c4a9;
+    --text: #2b2620; --text-2: #6a6154; --text-3: #8f8676;
+    --accent: #b5651d; --accent-soft: #c98a45; --on-accent: #fff8ef; --accent-glow: rgba(181,101,29,.14);
+    --writer: #b5651d; --writer-soft: #f6e6d3;
+    --analyst: #3b6c78; --analyst-soft: #dcebee;
+    --success: #3f7a4f; --success-soft: #dfeee2;
+    --danger: #c0392b; --danger-soft: #f6e0dc;
+    --shadow: 0 2px 20px rgba(90,60,20,.07);
+    --serif: "Newsreader", Georgia, serif; --sans: "Hanken Grotesk", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="day"]) {
+      --bg: #171410; --bg-glow: rgba(210,140,50,.14);
+      --surface: #211d17; --surface-2: #2a241c; --border: #372f24; --border-strong: #463c2c;
+      --text: #efe7d8; --text-2: #b3a893; --text-3: #847a68;
+      --accent: #e0954a; --accent-soft: #c98a45; --on-accent: #20180c; --accent-glow: rgba(224,149,74,.18);
+      --writer: #e0954a; --writer-soft: #34271a;
+      --analyst: #79b3c0; --analyst-soft: #1c2b2e;
+      --success: #6fae7e; --success-soft: #1c2a20;
+      --danger: #e05c4c; --danger-soft: #331d1a;
+      --shadow: 0 2px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="night"] {
+    --bg: #171410; --bg-glow: rgba(210,140,50,.14);
+    --surface: #211d17; --surface-2: #2a241c; --border: #372f24; --border-strong: #463c2c;
+    --text: #efe7d8; --text-2: #b3a893; --text-3: #847a68;
+    --accent: #e0954a; --accent-soft: #c98a45; --on-accent: #20180c; --accent-glow: rgba(224,149,74,.18);
+    --writer: #e0954a; --writer-soft: #34271a;
+    --analyst: #79b3c0; --analyst-soft: #1c2b2e;
+    --success: #6fae7e; --success-soft: #1c2a20;
+    --danger: #e05c4c; --danger-soft: #331d1a;
+    --shadow: 0 2px 24px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body {
+    margin: 0; color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6;
+    background: radial-gradient(120% 40% at 50% -4%, var(--bg-glow), transparent 60%), var(--bg);
+    -webkit-font-smoothing: antialiased; padding-bottom: 96px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  code {
+    font-family: var(--mono); font-size: .82em; background: var(--surface-2); border: 1px solid var(--border);
+    padding: .05em .36em; border-radius: 5px; overflow-wrap: anywhere;
+  }
+  pre {
+    font-family: var(--mono); font-size: .8rem; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: .85rem 1rem; overflow-x: auto; margin: .8rem 0 1rem; line-height: 1.55;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+  /* App bar */
+  .appbar {
+    position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
+  }
+  .appbar .wrap { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 9px; flex: none; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+    display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-style: italic; font-weight: 600;
+  }
+  .brand-name { font-family: var(--serif); font-size: 19px; }
+  .brand-sub { font-size: 12px; color: var(--text-3); }
+  .nav { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+  .nav a {
+    font-size: 12.5px; font-weight: 600; color: var(--text-2); padding: 6px 9px; border-radius: 8px; white-space: nowrap;
+  }
+  .nav a:hover { background: var(--surface-2); text-decoration: none; }
+  .icon-btn {
+    flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text-2); cursor: pointer; font-size: 15px;
+  }
+
+  /* Hero */
+  .hero { padding: 52px 0 30px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+  h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(2.1rem, 5vw, 3rem); line-height: 1.06; margin: 0 0 16px; letter-spacing: -.01em; }
+  h1 em { color: var(--accent); }
+  .lede { font-family: var(--serif); font-size: 1.2rem; color: var(--text-2); margin: 0; max-width: 40em; line-height: 1.5; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 22px; font-size: 12.5px; color: var(--text-3); }
+  .meta b { color: var(--text-2); font-weight: 600; }
+
+  /* Overview */
+  .overview { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 8px 0 6px; }
+  .ov {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 15px 13px;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; color: var(--text);
+  }
+  .ov:hover { text-decoration: none; border-color: var(--border-strong); }
+  .ov .num { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 700; }
+  .ov .t { font-family: var(--serif); font-size: 1.05rem; line-height: 1.2; }
+  .ov .sub { font-size: 12px; color: var(--text-3); margin-top: auto; }
+  .bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  .global { display: flex; align-items: center; gap: 14px; margin: 18px 0 0; font-size: 13px; color: var(--text-2); }
+  .global .bar { flex: 1; height: 7px; }
+
+  /* Sections */
+  section { padding: 42px 0 10px; }
+  .sec-num { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .08em; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 2rem; line-height: 1.15; margin: 4px 0 6px; letter-spacing: -.01em; }
+  .sec-lede { color: var(--text-2); margin: 0 0 18px; }
+  .sec-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+  .sec-head .grow { flex: 1; min-width: 260px; }
+  .sec-progress { width: 180px; font-size: 12px; color: var(--text-3); }
+  .sec-progress .bar { margin-top: 5px; }
+  h3 { font-family: var(--sans); font-weight: 700; font-size: 1.02rem; margin: 28px 0 8px; letter-spacing: -.005em; }
+  h3 .h3n { font-family: var(--mono); font-size: .78rem; color: var(--accent); margin-right: 8px; }
+  p { margin: 0 0 12px; }
+  ul.list { margin: 0 0 14px; padding-left: 1.15rem; }
+  ul.list li { margin: 5px 0; }
+  ul.list li::marker { color: var(--accent); }
+  .muted { color: var(--text-2); }
+  .small { font-size: .88rem; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin: 14px 0; }
+  .callout { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; padding: 13px 16px; margin: 14px 0; font-size: .94rem; }
+  .callout.danger { border-left-color: var(--danger); }
+  .callout.analyst { border-left-color: var(--analyst); }
+  .callout b.t { display: block; margin-bottom: 2px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cols .card { margin: 0; }
+  .lab { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); margin-bottom: 6px; }
+
+  /* Tables */
+  .tbl { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); margin: 12px 0 16px; box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+  th { text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); padding: 10px 13px; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+  td { padding: 10px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.id { font-family: var(--mono); font-size: .78rem; color: var(--text-3); white-space: nowrap; }
+
+  /* Pills */
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 99px; white-space: nowrap; border: 1px solid transparent; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.todo { color: var(--text-3); border-color: var(--border-strong); }
+  .pill.doing { color: var(--accent); background: var(--writer-soft); }
+  .pill.done { color: var(--success); background: var(--success-soft); }
+  .pill.blocked { color: var(--danger); background: var(--danger-soft); }
+  .pill.open { color: var(--accent); border-color: var(--accent); }
+  .pill.picked { color: var(--analyst); background: var(--analyst-soft); }
+  .pill.locked { color: var(--success); background: var(--success-soft); }
+  .who { font-size: 11px; color: var(--text-3); white-space: nowrap; }
+
+  /* Pipeline */
+  .pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin: 6px 0 16px; box-shadow: var(--shadow); }
+  .node { font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); line-height: 1.25; }
+  .node small { display: block; font-weight: 500; font-size: 10.5px; color: var(--text-3); }
+  .node.writer { background: var(--writer-soft); border-color: var(--writer); color: var(--writer); }
+  .node.analyst { background: var(--analyst-soft); border-color: var(--analyst); color: var(--analyst); }
+  .node.bad small { color: var(--danger); }
+  .node.save { border-style: dashed; color: var(--text-2); background: transparent; }
+  .arr { color: var(--text-3); font-size: 13px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-2); margin: -6px 0 14px; flex-wrap: wrap; }
+  .model-groups { display: grid; grid-template-columns: 1fr 3fr; gap: 10px; margin: 6px 0 16px; }
+  .mgroup { border: 1.5px dashed var(--border-strong); border-radius: 12px; padding: 10px 12px 12px; background: var(--surface); box-shadow: var(--shadow); }
+  .mgroup.writer { border-color: var(--writer); }
+  .mgroup.analyst { border-color: var(--analyst); }
+  .mhead { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+  .mgroup.writer .mhead { color: var(--writer); }
+  .mgroup.analyst .mhead { color: var(--analyst); }
+  .mnodes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .prefix { font-size: 11.5px; color: var(--analyst); background: var(--analyst-soft); border-radius: 7px; padding: 5px 9px; margin: 8px 0 6px; }
+  @media (max-width: 760px) { .model-groups { grid-template-columns: 1fr; } }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* Decisions */
+  .decision { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 12px; padding: 16px 18px; margin: 14px 0; box-shadow: var(--shadow); }
+  .decision.is-picked { border-left-color: var(--analyst); }
+  .decision.is-locked { border-left-color: var(--success); }
+  .dhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .did { font-family: var(--mono); font-size: .8rem; font-weight: 700; color: var(--accent); }
+  .dtitle { font-weight: 700; font-size: 1.02rem; flex: 1; min-width: 200px; }
+  .dq { margin: 0 0 6px; }
+  .dctx { font-size: .88rem; color: var(--text-2); margin: 0 0 12px; }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--bg); transition: border-color .12s, background .12s; }
+  .opt:hover { border-color: var(--border-strong); }
+  .opt input { margin-top: 4px; accent-color: var(--accent); }
+  .opt.sel { border-color: var(--analyst); background: var(--analyst-soft); }
+  .decision.is-locked .opt { cursor: default; }
+  .decision.is-locked .opt.sel { border-color: var(--success); background: var(--success-soft); }
+  .olabel { font-weight: 600; font-size: .94rem; }
+  .okey { font-family: var(--mono); font-size: .78rem; color: var(--text-3); margin-right: 6px; }
+  .reco { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--on-accent); background: var(--accent); padding: 1px 7px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
+  .odetail { font-size: .86rem; color: var(--text-2); margin-top: 2px; }
+  .dnote { width: 100%; margin-top: 10px; min-height: 54px; resize: vertical; font: inherit; font-size: .88rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+  .dnote:focus, .opt:focus-within { outline: 2px solid var(--accent-glow); outline-offset: 1px; }
+  .dlocked { font-size: .84rem; color: var(--success); margin-top: 8px; }
+
+  .dsum { display: flex; flex-direction: column; gap: 6px; }
+  .dsum a { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: .92rem; }
+  .dsum a:hover { border-color: var(--border-strong); text-decoration: none; }
+  .dsum .did { font-size: .78rem; }
+  .dsum .st { font-size: 11px; color: var(--text-3); }
+
+  /* Journal */
+  .log { border-left: 2px solid var(--border-strong); margin: 8px 0 0 6px; padding-left: 18px; }
+  .log div { position: relative; margin: 0 0 14px; font-size: .92rem; }
+  .log div::before { content: ""; position: absolute; left: -24px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .log .d { font-family: var(--mono); font-size: .76rem; color: var(--text-3); display: block; }
+
+  /* Bottom bar */
+  .bottombar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); }
+  .bottombar .wrap { display: flex; align-items: center; gap: 12px; height: 64px; }
+  .bb-stat { font-size: 13px; color: var(--text-2); flex: 1; min-width: 0; }
+  .bb-stat b { color: var(--text); }
+  .btn { font: inherit; font-size: 13.5px; font-weight: 600; border-radius: 10px; padding: 9px 15px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--accent-soft); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.quiet { border-color: transparent; background: transparent; color: var(--text-3); }
+  .toast { position: fixed; left: 50%; bottom: 80px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; padding: 9px 16px; border-radius: 99px; transition: .2s; z-index: 50; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  textarea.export { position: fixed; left: -9999px; top: 0; }
+
+  footer { padding: 40px 0 20px; font-size: 12px; color: var(--text-3); border-top: 1px solid var(--border); margin-top: 40px; }
+
+  @media (max-width: 760px) {
+    .overview { grid-template-columns: 1fr 1fr; }
+    .cols { grid-template-columns: 1fr; }
+    .nav { display: none; }
+    .sec-progress { width: 100%; }
+    .bb-stat { font-size: 12px; }
+    .btn.quiet { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark">N</span><span class="brand-name">Narratum</span><span class="brand-sub">· conception</span></div>
+    <nav class="nav">
+      <a href="#decisions">Décisions</a>
+      <a href="#cadre">Cadre</a>
+      <a href="#etape-0">0 · .NET 11</a>
+      <a href="#etape-1">1 · LM Studio</a>
+      <a href="#etape-2">2 · Deux agents</a>
+      <a href="#etape-3">3 · Contexte</a>
+      <a href="#etape-4">4 · Branches</a>
+      <a href="#images">Après · Images</a>
+      <a href="#journal">Journal</a>
+    </nav>
+    <button class="icon-btn" id="theme" title="Jour / nuit" aria-label="Basculer jour / nuit">◐</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="kicker">Document de conception · v1.6</div>
+    <h1>Narratum sur <em>LM Studio</em></h1>
+    <p class="lede">Faire tourner Narratum de bout en bout sur ta machine : un modèle qui écrit, un modèle qui analyse, des prompts en français, un contexte qui ne déborde plus, et des histoires qui bifurquent au lieu de s'effacer.</p>
+    <div class="meta">
+      <span><b>Ouvert le</b> 29/11/2026</span>
+      <span><b>Mis à jour</b> <span id="updated"></span></span>
+      <span><b>Périmètre</b> étapes 0 à 4</span>
+      <span><b>Hors périmètre</b> guard, import, RAG</span>
+    </div>
+    <div class="global">
+      <span id="global-label"></span>
+      <div class="bar"><span id="global-bar"></span></div>
+    </div>
+  </div>
+
+  <div class="overview" id="overview"></div>
+
+  <!-- Decisions summary -->
+  <section id="decisions">
+    <div class="sec-num">DÉCISIONS</div>
+    <h2>Ce que tu as à trancher</h2>
+    <p class="sec-lede">Chaque décision porte une option <b>recommandée</b>. Coche ton choix directement dans l'étape concernée, ajoute une note si besoin, puis clique sur <b>« Copier mes choix »</b> en bas de page et colle le résultat dans la conversation : je consigne alors la décision dans ce document, où elle apparaît verrouillée.</p>
+    <div class="dsum" id="dsum"></div>
+  </section>
+
+  <!-- 0 · Cadre -->
+  <section id="cadre">
+    <div class="sec-head"><div class="grow">
+      <div class="sec-num">00</div>
+      <h2>Cadre</h2>
+      <p class="sec-lede" style="margin:0">D'où l'on part, sur quelle machine, et ce qui guide les choix.</p>
+    </div></div>
+
+    <h3>Le constat du 29 novembre</h3>
+    <div class="callout danger"><b class="t">Une page en local, aujourd'hui</b>
+      Sur phi-4-mini (CPU, Foundry Local), une seule page a pris <b>près de 7 minutes</b>. Le narrateur est parti en boucle (« la lumière, l'aube, le pont, la loi… ») jusqu'au plafond de 1024 tokens, et l'agent Personnages n'a produit aucun JSON valide. Rien ne bloquait : chaque agent abandonne après 3 essais. Mais un modèle trop faible, sans garde-fou, enchaîne 7 appels en série.</div>
+    <ul class="list">
+      <li><b>Un seul modèle</b> sert les 7 agents d'une page (<code>GenerationService.cs:302</code>).</li>
+      <li><b>Aucune pénalité de répétition</b> n'est envoyée, et rien ne coupe un flux qui boucle.</li>
+      <li>Les agents Résumé et Personnages <b>relisent toute l'histoire</b> à chaque page (<code>GenerationService.cs:322</code> et <code>:410</code>).</li>
+      <li>Le prompt système du narrateur est <b>en anglais</b>, avec une simple consigne « réponds en français ».</li>
+      <li>Le fournisseur local est <b>figé en dur</b> dans <code>Program.cs</code> (Foundry Local).</li>
+      <li>La solution cible encore <b>.NET 10</b> ; elle compile sous le SDK .NET 11, installé entre-temps, mais sans que la version soit épinglée.</li>
+    </ul>
+
+    <h3>La machine</h3>
+    <div class="cols">
+      <div class="card"><div class="lab">Matériel</div>
+        <ul class="list small" style="margin:0">
+          <li>GPU <b>AMD RX 6950 XT, 16 Go</b> de VRAM — backend Vulkan (LM Studio, llama.cpp).</li>
+          <li><b>127 Go de RAM</b> : de quoi faire tourner un second modèle sur le CPU.</li>
+          <li>DirectML / Foundry Local : sorties incohérentes sur cette carte.</li>
+        </ul>
+      </div>
+      <div class="card"><div class="lab">Modèles LM Studio présents</div>
+        <ul class="list small" style="margin:0">
+          <li><b>Cydonia 24B v4.3</b> — l'écrivain (14,3 Go, déjà chargé).</li>
+          <li><b>Huihui Qwen3.8 27B</b> — candidat analyste (14,3 Go).</li>
+          <li><b>Qwen3 Xiaolong 22B</b> — fiction sombre ; réglages imposés par sa fiche.</li>
+          <li><b>nomic-embed-text</b> — embeddings (pour un futur RAG).</li>
+          <li><s>Mistral Large 4 « patch »</s> — inutilisable, à supprimer.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Le pipeline d'une page : aujourd'hui et demain</h3>
+    <div class="lab">Aujourd'hui — un seul modèle pour tout</div>
+    <div class="pipe">
+      <span class="node bad">Résumé<small>relit tout</small></span><span class="arr">→</span>
+      <span class="node bad">Narrateur<small>boucle sans garde-fou</small></span><span class="arr">→</span>
+      <span class="node save">Enregistrement</span><span class="arr">→</span>
+      <span class="node">Cohérence</span><span class="arr">→</span>
+      <span class="node bad">Personnages<small>relit tout · JSON raté</small></span><span class="arr">→</span>
+      <span class="node">Choix</span><span class="arr">→</span>
+      <span class="node">Secrets</span><span class="arr">→</span>
+      <span class="node">Image</span>
+    </div>
+    <div class="lab">Cible — l'enchaînement : 7 agents, un appel chacun</div>
+    <div class="pipe">
+      <span class="node analyst">Résumé<small>incrémental · étape 3</small></span><span class="arr">→</span>
+      <span class="node writer">Narrateur<small>flux + anti-boucle · étape 1</small></span><span class="arr">→</span>
+      <span class="node save">Enregistrement<small>+ résumé de page</small></span><span class="arr">→</span>
+      <span class="node analyst">Cohérence</span><span class="arr">→</span>
+      <span class="node analyst">Personnages</span><span class="arr">→</span>
+      <span class="node analyst">Choix</span><span class="arr">→</span>
+      <span class="node analyst">Secrets</span><span class="arr">→</span>
+      <span class="node analyst">Prompt d'image</span>
+    </div>
+    <div class="lab">Cible — par modèle : 2 modèles se partagent les 7 agents</div>
+    <div class="model-groups">
+      <div class="mgroup writer">
+        <div class="mhead">Écrivain · GPU</div>
+        <div class="mnodes"><span class="node writer">Narrateur<small>prose en flux · T° 0,7</small></span></div>
+      </div>
+      <div class="mgroup analyst">
+        <div class="mhead">Analyste · CPU · décision D5</div>
+        <div class="mnodes"><span class="node analyst">Résumé<small>avant le narrateur · T° 0,3</small></span></div>
+        <div class="prefix">Après l'enregistrement, préfixe commun — consigne système + contexte + page — lu une fois, puis réutilisé par chaque agent (2.E)</div>
+        <div class="mnodes">
+          <span class="node analyst">Cohérence<small>T° 0,1</small></span>
+          <span class="node analyst">Personnages<small>T° 0,8</small></span>
+          <span class="node analyst">Choix<small>T° 0,8</small></span>
+          <span class="node analyst">Secrets<small>T° 0,4</small></span>
+          <span class="node analyst">Prompt d'image<small>T° 0,6</small></span>
+        </div>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:var(--writer)"></i>Écrivain (GPU)</span><span><i style="background:var(--analyst)"></i>Analyste (CPU ou autre)</span></div>
+    <p class="muted small">Un <b>agent</b> est une tâche : un appel, avec sa consigne, son schéma de sortie et sa température. Un <b>modèle</b> est le moteur qui exécute l'appel. On garde les 7 agents ; seul le nombre de modèles passe de 1 à 2.</p>
+
+    <h3>Principes</h3>
+    <ul class="list">
+      <li><b>LM Studio d'abord.</b> Un seul connecteur compatible OpenAI ; llama.cpp, Ollama et OpenRouter suivront avec le même code et une autre URL, plus tard.</li>
+      <li><b>Le mode expert montre tout.</b> Paramètres de modèle visibles d'office, valeurs réellement envoyées visibles dans les coulisses.</li>
+      <li><b>Rien ne se détruit.</b> Réécrire bifurque ; supprimer un parent ne supprime pas ses branches.</li>
+      <li><b>Le français partout</b>, prompts système compris.</li>
+      <li><b>Chat Completions</b>, pas l'API Responses : c'est ce que parlent LM Studio et llama.cpp.</li>
+      <li><b>La vitesse n'est pas prioritaire.</b> Le reste de la page (personnages, choix, secrets) peut arriver pendant que tu lis la prose.</li>
+      <li><b>Vérifié en vrai.</b> Chaque étape se clôt par une génération réelle sur LM Studio, temps mesuré, consigné au journal.</li>
+    </ul>
+
+    <h3>Préalables et ménage</h3>
+    <p class="muted small">Ce qui se fait de ton côté, et le rangement du dépôt.</p>
+    <div id="tasks-P"></div>
+  </section>
+
+  <!-- Step 0 -->
+  <section id="etape-0">
+    <div class="sec-head">
+      <div class="grow">
+        <div class="sec-num">ÉTAPE 00</div>
+        <h2>Mise à niveau .NET 11</h2>
+        <p class="sec-lede" style="margin:0">Mettre la solution d'équerre avant de toucher au connecteur : framework, paquets IA, EF Core. Aucune fonctionnalité nouvelle.</p>
+      </div>
+      <div class="sec-progress" data-step="0"></div>
+    </div>
+
+    <h3><span class="h3n">0.A</span>Pourquoi d'abord</h3>
+    <ul class="list">
+      <li><b>OpenAI 2.15 corrige <code>JsonPatch</code> côté Chat</b> : c'est par là que passeront <code>top_k</code> et <code>repeat_penalty</code> (tâche 1.1). L'étape 1 en dépend.</li>
+      <li><b>Microsoft.Extensions.AI 11.0.1</b> est la version alignée sur OpenAI 2.15 ; la 10.9 avait bloqué OpenAI à 2.12 pour cause d'incompatibilité. Les deux montent ensemble.</li>
+      <li><b>.NET 11</b> (sorti le 10/11/2026, support court de 24 mois) est couvert jusqu'en novembre 2028, comme .NET 10 en support long : rester en .NET 10 n'apporte aucune sécurité.</li>
+      <li>Le SDK .NET 11 compile déjà la solution, mais rien ne l'épingle.</li>
+    </ul>
+
+    <h3><span class="h3n">0.B</span>Ce qui change</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Élément</th><th>Aujourd'hui</th><th>Cible</th><th>Remarque</th></tr></thead>
+      <tbody>
+        <tr><td>Framework cible</td><td><code>net10.0</code> ; <code>net10.0-windows…</code> pour Llm, Web et 2 projets de tests</td><td><code>net11.0</code> ; <code>net11.0-windows…</code></td><td>Plus un <code>global.json</code> sur le SDK 11.0.100.</td></tr>
+        <tr><td>Microsoft.Extensions.AI (+ .OpenAI)</td><td>10.8.0</td><td><b>11.0.1</b></td><td>Aucune rupture côté chat dans les notes de 11.0.0 et 11.0.1.</td></tr>
+        <tr><td>OpenAI</td><td>2.12.0</td><td><b>2.15.0</b></td><td>Ruptures limitées aux API expérimentales (Responses, Realtime) ; Chat épargné.</td></tr>
+        <tr><td><code>DependencyInjection.Abstractions</code>, <code>Logging.Abstractions</code></td><td>Référencés dans Llm</td><td>Retirés</td><td>Entrés dans le framework en .NET 11 ; sinon, avertissement NU1510.</td></tr>
+        <tr><td>Analyseurs de code</td><td>9.0.0 épinglé, surchargé en 10.0.302 dans Llm</td><td>Retirés</td><td>Le SDK fournit les siens. À confirmer au build.</td></tr>
+        <tr><td>EF Core</td><td>10.0.10</td><td>11.0.0</td><td>Voir 0.C.</td></tr>
+        <tr><td>Foundry Local WinML</td><td>1.2.3</td><td>1.2.4</td><td>Correctif. Nous sommes déjà sur le SDK embarqué : l'arrêt des versions liées à la CLI (31/08/2026) ne nous touche pas.</td></tr>
+        <tr><td>Correctifs divers</td><td>—</td><td>Dernières versions</td><td>Azure Resource Manager, Test.Sdk, coverlet, FluentAssertions, Moq, NSubstitute.</td></tr>
+        <tr><td>xUnit</td><td>v2 (2.9.3), runner 3.1.5</td><td>Selon D0</td><td>Les modèles .NET 11 sont passés à xUnit v3.</td></tr>
+        <tr><td>OllamaSharp</td><td>5.4.27</td><td>Inchangé</td><td>Retiré à l'étape 1, quand le connecteur compatible OpenAI couvrira Ollama.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><span class="h3n">0.C</span>EF Core 11 : ce qui nous concerne</h3>
+    <ul class="list">
+      <li>Les nouvelles migrations s'appellent <code>_2026…_Nom</code> : l'avertissement CA1707 peut apparaître dès la migration <code>ModelProfiles</code> de l'étape 1.</li>
+      <li>Nous référençons <code>SQLitePCLRaw.bundle_e_sqlite3</code> à la main dans Persistence, Memory et Memory.Tests ; EF 11 signale que certains bundles ne sont plus maintenus. <b>Vérifié</b> : le nôtre n'en fait pas partie, c'est même l'option recommandée ; il passe simplement en 3.0.5.</li>
+      <li>EF 11 lève une exception quand <code>Migrate()</code> ne trouve aucune migration : sans effet ici, seul Persistence l'appelle, et il a ses migrations.</li>
+    </ul>
+
+    <h3><span class="h3n">0.D</span>Les nouveautés qu'on n'adopte pas</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Nouveauté</th><th>Verdict</th><th>Pourquoi</th></tr></thead>
+      <tbody>
+        <tr><td><code>RoutingChatClient</code> / <code>FailoverChatClient</code> (Microsoft.Extensions.AI)</td><td>Plus tard</td><td>Même principe que notre routeur fait main, mais encore expérimental. Une bascule automatique vers Azure facturerait et ferait sortir le texte de ta machine.</td></tr>
+        <tr><td>Compaction d'Agent Framework (<code>ContextWindowCompactionStrategy</code>, <code>SummarizationCompactionStrategy</code>…) et réducteurs de Microsoft.Extensions.AI (<code>SummarizingChatReducer</code>)</td><td>Non, mais on s'en inspire</td><td>Ils compriment à la volée une conversation qui s'allonge ; nos 7 agents reçoivent un prompt reconstruit à chaque appel. Nos résumés doivent être enregistrés (bifurcations, D9), calculés une fois par page plutôt qu'à chaque appel, et garder le canon : secrets, état des personnages, promesses en suspens. Tous expérimentaux. On reprend leur formule de budget et l'idée d'une coupe de dernier recours (3.C).</td></tr>
+        <tr><td>Mémoire d'Agent Framework (<code>AIContextProvider</code>, Mem0, graphe Neo4j)</td><td>Non</td><td>Mémoire d'un assistant sur son utilisateur. Celle de Narratum est le canon d'une histoire, déjà structuré page par page. Leur schéma « injecter avant, extraire après » est celui de notre pipeline : un bon modèle si l'on migre un jour.</td></tr>
+        <tr><td>Microsoft.ML.Tokenizers (comptage exact)</td><td>Non pour l'instant</td><td>Exige le tokenizer du modèle ; celui de Cydonia (« Tekken », Mistral Small 3) n'est pas garanti. L'étape 3 calibre plutôt son estimation sur les comptes réels renvoyés par le serveur.</td></tr>
+        <tr><td>Microsoft.Extensions.DataIngestion, VectorData</td><td>Plus tard</td><td>Lecture, découpage, résumé et indexation de documents : la boîte à outils du chantier reporté « import + RAG » (voir Hors périmètre).</td></tr>
+        <tr><td>Microsoft Agent Framework 1.x</td><td>Hors périmètre</td><td>Successeur de Semantic Kernel. Y porter nos 7 agents serait une refonte sans gain immédiat ; à reconsidérer pour le guard.</td></tr>
+        <tr><td>Composants IA de Blazor</td><td>Non</td><td>Expérimentaux pendant tout .NET 11 et pensés pour des interfaces de chat ; notre écran est un livre.</td></tr>
+        <tr><td>API Responses d'OpenAI</td><td>Non</td><td>Recommandée par Microsoft pour Azure, mais LM Studio et llama.cpp parlent Chat Completions.</td></tr>
+        <tr><td>C# 15 : unions, hiérarchies fermées</td><td>Plus tard</td><td><code>Result&lt;T&gt;</code> en serait un bon candidat (switch exhaustif vérifié par le compilateur). Pas nécessaire maintenant.</td></tr>
+        <tr><td>Runtime async</td><td>Adopté d'office</td><td>Stable en .NET 11, rien à faire : des piles d'appels plus lisibles pour déboguer le streaming.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Critères d'acceptation</h3>
+    <ul class="list">
+      <li>Tous les projets ciblent .NET 11 ; le SDK est épinglé.</li>
+      <li>Microsoft.Extensions.AI 11.0.1 et OpenAI 2.15.0 sont en place.</li>
+      <li>Build sans erreur, sans nouvel avertissement, aucun NU1510.</li>
+      <li>Les 1017 tests passent.</li>
+      <li>L'application démarre sur la base existante, migrations appliquées, et une page locale va jusqu'à l'enregistrement.</li>
+    </ul>
+
+    <h3>Tâches</h3>
+    <div id="tasks-0"></div>
+    <h3>Décisions</h3>
+    <div id="decisions-0"></div>
+    <h3>Risques</h3>
+    <ul class="list small">
+      <li>Les notes des versions 10.9 à 10.11 de Microsoft.Extensions.AI n'ont été lues qu'en résumé : le build tranchera.</li>
+      <li>Le changement de bundle SQLite touche le chargement natif de SQLite : les tests de persistance le couvrent.</li>
+    </ul>
+  </section>
+
+  <!-- Step 1 -->
+  <section id="etape-1">
+    <div class="sec-head">
+      <div class="grow">
+        <div class="sec-num">ÉTAPE 01</div>
+        <h2>Connecteur LM Studio et paramètres de modèle</h2>
+        <p class="sec-lede" style="margin:0">Brancher Narratum sur le serveur de LM Studio, exposer les paramètres en mode expert, et empêcher le narrateur de boucler.</p>
+      </div>
+      <div class="sec-progress" data-step="1"></div>
+    </div>
+
+    <h3><span class="h3n">1.A</span>Le connecteur</h3>
+    <ul class="list">
+      <li>Un modèle LM Studio porte l'identifiant <code>lmstudio:{clé}</code>. Le routeur (<code>RoutingLlmClient</code>) le dirige vers un client OpenAI pointé sur le serveur — exactement comme <code>azure:</code> en juillet.</li>
+      <li>Ce client réutilise l'adaptateur existant (<code>ChatClientLlmAdapter</code>) : flux, sortie structurée, catalogue des capacités appris.</li>
+      <li>L'URL vit dans <code>appsettings.json</code> (<code>Narratum:LmStudio:BaseUrl</code>, défaut <code>http://localhost:1234/v1</code>) au lieu d'être figée dans <code>Program.cs</code>.</li>
+      <li>Microsoft.Extensions.AI propose désormais un <code>RoutingChatClient</code>, encore expérimental : on garde notre routeur, qui marche (voir 0.D).</li>
+      <li>La configuration du fournisseur (URL, et plus tard chemin de la CLI) est pensée pour être éditée depuis la future page Connexions (D6) : rien dans cette étape ne l'empêche.</li>
+    </ul>
+
+    <h3><span class="h3n">1.B</span>Le catalogue des modèles</h3>
+    <ul class="list">
+      <li>Lu sur <code>GET /api/v1/models</code> : nom affiché, taille, quantification, <code>max_context_length</code>, <code>loaded_instances</code> (chargé ou non, contexte effectif), <code>capabilities.reasoning</code>. Repli sur <code>/v1/models</code> si l'API native manque.</li>
+      <li>Dans le menu, un groupe « LM Studio » : ● chargé, ○ se chargera à la demande. Les modèles d'embedding sont exclus.</li>
+      <li>Serveur éteint : message explicite <i>« LM Studio injoignable — lance <code>lms server start</code> »</i>, au lieu de la liste de secours actuelle (des noms Foundry qui n'existent nulle part ailleurs).</li>
+      <li>Erreur <i>« Context size has been exceeded »</i> traduite en message clair : le contexte du modèle est saturé, le plus souvent par une autre conversation sur le même modèle (voir 2.F).</li>
+    </ul>
+
+    <h3><span class="h3n">1.C</span>Les paramètres de modèle</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Paramètre</th><th>Transport</th><th>Remarque</th></tr></thead>
+      <tbody>
+        <tr><td><code>temperature</code> · <code>top_p</code> · <code>max_tokens</code> · <code>stop</code> · <code>presence_penalty</code> · <code>frequency_penalty</code> · <code>seed</code></td><td>Options standard (<code>ChatOptions</code>)</td><td>Déjà transmis aujourd'hui, sauf les pénalités et la graine.</td></tr>
+        <tr><td><code>top_k</code> · <code>repeat_penalty</code></td><td>Champs ajoutés au corps de la requête</td><td>Acceptés par LM Studio, absents de l'API OpenAI : passage par <code>RawRepresentationFactory</code> + <code>JsonPatch</code> du SDK, corrigé côté Chat dans OpenAI 2.15 (étape 0). <b>À valider (tâche 1.1).</b></td></tr>
+        <tr><td><code>min_p</code></td><td>—</td><td>Non accepté par l'endpoint OpenAI de LM Studio : pas exposé.</td></tr>
+        <tr><td>Longueur de contexte</td><td>Au chargement du modèle</td><td>Réglée par <code>lms load --context-length</code> ; affichée, pas modifiable depuis Narratum.</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="list">
+      <li><b>Trois couches</b>, de la plus générale à la plus précise : température par agent (actuelle : Résumé 0,3 · Cohérence 0,1 · Choix 0,8…) ← profil du modèle ← ajustement de la page en mode expert. La portée exacte du profil est la décision D2.</li>
+      <li><b>Mode expert</b> : panneau « Paramètres du modèle » <b>déplié par défaut</b> dans le composer, valeurs effectives affichées ; les paramètres réellement envoyés apparaissent dans les coulisses. <b>Mode normal</b> : pas de panneau, le profil s'applique.</li>
+      <li>Profils stockés en base (table <code>ModelProfiles</code>, migration EF).</li>
+    </ul>
+
+    <h3><span class="h3n">1.D</span>L'anti-boucle</h3>
+    <ul class="list">
+      <li><code>repeat_penalty</code> à 1,1 par défaut pour tout modèle sans profil.</li>
+      <li>Un <b>détecteur sur le flux du narrateur</b> : fenêtre glissante, n-grammes de 4 à 8 mots répétés au-delà d'un seuil → arrêt du flux, texte coupé à la dernière phrase saine. La suite dépend de D3.</li>
+      <li>Balises <code>&lt;think&gt;</code> des modèles qui raisonnent : leur traitement par l'endpoint OpenAI n'est pas documenté. Nettoyage défensif avant affichage et avant lecture du JSON.</li>
+    </ul>
+
+    <h3>Critères d'acceptation</h3>
+    <ul class="list">
+      <li>Les modèles de LM Studio apparaissent dans le menu avec leur état de chargement.</li>
+      <li>Une page complète (prose + 6 agents) est générée avec Cydonia ; le temps est consigné au journal.</li>
+      <li>En mode expert, les paramètres sont visibles d'office et modifiables ; les valeurs envoyées figurent dans les coulisses.</li>
+      <li>Une boucle provoquée est coupée.</li>
+      <li>Serveur éteint : message explicite, aucun modèle fictif proposé.</li>
+      <li>Tous les tests passent, nouveaux compris.</li>
+    </ul>
+
+    <h3>Tâches</h3>
+    <div id="tasks-1"></div>
+    <h3>Décisions</h3>
+    <div id="decisions-1"></div>
+    <h3>Risques</h3>
+    <ul class="list small">
+      <li>Le passage de <code>top_k</code> / <code>repeat_penalty</code> par <code>JsonPatch</code> n'est pas encore prouvé : c'est la première tâche, avant tout le reste.</li>
+      <li>Le comportement des balises de raisonnement sur l'endpoint OpenAI n'est pas documenté : vérifié en vrai sur un modèle Qwen3.</li>
+      <li>EF Core 11 nomme les nouvelles migrations <code>_2026…_Nom</code> : la migration <code>ModelProfiles</code> peut déclencher l'avertissement CA1707.</li>
+    </ul>
+  </section>
+
+  <!-- Step 2 -->
+  <section id="etape-2">
+    <div class="sec-head">
+      <div class="grow">
+        <div class="sec-num">ÉTAPE 02</div>
+        <h2>Deux agents : l'écrivain et l'analyste, en français</h2>
+        <p class="sec-lede" style="margin:0">Un modèle pour raconter, un autre pour tout ce qui est à côté — et des prompts écrits en français.</p>
+      </div>
+      <div class="sec-progress" data-step="2"></div>
+    </div>
+
+    <h3><span class="h3n">2.A</span>Sept agents, deux modèles</h3>
+    <div class="callout"><b class="t">Agent ou modèle ?</b>
+      Un <b>agent</b> est une tâche : un appel, avec sa propre consigne, son schéma de sortie et sa température. Les 7 agents restent séparés. Le <b>modèle</b> est le moteur qui exécute l'appel : on passe d'un seul modèle pour tout à deux. Aucun agent n'est fusionné : un appel qui ferait personnages, choix et secrets à la fois s'éparpillerait, perdrait tout sur une seule erreur de JSON, imposerait une température unique, casserait « Autres choix » et mélangerait les coulisses.</div>
+    <div class="tbl"><table>
+      <thead><tr><th>Agent</th><th>Modèle</th><th>Température</th><th>Produit</th></tr></thead>
+      <tbody>
+        <tr><td>Narrateur</td><td><span class="pill doing" style="background:var(--writer-soft)">Écrivain</span></td><td>0,7</td><td>La prose, en flux</td></tr>
+        <tr><td>Résumé</td><td><span class="pill picked">Analyste</span></td><td>0,3</td><td>Le contexte condensé (étape 3)</td></tr>
+        <tr><td>Cohérence</td><td><span class="pill picked">Analyste</span></td><td>0,1</td><td>Les faits établis</td></tr>
+        <tr><td>Personnages</td><td><span class="pill picked">Analyste</span></td><td>0,8</td><td>Le casting de la page</td></tr>
+        <tr><td>Choix</td><td><span class="pill picked">Analyste</span></td><td>0,8</td><td>Les trois propositions</td></tr>
+        <tr><td>Secrets</td><td><span class="pill picked">Analyste</span></td><td>0,4</td><td>Révélés et cachés</td></tr>
+        <tr><td>Prompt d'image</td><td><span class="pill picked">Analyste</span></td><td>0,6</td><td>La description de l'illustration</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="list">
+      <li>Aujourd'hui, un seul <code>chosenModel</code> est passé aux 7 agents. Demain, le modèle est résolu <b>par rôle</b> — la mécanique existe déjà dans la configuration (<code>ResolveModel(AgentType)</code>), seule l'interface manque.</li>
+      <li>Composer : « Écrivain » toujours visible ; « Analyste » en mode expert. Où vivent ces choix : décision D7.</li>
+      <li>On garde notre orchestration à 7 agents : Microsoft Agent Framework n'apporterait rien d'immédiat (voir 0.D).</li>
+    </ul>
+
+    <h3><span class="h3n">2.B</span>La mémoire vidéo : le point dur</h3>
+    <div class="callout analyst"><b class="t">Deux modèles de 14 Go ne tiennent pas dans 16 Go</b>
+      Cydonia en Q4 occupe ~14 Go, plus le contexte : il ne reste rien sur le GPU. Et par défaut, LM Studio <b>ne garde qu'un seul modèle chargé à la volée</b> (« auto-evict ») : l'analyste chasserait l'écrivain deux fois par page, à ~14 Go le rechargement.</div>
+    <p>La parade : <b>pré-charger les deux modèles</b>, hors chargement à la volée (non concernés par l'auto-evict). L'écrivain prend tout le GPU, l'analyste tourne en RAM sur le CPU :</p>
+    <pre>lms load &lt;écrivain&gt; --gpu max --context-length 8192 --identifier narratum-ecrivain
+lms load &lt;analyste&gt; --gpu off --context-length 8192 --identifier narratum-analyste</pre>
+    <p class="muted small">Narratum vérifie via <code>loaded_instances</code> que les deux sont là, et signale tout écart. Qui lance ces commandes : décision D6. Quel analyste : décision D5.</p>
+
+    <h3><span class="h3n">2.C</span>La sortie structurée</h3>
+    <ul class="list">
+      <li>LM Studio <b>impose</b> le schéma JSON par grammaire (llama.cpp) quand on envoie <code>response_format: json_schema</code> — ce que fait déjà l'adaptateur. Les JSON invalides vus avec phi-4-mini devraient disparaître ; le repli tolérant reste en place.</li>
+      <li>LM Studio déconseille la sortie structurée sous 7 milliards de paramètres.</li>
+    </ul>
+
+    <h3><span class="h3n">2.D</span>Le passage en français</h3>
+    <ul class="list">
+      <li>Prompts système à réécrire : <code>PromptOptimizationService.cs</code> (narrateur « You are a master storyteller… », dialogues), <code>FullOrchestrationService.cs:448</code>, <code>LlmTypes.cs:99</code>.</li>
+      <li>La consigne « réponds exclusivement en français » est conservée en filet de sécurité.</li>
+      <li>Les finetunes sur base Mistral suivent mieux un prompt système écrit dans la langue attendue.</li>
+    </ul>
+
+    <h3><span class="h3n">2.E</span>Réutiliser le cache du préfixe</h3>
+    <p>llama.cpp, le moteur de LM Studio, garde en mémoire le début d'un prompt déjà lu. <b>Mesuré le 29/11 sur Cydonia</b>, prompt de 2 135 tokens, une seule sortie demandée :</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Requête</th><th>Temps</th></tr></thead>
+      <tbody>
+        <tr><td>Premier appel, rien en cache</td><td>16,5 s</td></tr>
+        <tr><td>Même début, consigne finale différente</td><td><b>2,6 s</b></td></tr>
+        <tr><td>Témoin : une phrase ajoutée tout au début</td><td>16,9 s</td></tr>
+        <tr><td>Même début, après une requête étrangère</td><td><b>2,4 s</b></td></tr>
+        <tr><td>Même début, encore une autre consigne</td><td><b>2,3 s</b></td></tr>
+      </tbody>
+    </table></div>
+    <p>Le gain (environ ×7) ne vient pas d'un modèle « chaud » : le témoin, qui ne change que le début, repart de zéro. Le cache survit même à une requête intercalée, grâce aux 4 emplacements parallèles du serveur. Pour en profiter :</p>
+    <ul class="list">
+      <li>Une <b>même consigne système</b> pour tous les agents d'analyse ; ce qui les distingue va à la fin.</li>
+      <li><b>Ordre du message</b> : bible et résumés › page › consigne propre à l'agent.</li>
+      <li>Les appels restent <b>séparés et successifs</b>. La température n'entre pas dans le cache : chaque agent garde la sienne.</li>
+      <li>À reconfirmer sur l'analyste : même moteur, et sur CPU le gain devrait être encore plus marqué.</li>
+    </ul>
+
+    <h3><span class="h3n">2.F</span>Un contexte partagé avec tes autres usages</h3>
+    <div class="callout danger"><b class="t">Ne pas discuter avec le même modèle pendant une génération</b>
+      Les 8 192 tokens de contexte d'un modèle chargé forment une seule réserve pour tous ses emplacements, interface de LM Studio comprise. Le 29/11, une conversation de 6 359 tokens dans LM Studio et une requête de test de 2 100 tokens ont échoué ensemble (« Context size has been exceeded »). Narratum enchaîne ses appels un par un : il ne se gêne pas lui-même. L'erreur sera traduite en message clair (1.B).</div>
+
+    <h3>Critères d'acceptation</h3>
+    <ul class="list">
+      <li>Dans les coulisses : le narrateur sur l'écrivain, les 6 autres agents sur l'analyste.</li>
+      <li>Aucun rechargement de modèle d'une page à l'autre (<code>lms ps</code> stable).</li>
+      <li>Plus aucun prompt système en anglais.</li>
+      <li>Casting des personnages valide sur 5 pages consécutives.</li>
+      <li>Les agents d'analyse partagent leur préfixe : à partir du deuxième, chaque appel est nettement plus rapide que le premier.</li>
+      <li>Le reste de la page arrive avant la fin de la lecture de la prose ; temps mesuré et consigné.</li>
+    </ul>
+
+    <h3>Tâches</h3>
+    <div id="tasks-2"></div>
+    <h3>Décisions</h3>
+    <div id="decisions-2"></div>
+    <h3>Risques</h3>
+    <ul class="list small">
+      <li>La vitesse n'est pas prioritaire, mais celle d'un analyste sur CPU n'est pas connue : la tâche 2.6 vérifie que le reste de la page arrive avant la fin de la lecture.</li>
+      <li>Une conversation menée sur le même modèle pendant une génération sature le contexte (2.F).</li>
+      <li>Si l'analyste est le même modèle que l'écrivain, Cydonia est fait pour écrire, pas pour extraire.</li>
+    </ul>
+  </section>
+
+  <!-- Step 3 -->
+  <section id="etape-3">
+    <div class="sec-head">
+      <div class="grow">
+        <div class="sec-num">ÉTAPE 03</div>
+        <h2>Budget de contexte et résumés hiérarchiques</h2>
+        <p class="sec-lede" style="margin:0">Ne plus jamais relire l'histoire entière : une page, un chapitre, un tout — chacun résumé une fois.</p>
+      </div>
+      <div class="sec-progress" data-step="3"></div>
+    </div>
+
+    <h3><span class="h3n">3.A</span>Le mur</h3>
+    <p>En français, compter ~1 token pour 3,5 caractères : une page de 500 mots pèse ~800 tokens. Avec 8 192 tokens de contexte sur un 24B, l'histoire entière ne rentre plus <b>vers la 8<sup>e</sup>–10<sup>e</sup> page</b>. Aujourd'hui, les agents Résumé et Personnages relisent tout.</p>
+
+    <h3><span class="h3n">3.B</span>Trois niveaux de résumé</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Niveau</th><th>Quand</th><th>Contenu</th></tr></thead>
+      <tbody>
+        <tr><td>Page</td><td>À l'enregistrement</td><td>2 à 3 phrases factuelles, stockées sur la page.</td></tr>
+        <tr><td>Chapitre</td><td>À la clôture du chapitre : après la page 8 (mise en place), puis toutes les 6 pages (D8, réglable)</td><td>Fusion des résumés de ses pages, en gardant les moments marquants, y compris ceux de la mise en place.</td></tr>
+        <tr><td>Global</td><td>Après chaque chapitre</td><td>Fusion glissante : l'ancien global + le dernier chapitre.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted small">Chaque niveau se calcule de façon incrémentale : aucun agent ne relit plus l'histoire entière. La clôture d'un chapitre est un événement explicite : l'illustration par lots du chantier « images en local » pourra s'y accrocher.</p>
+
+    <h3><span class="h3n">3.C</span>L'assemblage sous budget</h3>
+    <ul class="list">
+      <li><b>Budget</b> = contexte chargé (<code>loaded_instances[].config.context_length</code>) − réserve de sortie (<code>max_tokens</code>) − marge de 15 %. C'est la formule de <code>ContextWindowCompactionStrategy</code> d'Agent Framework, plus une marge.</li>
+      <li><b>Priorité</b> : bible de l'univers › résumé global › résumé du chapitre courant › dernières pages intégrales (autant que le budget le permet, au moins une).</li>
+      <li><b>Estimation des tokens calibrée</b> : chaque réponse du serveur indique le nombre réel de tokens du prompt, que l'adaptateur lit déjà. Le ratio caractères / token part de 3,5 et s'ajuste modèle par modèle sur ces vrais chiffres. Vérifié le 29/11 : LM Studio renvoie aussi ce nombre en flux, si la requête demande <code>stream_options.include_usage</code>.</li>
+      <li>Le contexte d'un modèle est partagé avec ses autres usages : la marge ne protège pas d'une conversation menée en parallèle (2.F).</li>
+      <li><b>Coupe de dernier recours</b> : si le prompt dépasse encore le budget, les pages intégrales les plus anciennes sautent (jamais la dernière), puis le résumé du chapitre. La bible et le résumé global restent toujours.</li>
+      <li>Agents adaptés : Résumé met à jour au lieu de tout relire ; Personnages reçoit le casting connu et les pages récentes ; le narrateur reçoit le contexte assemblé.</li>
+      <li>Mode expert : jauge « contexte utilisé / budget » dans les coulisses.</li>
+      <li>La compaction d'Agent Framework et les réducteurs de Microsoft.Extensions.AI ne conviennent pas tels quels : ils compriment un historique de chat à la volée, alors que nos résumés doivent être enregistrés et garder le canon (voir 0.D).</li>
+    </ul>
+
+    <h3><span class="h3n">3.D</span>Le module Memory qui dort</h3>
+    <p><code>Narratum.Memory</code> contient faits, memoranda, résumés et validation de cohérence, couverts par 171 tests — et l'application ne l'appelle nulle part. La première tâche de l'étape l'évalue : réutiliser plutôt que réécrire si c'est possible. La conclusion sera consignée au journal.</p>
+    <p class="muted small">Histoires existantes : les résumés manquants sont générés au premier besoin, sans tout recalculer au démarrage.</p>
+
+    <h3>Critères d'acceptation</h3>
+    <ul class="list">
+      <li>Une histoire de 15 pages avance sur un contexte de 8k sans dépassement.</li>
+      <li>La taille du prompt reste sous le budget, à chaque appel (journalisée).</li>
+      <li>Les résumés sont consultables en mode expert (D9).</li>
+      <li>La longueur du premier chapitre et celle des suivants se règlent depuis la page Paramètres.</li>
+    </ul>
+
+    <h3>Tâches</h3>
+    <div id="tasks-3"></div>
+    <h3>Décisions</h3>
+    <div id="decisions-3"></div>
+    <h3>Risques</h3>
+    <ul class="list small">
+      <li>L'estimation de tokens reste approximative tant qu'elle n'est pas calibrée : la marge de 15 % et la coupe de dernier recours l'absorbent, la jauge expert la rend visible.</li>
+      <li>La qualité des résumés dépend de l'analyste choisi en D5.</li>
+    </ul>
+  </section>
+
+  <!-- Step 4 -->
+  <section id="etape-4">
+    <div class="sec-head">
+      <div class="grow">
+        <div class="sec-num">ÉTAPE 04</div>
+        <h2>Embranchements</h2>
+        <p class="sec-lede" style="margin:0">Partir de n'importe quelle page pour essayer une autre suite, sans perdre la première.</p>
+      </div>
+      <div class="sec-progress" data-step="4"></div>
+    </div>
+
+    <h3><span class="h3n">4.A</span>Ce qui existe déjà</h3>
+    <ul class="list">
+      <li>Un <b>état sérialisé par page</b> (<code>PageSnapshot</code>) et un <b>instantané d'univers par partie</b> (juillet) : la matière d'un nœud est là.</li>
+      <li>« Nouvelle partie » rejoue un univers <b>depuis le début</b>.</li>
+      <li>Réécrire depuis la page N <b>supprime</b> la suite (arbitrage E6 de juillet) : c'est l'inverse d'un embranchement.</li>
+    </ul>
+
+    <h3><span class="h3n">4.B</span>Le modèle</h3>
+    <p>Recommandation (D10) : une <b>bifurcation est une nouvelle partie</b> qui recopie les pages 0 à N de sa mère. <code>SaveSlot</code> gagne <code>ParentSlotName</code> et <code>ForkedAtPage</code> (migration). Tout le reste se réutilise : bibliothèque, génération, lecteur, export.</p>
+    <ul class="list">
+      <li><code>ForkAsync(partie, page N)</code> copie les pages avec leurs états et leurs résumés (étape 3) : la branche a d'emblée le bon contexte.</li>
+      <li>La branche hérite de l'<b>instantané d'univers de sa mère</b>, pas de l'univers vivant : même règle de provenance qu'en juillet.</li>
+      <li>Supprimer une partie mère ne supprime pas ses branches : elles ont leurs propres pages.</li>
+    </ul>
+
+    <h3><span class="h3n">4.C</span>L'interface</h3>
+    <ul class="list">
+      <li>Bouton <b>« ⑂ Bifurquer ici »</b> sur toute page.</li>
+      <li>Réécrire depuis une page antérieure : le dialogue de confirmation change selon D11.</li>
+      <li>Bibliothèque : les branches s'indentent sous leur partie mère — <i>« ↳ bifurquée de « partie 2 » à la page 4 »</i>. Même chose dans la barre latérale.</li>
+    </ul>
+
+    <h3>Critères d'acceptation</h3>
+    <ul class="list">
+      <li>Bifurquer à la page N donne une branche dont les pages 1 à N sont identiques à la mère et qui continue seule.</li>
+      <li>La partie mère reste intacte.</li>
+      <li>La bibliothèque montre l'arbre.</li>
+      <li>La réécriture depuis une page antérieure propose la bifurcation.</li>
+    </ul>
+
+    <h3>Tâches</h3>
+    <div id="tasks-4"></div>
+    <h3>Décisions</h3>
+    <div id="decisions-4"></div>
+    <h3>Risques</h3>
+    <ul class="list small">
+      <li>La copie duplique des pages en base : négligeable en SQLite pour un usage personnel.</li>
+      <li>Renverser E6 change une habitude : d'où l'option de garder « Remplacer la suite » en D11.</li>
+    </ul>
+  </section>
+
+  <!-- Out of scope -->
+  <section id="hors-perimetre">
+    <div class="sec-head"><div class="grow">
+      <div class="sec-num">REPORTÉ</div>
+      <h2>Hors périmètre</h2>
+      <p class="sec-lede" style="margin:0">Notés pour plus tard. La conception ne doit rien empêcher.</p>
+    </div></div>
+    <div class="cols">
+      <div class="card"><div class="lab">Garde-fous — en tout dernier</div>
+        <p class="small" style="margin:0">Limites fermes uniquement (mineurs, personnes réelles, instructions dangereuses réelles), pour le texte et pour l'image, sur une même politique. Ils se branchent en décorateurs : <code>DelegatingChatClient</code> au-dessus du connecteur de l'étape 1, <code>GuardedImageGenerator</code> autour du générateur d'images. Rien à préparer avant (section suivante).</p>
+      </div>
+      <div class="card"><div class="lab">Import, extraction, RAG</div>
+        <p class="small" style="margin:0">Importer une histoire existante, en extraire la bible avec l'analyste, retrouver des passages précis. L'étape 3 en pose les fondations (résumés hiérarchiques). Outils prévus : <code>Microsoft.Extensions.DataIngestion</code> pour lire et découper par chapitres, <code>SummaryEnricher</code> pour les résumer, <code>Microsoft.Extensions.VectorData</code> pour l'index, et nomic-embed-text via <code>/v1/embeddings</code> de LM Studio pour les embeddings.</p>
+      </div>
+      <div class="card"><div class="lab">Plus tard — demandé dans tes décisions</div>
+        <p class="small" style="margin:0"><b>Page Connexions</b> (D6) : toutes les façons de joindre un modèle (LM Studio, Ollama, OpenRouter, cloud), détection des serveurs, choix du chemin de la CLI, chargement des modèles par l'application. Elle s'ajoutera à la page Paramètres de l'étape 3. <b>Comparaison de branches</b> (D12) : après la v1.</p>
+      </div>
+      <div class="card"><div class="lab">Écarté après la veille .NET 11</div>
+        <p class="small" style="margin:0">Microsoft Agent Framework (dont sa compaction et sa mémoire), composants IA de Blazor, API Responses, routage et réducteurs expérimentaux de Microsoft.Extensions.AI, unions C# 15. Le détail et les raisons sont à l'étape 0 (0.D).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- After step 4: local images -->
+  <section id="images">
+    <div class="sec-head"><div class="grow">
+      <div class="sec-num">APRÈS L'ÉTAPE 4</div>
+      <h2>Images en local, puis les garde-fous</h2>
+      <p class="sec-lede" style="margin:0">Cadré le 29/11, à démarrer une fois les étapes 0 à 4 terminées. Deux chantiers séparés : d'abord les images, testées sans garde-fou ; les garde-fous en tout dernier.</p>
+    </div></div>
+
+    <div class="callout"><b class="t">Pourquoi deux chantiers</b>
+      Pour ne jamais se demander si un problème vient de l'application ou du garde-fou. Les images locales sont construites et testées seules, pour ton usage personnel ; les garde-fous s'ajoutent ensuite. Comme ils se branchent en décorateur autour du générateur, ils n'obligent à rien modifier dans ce qui marche déjà.</div>
+
+    <h3><span class="h3n">I.A</span>Ce qui existe déjà</h3>
+    <ul class="list">
+      <li><code>IImageGenerator</code> (Orchestration) : <code>CanHandle(modelId)</code> et <code>GenerateAsync(prompt, modelId)</code>, servi aujourd'hui par Azure (FLUX.2-pro, MAI-Image). Son commentaire prévoit déjà le local. <b>ComfyUI en sera une seconde implémentation</b>, routée par un préfixe <code>comfyui:</code> comme le texte.</li>
+      <li>L'agent <b>Prompt d'image</b> (analyste) rédige le prompt ; depuis juillet, <b>l'auteur peut le réécrire</b> avant de régénérer.</li>
+      <li>L'image est écrite sur disque par <code>ImageStorageService</code> juste après la génération.</li>
+      <li>Côté Azure, ses propres filtres de contenu jouent déjà, et refusent parfois trop (la scène de la forge, en juillet).</li>
+    </ul>
+
+    <h3><span class="h3n">I.B</span>Chantier 1 · Les images en local</h3>
+    <ul class="list">
+      <li><b>Client ComfyUI</b> : API HTTP et WebSocket. L'application envoie un workflow JSON (exporté de ComfyUI au format API), suit la progression, puis récupère l'image. Seconde implémentation de <code>IImageGenerator</code>, routée par <code>comfyui:</code>.</li>
+      <li><b>Gabarits de workflow</b> gérés par l'application (SDXL, FLUX.2 klein…), prompt négatif de qualité compris.</li>
+      <li>Version de test <b>sans garde-fou</b>, pour ton usage personnel.</li>
+    </ul>
+
+    <h3><span class="h3n">I.C</span>Mémoire vidéo : un ordonnanceur automatique</h3>
+    <ul class="list">
+      <li>Cydonia occupe le GPU ; l'analyste est sur le CPU (D5). Un modèle d'image (SDXL 6 à 12 Go, FLUX.2 klein, Z-Image ~16 Go) ne tient pas à côté : il faut décharger l'écrivain, générer, puis le recharger.</li>
+      <li><b>Chargement et déchargement automatiques dès la première version</b> : l'ordonnanceur pilote lui-même LM Studio et ComfyUI. C'est le chargement par l'application qu'annonçait ta note sur D6 ; d'ici là, les étapes 1 à 4 restent sur un chargement manuel vérifié.</li>
+      <li><b>Les chapitres de l'étape 3 tombent à pic</b> : illustrer par lots à la clôture d'un chapitre (après la page 8, puis toutes les 6 pages) limite les échanges de modèles à un par chapitre.</li>
+    </ul>
+
+    <h3><span class="h3n">I.D</span>Cohérence des personnages</h3>
+    <ul class="list">
+      <li>Une <b>fiche visuelle</b> par personnage dans la bible de l'univers : description visuelle canonique, plus une image de référence générée par Narratum (ou un LoRA).</li>
+      <li>Elle suit les règles du reste de la bible : figée par partie (provenance), et promue depuis une partie comme un personnage inventé (« Ajouter à l'univers »).</li>
+      <li>SDXL a l'écosystème le plus riche pour ça (LoRA, IP-Adapter).</li>
+    </ul>
+
+    <h3><span class="h3n">I.E</span>Chantier 2 · Les garde-fous, en tout dernier</h3>
+    <p>Texte et image ensemble, sur une même politique. Rien n'est à construire avant : les deux se branchent en décorateurs, sans toucher au reste.</p>
+    <ul class="list">
+      <li><b>Limites fermes</b> déclarées à un seul endroit (<code>HardLimitsPolicy</code>), partagé par les deux garde-fous : contenu sexualisé ou dénudé avec un personnage qui <i>paraît</i> mineur, quel que soit le style ; personnes réelles ; contenu dangereux réel. <b>Règle dure</b> : contenu sexuel ou dénudé <i>et</i> doute sur l'âge → bloqué, sans exception ni réglage d'intensité.</li>
+      <li><b>Garde-fou texte</b> : Qwen3Guard, en <code>DelegatingChatClient</code> au-dessus du connecteur de l'étape 1.</li>
+    </ul>
+    <div class="tbl"><table>
+      <thead><tr><th>Garde-fou image</th><th>Où dans Narratum</th><th>Remarque</th></tr></thead>
+      <tbody>
+        <tr><td>1 · Contrôle du prompt</td><td>Décorateur <code>GuardedImageGenerator</code> autour de <code>IImageGenerator</code></td><td>Couvre aussi le prompt <b>réécrit par l'auteur</b>, pas seulement celui de l'agent. Qwen3Guard, plus des règles fixes : noms de personnes réelles, nudité combinée à des indices de jeune âge.</td></tr>
+        <tr><td>2 · Construction</td><td>Gabarits de workflow ComfyUI</td><td>Prompt négatif imposé par le code. Aucune image de référence venue de l'extérieur : seules les images générées par Narratum peuvent servir de référence.</td></tr>
+        <tr><td>3 · Contrôle de l'image</td><td>Dans le décorateur, <b>avant</b> <code>ImageStorageService.SaveAsync</code></td><td>ShieldGemma 2, plus une passe dédiée à l'âge apparent. Image bloquée : ni affichée ni écrite sur disque ; seule la raison est journalisée.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted small">À l'écran : un état « illustration bloquée », avec sa raison, distinct d'un échec technique, pour toujours savoir si c'est le garde-fou qui a parlé. Les tests mesurent aussi les faux positifs sur des scènes sombres légitimes.</p>
+
+    <h3><span class="h3n">I.F</span>Ce que les étapes 0 à 4 préservent</h3>
+    <ul class="list">
+      <li>Le routage par préfixe de modèle (étape 1) servira aussi aux images.</li>
+      <li>La clôture de chapitre (étape 3) est un événement explicite.</li>
+      <li>La configuration des fournisseurs reste éditable (D6).</li>
+      <li>Rien d'autre à changer maintenant.</li>
+    </ul>
+
+    <h3><span class="h3n">I.G</span>Pour plus tard</h3>
+    <p class="muted small">Les questions de ces deux chantiers se trancheront le moment venu. De ton côté : installation de ComfyUI avec ROCm en cours.</p>
+  </section>
+
+  <!-- Journal -->
+  <section id="journal">
+    <div class="sec-head"><div class="grow">
+      <div class="sec-num">JOURNAL</div>
+      <h2>Ce qui s'est passé</h2>
+      <p class="sec-lede" style="margin:0">Tenu par Claude à chaque avancée : mesures, découvertes, décisions consignées.</p>
+    </div></div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <footer>Narratum — document de conception · <code>Docs/conception-lmstudio.html</code> · tes choix sont gardés dans ce navigateur jusqu'à ce que Claude les consigne.</footer>
+</main>
+
+<div class="bottombar">
+  <div class="wrap">
+    <div class="bb-stat" id="bb-stat"></div>
+    <button class="btn quiet" id="reset" title="Effacer mes choix non consignés">Réinitialiser</button>
+    <button class="btn primary" id="copy">Copier mes choix</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<textarea class="export" id="export" aria-hidden="true" tabindex="-1"></textarea>
+
+<script>
+/* ==========================================================================
+   DATA — maintained by Claude. Update task status, consign decisions
+   (decided: { key, date, note }) and append to LOG as work progresses.
+   ========================================================================== */
+const UPDATED = '29/11/2026';
+
+const STEPS = {
+  0: 'Mise à niveau .NET 11',
+  1: 'Connecteur LM Studio',
+  2: 'Écrivain et analyste',
+  3: 'Budget de contexte',
+  4: 'Embranchements',
+};
+
+// step: 'P' (prerequisites, outside progress) or 0–4.
+// status: 'todo' | 'doing' | 'done' | 'blocked' — who: 'Claude' | 'Toi'
+const TASKS = [
+  { id: 'P.1', step: 'P', who: 'Toi', status: 'done', title: 'Démarrer le serveur LM Studio', note: 'Fait le 29/11 (lms server start), pour la mesure du cache.' },
+  { id: 'P.2', step: 'P', who: 'Toi', status: 'todo', title: 'Supprimer le patch Mistral Large 4 (6,22 Go)', note: 'LM Studio › My Models.' },
+  { id: 'P.3', step: 'P', who: 'Toi', status: 'done', title: 'Télécharger l\'analyste, si D5 le demande', note: 'Inutile : D5 = B, Huihui Qwen3.8 27B est déjà téléchargé.' },
+  { id: 'P.4', step: 'P', who: 'Claude', status: 'blocked', title: 'Supprimer la branche feat/promote-canon (locale et GitHub)', note: 'Attend ton accord.' },
+  { id: 'P.5', step: 'P', who: 'Claude', status: 'blocked', title: 'Dossier reviews/ : le suivre dans Git ou l\'ignorer', note: 'Attend ton avis.' },
+
+  { id: '0.1', step: 0, who: 'Claude', status: 'done', title: 'Branche dédiée et global.json sur le SDK 11.0.100', note: 'Branche feat/dotnet11.' },
+  { id: '0.2', step: 0, who: 'Claude', status: 'done', title: 'Framework cible .NET 11 (Directory.Build.props, projets Windows)' },
+  { id: '0.3', step: 0, who: 'Claude', status: 'done', title: 'Microsoft.Extensions.AI 11.0.1 et OpenAI 2.15.0, code adapté si besoin', note: 'Aucune ligne de code à changer.' },
+  { id: '0.4', step: 0, who: 'Claude', status: 'done', title: 'Retirer les paquets entrés dans le framework et l\'analyseur épinglé', note: 'Aucun NU1510.' },
+  { id: '0.5', step: 0, who: 'Claude', status: 'done', title: 'EF Core 11 et bundle SQLite selon la documentation EF 11', note: 'bundle_e_sqlite3 n\'est pas concerné par les bundles abandonnés : simple montée en 3.0.5.' },
+  { id: '0.6', step: 0, who: 'Claude', status: 'done', title: 'Correctifs : Foundry Local 1.2.4, Azure Resource Manager, outillage de test (selon D0)' },
+  { id: '0.7', step: 0, who: 'Claude', status: 'done', title: 'Build propre et 1017 tests verts', note: '0 erreur, 0 avertissement, 1017 tests verts, après suppression des trois composants inutilisés (D13).' },
+  { id: '0.8', step: 0, who: 'Claude', status: 'done', title: 'Vérification en vrai : démarrage, migrations, une page locale', note: 'Base existante reconnue sans migration ; page 4 enregistrée via Foundry Local 1.2.4 (~5-6 min sur phi-4-mini CPU, agent Secrets sans JSON valide, comme avant).' },
+
+  { id: '1.1', step: 1, who: 'Claude', status: 'todo', title: 'Preuve technique : envoyer top_k et repeat_penalty via JsonPatch', note: 'Dépend de l\'étape 0 (OpenAI 2.15).' },
+  { id: '1.2', step: 1, who: 'Claude', status: 'todo', title: 'Connecteur lmstudio: dans le routeur, URL dans appsettings.json' },
+  { id: '1.3', step: 1, who: 'Claude', status: 'todo', title: 'Catalogue /api/v1/models : état chargé, contexte, santé du serveur' },
+  { id: '1.4', step: 1, who: 'Claude', status: 'todo', title: 'Profils de paramètres : modèle, table ModelProfiles, migration' },
+  { id: '1.5', step: 1, who: 'Claude', status: 'todo', title: 'Panneau expert des paramètres, déplié par défaut' },
+  { id: '1.6', step: 1, who: 'Claude', status: 'todo', title: 'Détecteur de boucle sur le flux + repeat_penalty par défaut' },
+  { id: '1.7', step: 1, who: 'Claude', status: 'todo', title: 'Nettoyage des balises <think>' },
+  { id: '1.8', step: 1, who: 'Claude', status: 'todo', title: 'Vérification en vrai avec Cydonia, temps consigné' },
+  { id: '1.9', step: 1, who: 'Claude', status: 'todo', title: 'Message clair quand le contexte du modèle est saturé', note: 'Erreur « Context size has been exceeded » (2.F).' },
+
+  { id: '2.1', step: 2, who: 'Claude', status: 'todo', title: 'Résolution du modèle par rôle dans GenerationService' },
+  { id: '2.2', step: 2, who: 'Claude', status: 'todo', title: 'Composer : écrivain visible, analyste en mode expert' },
+  { id: '2.3', step: 2, who: 'Claude', status: 'todo', title: 'Vérifier les modèles chargés (loaded_instances) selon D6' },
+  { id: '2.4', step: 2, who: 'Claude', status: 'todo', title: 'Réécrire les prompts en français, avec un préfixe commun aux agents d\'analyse (2.E)' },
+  { id: '2.5', step: 2, who: 'Claude', status: 'todo', title: 'Robustesse JSON : schéma imposé, repli conservé' },
+  { id: '2.6', step: 2, who: 'Claude', status: 'doing', title: 'Mesure : cache du préfixe et vitesse de l\'analyste', note: 'Cache confirmé sur Cydonia le 29/11 (16,5 s → 2,4 s). Reste : le confirmer sur l\'analyste et vérifier que la page complète arrive pendant la lecture.' },
+  { id: '2.7', step: 2, who: 'Claude', status: 'todo', title: 'Vérification en vrai sur 5 pages' },
+
+  { id: '3.1', step: 3, who: 'Claude', status: 'todo', title: 'Évaluer le module Memory : réutiliser ou non' },
+  { id: '3.2', step: 3, who: 'Claude', status: 'todo', title: 'Résumé de page à l\'enregistrement (colonne + migration)' },
+  { id: '3.3', step: 3, who: 'Claude', status: 'todo', title: 'Chapitres et résumés de chapitre : premier chapitre de 8 pages, puis tous les 6 (D8)' },
+  { id: '3.4', step: 3, who: 'Claude', status: 'todo', title: 'Résumé global glissant' },
+  { id: '3.5', step: 3, who: 'Claude', status: 'todo', title: 'Assembleur de contexte sous budget, estimation calibrée, coupe de dernier recours', note: 'LM Studio renvoie le nombre de tokens en flux avec stream_options.include_usage (vérifié le 29/11) ; s\'assurer que le SDK le demande.' },
+  { id: '3.6', step: 3, who: 'Claude', status: 'todo', title: 'Adapter Résumé, Personnages et narrateur' },
+  { id: '3.7', step: 3, who: 'Claude', status: 'todo', title: 'Jauge de contexte et affichage des résumés (selon D9)' },
+  { id: '3.8', step: 3, who: 'Claude', status: 'todo', title: 'Vérification en vrai : 15 pages sur 8k de contexte' },
+  { id: '3.9', step: 3, who: 'Claude', status: 'todo', title: 'Page Paramètres : réglages des chapitres, prête à accueillir les connexions (D6)', note: 'Réglages en base ; la page supprimée en E5 revient avec un vrai contenu.' },
+
+  { id: '4.1', step: 4, who: 'Claude', status: 'todo', title: 'Modèle de bifurcation et migration (selon D10)' },
+  { id: '4.2', step: 4, who: 'Claude', status: 'todo', title: 'ForkAsync : pages, états, résumés, instantané d\'univers' },
+  { id: '4.3', step: 4, who: 'Claude', status: 'todo', title: 'Bouton « Bifurquer ici » et dialogue de réécriture (selon D11)' },
+  { id: '4.4', step: 4, who: 'Claude', status: 'todo', title: 'Arbre dans la bibliothèque et la barre latérale' },
+  { id: '4.6', step: 4, who: 'Claude', status: 'todo', title: 'Vérification en vrai : bifurquer, continuer les deux' },
+];
+
+// decided: null until consigned by Claude → { key: 'A', date: 'jj/mm/aaaa', note: '…' }
+const DECISIONS = [
+  { id: 'D0', step: 0, title: 'Passer les tests en xUnit v3',
+    question: 'Profite-t-on de la mise à niveau pour migrer les tests vers xUnit v3 ?',
+    context: 'Les modèles de projet .NET 11 utilisent xUnit v3 sur Microsoft.Testing.Platform. Nos 1017 tests sont en xUnit v2.',
+    options: [
+      { key: 'A', reco: true, label: 'Non, rester en xUnit v2', detail: 'On ne monte que les correctifs. Une migration de tests n\'apporte rien à l\'IA ; chantier séparé si un jour utile.' },
+      { key: 'B', label: 'Oui, pendant l\'étape 0', detail: 'Aligné sur .NET 11 ; mais tous les projets de tests à convertir, et l\'étape 0 s\'allonge.' },
+    ], decided: null },
+  { id: 'D13', step: 0, title: 'Trois composants inutilisés',
+    question: 'Que faire de l\'éditeur, de la frise et de la visualisation, qui ne sont affichés nulle part ?',
+    context: 'NarrativeEditor, InteractiveTimeline et NarrativeVisualization (≈ 76 Ko avec leurs styles) viennent des premières phases (« code spéculatif ») ; aucune page ne les référence depuis la refonte. Ils portent à eux seuls les 34 nouveaux avertissements Blazor de .NET 11.',
+    options: [
+      { key: 'A', reco: true, label: 'Les supprimer', detail: 'Le code mort disparaît avec ses avertissements ; Git les garde si l\'on veut un jour les reprendre.' },
+      { key: 'B', label: 'Les garder et corriger les avertissements', detail: 'Du travail sur un code que rien n\'affiche.' },
+      { key: 'C', label: 'Les garder et faire taire ces deux règles', detail: 'Rapide, mais les règles ne protégeraient plus le code vivant.' },
+    ], decided: null },
+  { id: 'D1', step: 1, title: 'Foundry Local face à LM Studio',
+    question: 'Que devient Foundry Local une fois LM Studio branché ?',
+    context: 'Sur ta carte AMD, ses variantes GPU donnent des sorties incohérentes, et phi-4-mini en CPU boucle.',
+    options: [
+      { key: 'A', reco: true, label: 'LM Studio par défaut, Foundry Local reste dans le menu', detail: 'Rien à retirer ; on peut toujours comparer.' },
+      { key: 'B', label: 'Masquer Foundry Local', detail: 'Code conservé, réactivable dans la configuration.' },
+      { key: 'C', label: 'Retirer Foundry Local du code', detail: 'Une dépendance lourde en moins, et Llm et Web quittent le framework spécifique Windows ; retour en arrière par Git seulement.' },
+    ], decided: null },
+  { id: 'D2', step: 1, title: 'Portée des paramètres de modèle',
+    question: 'À quoi s\'attachent les réglages (température, pénalités…) ?',
+    context: 'Certains modèles imposent leurs réglages (la fiche de Xiaolong, par exemple).',
+    options: [
+      { key: 'A', reco: true, label: 'Au modèle', detail: 'Réglé une fois, appliqué partout où il sert ; l\'expert peut ajuster pour la page en cours.' },
+      { key: 'B', label: 'Au rôle (écrivain / analyste)', detail: 'Plus simple, mais changer de modèle garde des réglages faits pour un autre.' },
+      { key: 'C', label: 'À l\'univers', detail: 'Chaque univers garde son ton ; davantage de réglages à entretenir.' },
+    ], decided: null },
+  { id: 'D3', step: 1, title: 'Quand le narrateur boucle',
+    question: 'Que fait Narratum quand le détecteur coupe une boucle ?',
+    context: 'Le texte est déjà tronqué à la dernière phrase saine.',
+    options: [
+      { key: 'A', reco: true, label: 'Garder le texte sain et proposer « Régénérer »', detail: 'Tu décides ; aucun appel en plus sans toi.' },
+      { key: 'B', label: 'Relancer automatiquement une fois, pénalité renforcée', detail: 'Sans clic, mais la page prend plus de temps.' },
+      { key: 'C', label: 'Seulement avertir, laisser finir', detail: 'Le texte bouclé reste ; utile pour observer un modèle.' },
+    ], decided: null },
+  { id: 'D4', step: 1, title: 'Modèle d\'écriture par défaut',
+    question: 'Quel écrivain est présélectionné à l\'ouverture d\'une histoire ?',
+    context: '',
+    options: [
+      { key: 'A', reco: true, label: 'Le dernier utilisé, mémorisé', detail: 'Ce que tu as choisi la dernière fois.' },
+      { key: 'B', label: 'Le premier modèle déjà chargé dans LM Studio', detail: 'Aucun chargement à l\'ouverture.' },
+      { key: 'C', label: 'Fixé dans la configuration', detail: 'Prévisible, mais à modifier à la main.' },
+    ], decided: null },
+  { id: 'D5', step: 2, title: 'Le modèle analyste',
+    question: 'Quel modèle fait l\'analyse (résumé, personnages, choix, secrets…) ?',
+    context: 'L\'écrivain occupe tout le GPU. La vitesse n\'est pas un critère : le reste de la page peut arriver pendant la lecture, et le cache du préfixe (2.E) allège les appels. La tâche 2.6 vérifie qu\'il arrive à temps.',
+    options: [
+      { key: 'A', label: 'Un modèle de 7 à 9 milliards sur CPU', detail: 'Par exemple Qwen3 8B, à télécharger. Rapide en RAM ; mais un modèle non « abliterated » peut refuser d\'analyser une scène sombre ou adulte. LM Studio déconseille la sortie structurée en dessous de 7B.' },
+      { key: 'B', reco: true, label: 'Huihui Qwen3.8 27B sur CPU', detail: 'Déjà téléchargé ; analyse plus fine, et ne refusera pas d\'analyser une scène sombre. Plus lent, ce qui n\'est pas un critère. Son mode « raisonnement » doit être coupé, sinon chaque appel s\'allonge démesurément.' },
+      { key: 'C', label: 'Le même modèle que l\'écrivain', detail: 'Zéro chargement ; mais Cydonia est fait pour écrire, pas pour extraire.' },
+      { key: 'D', label: 'Azure (gpt-5-mini)', detail: 'Rapide ; facturé, et le texte des histoires sort de ta machine.' },
+    ], decided: null },
+  { id: 'D6', step: 2, title: 'Qui charge les modèles',
+    question: 'Comment les deux modèles se retrouvent-ils chargés dans LM Studio ?',
+    context: 'Par défaut, LM Studio ne garde qu\'un modèle chargé à la volée.',
+    options: [
+      { key: 'A', reco: true, label: 'Toi, une fois ; Narratum vérifie', detail: 'Narratum affiche ce qui est chargé et te donne la commande lms load à copier si l\'un manque.' },
+      { key: 'B', label: 'Narratum lance lms load lui-même', detail: 'Automatique ; Narratum dépend alors de la CLI et de son emplacement.' },
+      { key: 'C', label: 'Chargement à la volée, auto-evict désactivé', detail: 'Aucune commande ; LM Studio choisit seul le placement GPU / CPU.' },
+    ], decided: null },
+  { id: 'D7', step: 2, title: 'Où se choisissent les modèles',
+    question: 'Où règle-t-on l\'écrivain et l\'analyste ?',
+    context: '',
+    options: [
+      { key: 'A', reco: true, label: 'Réglage global, modifiable page par page', detail: 'Écrivain toujours visible dans le composer, analyste en mode expert.' },
+      { key: 'B', label: 'Par univers', detail: 'Chaque univers garde son écrivain.' },
+      { key: 'C', label: 'Global uniquement', detail: 'Plus de choix à la page.' },
+    ], decided: null },
+  { id: 'D8', step: 3, title: 'Qu\'est-ce qu\'un chapitre',
+    question: 'Où se coupent les chapitres qui portent les résumés intermédiaires ?',
+    context: '',
+    options: [
+      { key: 'A', reco: true, label: 'Toutes les N pages (N réglable, 5 par défaut)', detail: 'Prévisible et automatique.' },
+      { key: 'B', label: 'Tu poses les coupures à la main', detail: 'Les chapitres collent au récit ; il faut y penser.' },
+      { key: 'C', label: 'L\'analyste détecte les changements de scène', detail: 'Automatique et narratif ; un appel de plus, et des erreurs possibles.' },
+    ], decided: null },
+  { id: 'D9', step: 3, title: 'Montrer les résumés',
+    question: 'Les résumés (page, chapitre, global) sont-ils visibles ?',
+    context: '',
+    options: [
+      { key: 'A', reco: true, label: 'En mode expert seulement', detail: 'Pour vérifier ce que voit le narrateur.' },
+      { key: 'B', label: 'Partout, panneau « Ce qui s\'est passé »', detail: 'Pratique pour reprendre une histoire après une pause.' },
+      { key: 'C', label: 'Jamais', detail: 'Mécanique interne.' },
+    ], decided: null },
+  { id: 'D10', step: 4, title: 'Modèle de la bifurcation',
+    question: 'Comment une branche est-elle stockée ?',
+    context: '',
+    options: [
+      { key: 'A', reco: true, label: 'Copie : une branche est une nouvelle partie', detail: 'Elle recopie les pages 0 à N et garde un lien vers sa mère. Tout le reste se réutilise.' },
+      { key: 'B', label: 'Vrai arbre de pages', detail: 'Aucune copie ; mais refonte de toutes les requêtes par numéro de page.' },
+    ], decided: null },
+  { id: 'D11', step: 4, title: 'Réécrire depuis une page antérieure',
+    question: 'Que propose la confirmation, aujourd\'hui « toutes les pages suivantes seront supprimées » ?',
+    context: 'Renverse l\'arbitrage E6 de juillet.',
+    options: [
+      { key: 'A', reco: true, label: '« Bifurquer » en principal, « Remplacer la suite » en secondaire', detail: 'Rien ne se perd par défaut ; l\'effacement reste possible.' },
+      { key: 'B', label: 'Toujours bifurquer', detail: 'Plus aucune suppression ; la bibliothèque se remplit de branches.' },
+      { key: 'C', label: 'Garder la troncature, bifurquer par un bouton séparé', detail: 'Aucun changement d\'habitude.' },
+    ], decided: null },
+  { id: 'D12', step: 4, title: 'Comparer deux branches',
+    question: 'Faut-il une vue comparée dès la première version ?',
+    context: '',
+    options: [
+      { key: 'A', reco: true, label: 'Pas en v1', detail: 'On navigue d\'une branche à l\'autre ; la vue comparée vient ensuite.' },
+      { key: 'B', label: 'Vue côte à côte dès la v1', detail: 'Les deux suites depuis le point de bifurcation.' },
+    ], decided: null },
+];
+
+// Decisions consigned on 29/11/2026, from the export the user pasted into the conversation.
+// Notes are cleaned-up transcriptions of the user's own notes.
+const CONSIGNED = {
+  D0: { key: 'A' },
+  D1: { key: 'A' },
+  D2: { key: 'A' },
+  D3: { key: 'A' },
+  D4: { key: 'A' },
+  D5: { key: 'B' },
+  D6: { key: 'A', note: 'Manuellement dans un premier temps. Prévoir plus tard le chargement par l\'application, et une page Connexions : LM Studio, Ollama, OpenRouter, cloud ; voir si les serveurs sont détectés, choisir un chemin si besoin.' },
+  D7: { key: 'A' },
+  D8: { key: 'A', note: 'Premier chapitre : pages 1 à 8 (mise en place, en gardant ses moments marquants), puis un chapitre toutes les 6 pages. Les deux valeurs réglables depuis une page de paramétrage global de l\'application.' },
+  D9: { key: 'A' },
+  D10: { key: 'A' },
+  D11: { key: 'A' },
+  D12: { key: 'A' },
+  D13: { key: 'A' },
+};
+for (const d of DECISIONS)
+  if (CONSIGNED[d.id]) d.decided = { date: '29/11/2026', ...CONSIGNED[d.id] };
+
+const LOG = [
+  { date: '29/11/2026', text: 'État des lieux : build et 1017 tests verts sous SDK .NET 11. Génération locale phi-4-mini (CPU) : boucle dégénérée du narrateur, agent Personnages sans JSON valide, près de 7 minutes pour une page.' },
+  { date: '29/11/2026', text: 'Cadrage reçu (matériel, modèles, guard, arbre). Périmètre retenu : étapes 1 à 4 ; guard facultatif ; import et RAG reportés.' },
+  { date: '29/11/2026', text: 'Documentation LM Studio vérifiée : top_k et repeat_penalty acceptés, min_p non ; schéma JSON imposé par grammaire ; auto-evict = un seul modèle chargé à la volée ; lms load --gpu off pour le CPU.' },
+  { date: '29/11/2026', text: 'Conception v1 rédigée : 4 étapes, 29 tâches (plus 6 préalables), 12 décisions ouvertes.' },
+  { date: '29/11/2026', text: 'Veille .NET 11 : sortie le 10/11/2026, supportée jusqu\'en novembre 2028 ; Microsoft.Extensions.AI 11.0.1 alignée sur OpenAI 2.15, qui corrige JsonPatch côté Chat ; Foundry Local GA. Conception v1.1 : ajout de l\'étape 0 (mise à niveau) et de la décision D0 ; nouveautés écartées consignées (0.D).' },
+  { date: '29/11/2026', text: 'Veille contexte et mémoire. Compaction d\'Agent Framework et réducteurs de Microsoft.Extensions.AI écartés (historique de chat à la volée, expérimentaux), mais leur formule de budget et la coupe de dernier recours sont reprises. Estimation des tokens calibrée sur les comptes réels du serveur plutôt que ML.Tokenizers. DataIngestion et VectorData retenus pour l\'import. Conception v1.2.' },
+  { date: '29/11/2026', text: 'Mesure en vrai sur Cydonia : le cache du préfixe fonctionne via l\'API (prompt de 2 135 tokens : 16,5 s au premier appel, 2,3 à 2,6 s ensuite, témoin à 16,9 s), même après une requête intercalée. Le contexte de 8 192 tokens est une réserve unique partagée avec l\'interface de LM Studio : une conversation menée en parallèle a fait échouer deux requêtes. LM Studio renvoie le nombre de tokens en flux. Vitesse déclarée non prioritaire : la recommandation de D5 passe de A à B. Schémas corrigés (un nœud par agent, regroupement par modèle). Conception v1.3.' },
+  { date: '29/11/2026', text: 'Décisions D0 à D12 consignées, toutes sur l\'option recommandée. D6 : chargement manuel d\'abord ; chargement par l\'application et page Connexions plus tard. D8 : premier chapitre de 8 pages, puis tous les 6, réglables depuis une page Paramètres (tâche 3.9), qui revient après sa suppression en E5. D12 : la tâche de comparaison sort de l\'étape 4. Conception v1.4, prête pour l\'étape 0.' },
+  { date: '29/11/2026', text: 'Cadrage images reçu, pour après l\'étape 4 : ComfyUI avec ROCm, garde-fou en trois temps (prompt, construction, image avec ShieldGemma 2), règle dure sur l\'âge, ordonnanceur de mémoire vidéo, fiche visuelle des personnages. Rapproché de l\'existant : IImageGenerator prévoit déjà le local ; le contrôle du prompt couvre aussi les prompts réécrits par l\'auteur ; le contrôle de l\'image passe avant l\'écriture sur disque ; les chapitres de l\'étape 3 permettent d\'illustrer par lots. Conception v1.5.' },
+  { date: '29/11/2026', text: 'Après l\'étape 4, deux chantiers séparés : les images en local d\'abord, testées sans garde-fou pour ton usage personnel ; les garde-fous texte et image en tout dernier, en décorateurs. Chargement et déchargement des modèles automatiques dès la première version du chantier images ; D6 inchangé pour les étapes 1 à 4. Conception v1.6.' },
+  { date: '29/11/2026', text: 'Étape 0 sur la branche feat/dotnet11 : .NET 11 et SDK épinglé, Microsoft.Extensions.AI 11.0.1 et OpenAI 2.15.0 sans changement de code, EF Core 11, bundle SQLite 3.0.5 (non concerné par les bundles abandonnés), paquets inclus au framework retirés. Build sans erreur, 1017 tests verts, base existante reconnue, page locale enregistrée. Reste : 34 avertissements Blazor de .NET 11 dans trois composants inutilisés (décision D13).' },
+  { date: '29/11/2026', text: 'D13 consignée : NarrativeEditor, InteractiveTimeline et NarrativeVisualization supprimés, avec leurs styles et le script narrative-editor.js qu\'aucune page ne chargeait. Build à 0 avertissement, 1017 tests verts. Étape 0 close, mergée dans main.' },
+];
+
+/* ==========================================================================
+   RENDERING
+   ========================================================================== */
+const STORE_KEY = 'narratum-conception-v1';
+let state = { choices: {} };
+try { state = JSON.parse(localStorage.getItem(STORE_KEY)) || state; if (!state.choices) state.choices = {}; } catch (e) {}
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} };
+
+const STATUS_LABEL = { todo: 'À faire', doing: 'En cours', done: 'Fait', blocked: 'En attente' };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function stepProgress(step) {
+  const t = TASKS.filter(x => x.step === step);
+  const done = t.filter(x => x.status === 'done').length;
+  return { done, total: t.length, pct: t.length ? Math.round(100 * done / t.length) : 0 };
+}
+
+function decisionState(d) {
+  if (d.decided) return { kind: 'locked', key: d.decided.key };
+  const c = state.choices[d.id];
+  if (c && c.key) return { kind: 'picked', key: c.key };
+  return { kind: 'open', key: null };
+}
+
+function renderTasks() {
+  for (const step of ['P', 0, 1, 2, 3, 4]) {
+    const host = document.getElementById('tasks-' + step);
+    if (!host) continue;
+    const rows = TASKS.filter(t => t.step === step).map(t => `
+      <tr>
+        <td class="id">${esc(t.id)}</td>
+        <td>${esc(t.title)}${t.note ? `<div class="small muted">${esc(t.note)}</div>` : ''}</td>
+        <td class="who">${esc(t.who)}</td>
+        <td><span class="pill ${t.status}">${STATUS_LABEL[t.status]}</span></td>
+      </tr>`).join('');
+    host.innerHTML = `<div class="tbl"><table><thead><tr><th>#</th><th>Tâche</th><th>Qui</th><th>Statut</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+}
+
+function renderDecisions() {
+  for (const step of [0, 1, 2, 3, 4]) {
+    const host = document.getElementById('decisions-' + step);
+    if (!host) continue;
+    host.innerHTML = DECISIONS.filter(d => d.step === step).map(d => {
+      const st = decisionState(d);
+      const locked = st.kind === 'locked';
+      const note = locked ? (d.decided.note || '') : (state.choices[d.id]?.note || '');
+      const pill = locked ? `<span class="pill locked">Consignée · ${esc(d.decided.key)}</span>`
+        : st.kind === 'picked' ? `<span class="pill picked">Choisie · ${esc(st.key)}</span>`
+        : `<span class="pill open">À trancher</span>`;
+      const opts = d.options.map(o => `
+        <label class="opt ${st.key === o.key ? 'sel' : ''}">
+          <input type="radio" name="${d.id}" value="${o.key}" ${st.key === o.key ? 'checked' : ''} ${locked ? 'disabled' : ''}>
+          <span><span class="olabel"><span class="okey">${o.key}</span>${esc(o.label)}${o.reco ? '<span class="reco">Recommandé</span>' : ''}</span>
+          <div class="odetail">${esc(o.detail)}</div></span>
+        </label>`).join('');
+      return `
+        <div class="decision ${locked ? 'is-locked' : st.kind === 'picked' ? 'is-picked' : ''}" id="${d.id}">
+          <div class="dhead"><span class="did">${d.id}</span><span class="dtitle">${esc(d.title)}</span>${pill}</div>
+          <p class="dq">${esc(d.question)}</p>
+          ${d.context ? `<p class="dctx">${esc(d.context)}</p>` : ''}
+          <div class="opts">${opts}</div>
+          ${locked
+            ? `<div class="dlocked">✓ Consignée le ${esc(d.decided.date)}${note ? ` — ${esc(note)}` : ''}</div>`
+            : `<textarea class="dnote" data-id="${d.id}" placeholder="Une précision, une condition, une hésitation… (facultatif)">${esc(note)}</textarea>`}
+        </div>`;
+    }).join('');
+  }
+
+  document.querySelectorAll('.decision input[type=radio]').forEach(r => r.addEventListener('change', e => {
+    const id = e.target.name;
+    state.choices[id] = { ...(state.choices[id] || {}), key: e.target.value };
+    save(); renderDecisions(); renderSummary(); renderStats();
+  }));
+  document.querySelectorAll('.dnote').forEach(t => t.addEventListener('input', e => {
+    const id = e.target.dataset.id;
+    state.choices[id] = { ...(state.choices[id] || {}), note: e.target.value };
+    save(); renderStats();
+  }));
+}
+
+function renderSummary() {
+  document.getElementById('dsum').innerHTML = DECISIONS.map(d => {
+    const st = decisionState(d);
+    const opt = st.key ? d.options.find(o => o.key === st.key) : null;
+    const pill = st.kind === 'locked' ? `<span class="pill locked">Consignée</span>`
+      : st.kind === 'picked' ? `<span class="pill picked">Choisie</span>`
+      : `<span class="pill open">À trancher</span>`;
+    return `<a href="#${d.id}"><span class="did">${d.id}</span>
+      <span>${esc(d.title)}<div class="st">Étape ${d.step} · ${opt ? esc(st.key + ' — ' + opt.label) : 'recommandé : ' + esc(d.options.find(o => o.reco)?.key || '')}</div></span>${pill}</a>`;
+  }).join('');
+}
+
+function renderOverview() {
+  document.getElementById('overview').innerHTML = [0, 1, 2, 3, 4].map(s => {
+    const p = stepProgress(s);
+    const open = DECISIONS.filter(d => d.step === s && decisionState(d).kind !== 'locked').length;
+    return `<a class="ov" href="#etape-${s}"><span class="num">ÉTAPE 0${s}</span><span class="t">${esc(STEPS[s])}</span>
+      <div class="bar"><span style="width:${p.pct}%"></span></div>
+      <span class="sub">${p.done}/${p.total} tâches · ${open ? open + ' décision' + (open > 1 ? 's' : '') + ' ouverte' + (open > 1 ? 's' : '') : 'décisions consignées'}</span></a>`;
+  }).join('');
+
+  document.querySelectorAll('.sec-progress').forEach(el => {
+    const p = stepProgress(Number(el.dataset.step));
+    el.innerHTML = `${p.done} / ${p.total} tâches · ${p.pct} %<div class="bar"><span style="width:${p.pct}%"></span></div>`;
+  });
+
+  const all = TASKS.filter(t => typeof t.step === 'number');
+  const done = all.filter(t => t.status === 'done').length;
+  const pct = Math.round(100 * done / all.length);
+  document.getElementById('global-label').textContent = `Avancement : ${done} / ${all.length} tâches (${pct} %)`;
+  document.getElementById('global-bar').style.width = pct + '%';
+}
+
+function renderLog() {
+  document.getElementById('log').innerHTML = LOG.slice().reverse()
+    .map(l => `<div><span class="d">${esc(l.date)}</span>${esc(l.text)}</div>`).join('');
+}
+
+function renderStats() {
+  const open = DECISIONS.filter(d => decisionState(d).kind === 'open').length;
+  const picked = DECISIONS.filter(d => decisionState(d).kind === 'picked').length;
+  const locked = DECISIONS.filter(d => decisionState(d).kind === 'locked').length;
+  document.getElementById('bb-stat').innerHTML =
+    `<b>${open}</b> à trancher · <b>${picked}</b> choisie${picked > 1 ? 's' : ''} non consignée${picked > 1 ? 's' : ''} · <b>${locked}</b> consignée${locked > 1 ? 's' : ''}`;
+}
+
+/* Export: a plain-text block to paste into the conversation. */
+function buildExport() {
+  const lines = ['Décisions — conception Narratum sur LM Studio (v1)', ''];
+  const pending = [];
+  for (const d of DECISIONS) {
+    if (d.decided) continue;
+    const c = state.choices[d.id];
+    if (!c || !c.key) { pending.push(d.id); continue; }
+    const o = d.options.find(x => x.key === c.key);
+    lines.push(`${d.id} · ${d.title} → ${c.key} : ${o ? o.label : '?'}`);
+    if (c.note && c.note.trim()) lines.push(`   Note : ${c.note.trim()}`);
+  }
+  if (lines.length === 2) lines.push('(aucun choix pour l\'instant)');
+  if (pending.length) lines.push('', `Encore à trancher : ${pending.join(', ')}`);
+  return lines.join('\n');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = buildExport();
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Copié — colle-le dans la conversation');
+  } catch (e) {
+    const ta = document.getElementById('export');
+    ta.value = text; ta.select();
+    try { document.execCommand('copy'); toast('Copié — colle-le dans la conversation'); }
+    catch (e2) { prompt('Copie ce texte :', text); }
+  }
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  if (!confirm('Effacer tous tes choix non consignés ?')) return;
+  state = { choices: {} }; save(); renderAll();
+});
+
+document.getElementById('theme').addEventListener('click', () => {
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme')
+    || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
+  const next = current === 'night' ? 'day' : 'night';
+  root.setAttribute('data-theme', next);
+  try { localStorage.setItem('narratum-doc-theme', next); } catch (e) {}
+});
+
+function renderAll() {
+  document.getElementById('updated').textContent = UPDATED;
+  renderOverview(); renderSummary(); renderTasks(); renderDecisions(); renderLog(); renderStats();
+}
+renderAll();
+</script>
+</body>
+</html>
