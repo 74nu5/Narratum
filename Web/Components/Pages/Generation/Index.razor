@@ -320,6 +320,27 @@
                     }
                 </div>
 
+                @* The composer, right under the choices: a click on a choice fills the action. *@
+                <div class="composer">
+                    <label class="fld-label">Votre action</label>
+                    <textarea class="field" style="min-height:72px" @bind="_userIntent" @bind:event="oninput" disabled="@_isGenerating"
+                              placeholder="Choisissez une suite ci-dessus, ou écrivez la vôtre…"></textarea>
+                    <div class="composer-hint">Un clic sur un choix la remplit, à envoyer telle quelle ou à retoucher ; un double-clic l'envoie directement.</div>
+
+                    <label class="fld-label">Consigne cachée <span style="font-weight:400;color:var(--text-3)">(facultatif)</span></label>
+                    <textarea class="field" style="min-height:52px" @bind="_authorDirective" @bind:event="oninput" disabled="@_isGenerating"
+                              placeholder="Un contexte, une action cachée ou un événement que la page doit intégrer, sans l'annoncer…"></textarea>
+                    <label class="composer-keep">
+                        <input type="checkbox" @bind="_keepDirective" style="accent-color:var(--accent)" />
+                        Garder pour les pages suivantes
+                    </label>
+
+                    <div class="composer-actions">
+                        <button class="btn btn-accent" @onclick="() => RequestGenerate(_userIntent)" disabled="@(_isGenerating || string.IsNullOrWhiteSpace(_userIntent))">✦ Générer la suite</button>
+                        <button class="btn btn-ghost" @onclick="() => RequestGenerate(AutoContinueIntent)" disabled="@_isGenerating" title="Le récit continue sans action de votre part (la consigne cachée s'applique quand même)">↷ Continuer seul</button>
+                    </div>
+                </div>
+
             </section>
 
             <div style="display:flex;justify-content:center;gap:10px;margin-top:48px;flex-wrap:wrap">
@@ -342,7 +363,7 @@
         </div>
     </div>
 
-    @* RIGHT: the composer, always in view (sticky), with the Expert timeline of the page above it. *@
+    @* RIGHT: the settings, always in view (sticky), with the Expert timeline of the page above them. *@
     <aside class="gen-panel">
         @if (ExpertMode.IsExpertModeEnabled && TimelineSteps.Count > 0)
         {
@@ -371,8 +392,8 @@
         }
 
         <div class="card" style="padding:20px 20px 22px">
-            <h2 style="font-size:20px;margin-bottom:4px">Écrire la suite</h2>
-            <p style="margin:0 0 18px;font-size:12.5px;color:var(--text-3)">Ou laissez le récit continuer seul.</p>
+            <h2 style="font-size:20px;margin-bottom:4px">Réglages de la suite</h2>
+            <p style="margin:0 0 18px;font-size:12.5px;color:var(--text-3)">Les modèles et paramètres de la page suivante.</p>
 
             @if (_subscriptions.Count > 0)
             {
@@ -499,22 +520,7 @@
                 </details>
             }
 
-            <label class="fld-label">Votre action</label>
-            <textarea class="field" style="min-height:78px" @bind="_userIntent" @bind:event="oninput"
-                      placeholder="Ex : Les personnages découvrent une porte secrète…"></textarea>
-            <div style="font-size:11.5px;color:var(--text-3);margin:5px 0 14px">Un clic sur un choix la remplit ; un double-clic l'envoie.</div>
-
-            <label class="fld-label">Consigne cachée <span style="font-weight:400;color:var(--text-3)">(facultatif)</span></label>
-            <textarea class="field" style="min-height:58px" @bind="_authorDirective" @bind:event="oninput"
-                      placeholder="Un contexte, une action cachée ou un événement que la page doit intégrer, sans l'annoncer…"></textarea>
-            <label style="display:flex;gap:7px;align-items:center;font-size:12px;color:var(--text-2);margin:6px 0 16px;cursor:pointer">
-                <input type="checkbox" @bind="_keepDirective" style="accent-color:var(--accent)" />
-                Garder pour les pages suivantes
-            </label>
-
-            <button class="btn btn-accent btn-block" @onclick="() => RequestGenerate(_userIntent)" disabled="@(_isGenerating || string.IsNullOrWhiteSpace(_userIntent))">✦ Générer la suite</button>
-            <button class="btn btn-ghost btn-block" style="margin-top:8px" @onclick="() => RequestGenerate(AutoContinueIntent)" disabled="@_isGenerating">↷ Continuer seul</button>
-            <button class="btn btn-ghost btn-block" style="margin-top:8px" @onclick="StartNewRunAsync"
+            <button class="btn btn-ghost btn-block" style="margin-top:4px" @onclick="StartNewRunAsync"
                     disabled="@(_isGenerating || _duplicating)" title="Rejouer ce même univers dans une nouvelle partie">
                 ⎘ Nouvelle partie
             </button>
@@ -1382,7 +1388,7 @@
 
         if (string.IsNullOrEmpty(_selectedImageModel))
         {
-            _imageError = "Choisissez d'abord un modèle d'image dans « Écrire la suite ».";
+            _imageError = "Choisissez d'abord un modèle d'image dans « Réglages de la suite ».";
             return;
         }
 
