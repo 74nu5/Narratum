@@ -27,12 +27,21 @@ public static class NarratorNotes
     // The separator's words, without accents, case or decoration: « notes cachées », « NOTES CACHEES ».
     private const string Key = "NOTES CACHEES";
 
+    // The older form the narrator may still copy: « (En secret, à ne pas révéler : a ; b) ». Only
+    // with its parenthesis, at the start of a line: prose may well open on « En secret, … ».
+    private const string OldKey = "(EN SECRET";
+
     /// <summary>The instruction given to the narrator, in its system prompt (stable, cached).</summary>
     public static string Instruction =>
         "Après ta page, écris une ligne seule « " + Separator + " », puis 1 à " + MaxNotes + " notes, une par ligne, "
         + "commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée "
         + "d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler "
         + "un secret au lecteur, écris la note « - " + RevealedPrefix + " : … ». Rien d'autre après les notes.";
+
+    /// <summary>The last words of the narrator's message: the order it follows best.</summary>
+    public static string Reminder =>
+        "Une fois la page finie, écris la ligne « " + Separator + " » puis 1 à " + MaxNotes
+        + " notes « - … » sur ce que tu prépares en secret.";
 
     /// <summary>
     /// The notes written after the separator, as secrets: hidden unless they start with
@@ -41,9 +50,11 @@ public static class NarratorNotes
     public static IReadOnlyList<StorySecret> Parse(string? notes)
     {
         var secrets = new List<StorySecret>();
-        foreach (var raw in (notes ?? string.Empty).Split('\n'))
+        foreach (var raw in (notes ?? string.Empty).Split('\n', ';'))
         {
-            var line = raw.Trim().TrimStart('-', '•', '*', '–', '—', ' ').Trim();
+            var line = raw.Trim().TrimStart('-', '•', '*', '–', '—', ',', ' ').Trim().TrimEnd(')').Trim();
+            if (Fold(line).StartsWith("A NE PAS REVELER", StringComparison.Ordinal) && line.IndexOf(':') is var colon and >= 0)
+                line = line[(colon + 1)..].Trim();
             line = StripNumber(line);
             if (line.Length < 8 || IsSeparator(line))
                 continue;
@@ -70,6 +81,10 @@ public static class NarratorNotes
     {
         // Folding keeps the length of precomposed text, so its positions are the text's.
         var folded = Fold(text);
+        var old = folded.IndexOf(OldKey, StringComparison.Ordinal);
+        if (old >= 0 && (old == 0 || text[old - 1] == '\n'))
+            return (text[..old].TrimEnd(), text[(old + OldKey.Length)..]);
+
         for (var at = folded.IndexOf(Key, StringComparison.Ordinal); at >= 0; at = folded.IndexOf(Key, at + 1, StringComparison.Ordinal))
         {
             // Back over the decoration before the words (« === », « ** »): two marks at least, so
@@ -94,7 +109,19 @@ public static class NarratorNotes
     }
 
     /// <summary>True when a whole line is the separator, however decorated.</summary>
-    public static bool IsSeparator(string line) => Bare(line).StartsWith(Key, StringComparison.Ordinal);
+    public static bool IsSeparator(string line)
+        => Bare(line).StartsWith(Key, StringComparison.Ordinal)
+           || Fold(line.TrimStart()).StartsWith(OldKey, StringComparison.Ordinal);
+
+    /// <summary>The line so far is decoration only, or the start of a separator.</summary>
+    internal static bool MayBecomeSeparator(string line)
+    {
+        var bare = Bare(line);
+        var opening = Fold(line.TrimStart());
+        return bare.Length == 0
+               || Key.StartsWith(bare, StringComparison.Ordinal)
+               || (opening.Length > 0 && OldKey.StartsWith(opening, StringComparison.Ordinal));
+    }
 
     // « 1. » or « 2) » before a note.
     private static string StripNumber(string line)
@@ -199,7 +226,7 @@ public sealed class NotesSplitter
                 continue;
             }
 
-            if (!MayBecomeSeparator(line))
+            if (!NarratorNotes.MayBecomeSeparator(line))
             {
                 Release(shown);
                 _lineStart = false;
@@ -225,13 +252,5 @@ public sealed class NotesSplitter
         _page.Append(_held);
         shown.Append(_held);
         _held.Clear();
-    }
-
-    // The line so far is decoration only, or the start of « NOTES CACHÉES ».
-    private static bool MayBecomeSeparator(string line)
-    {
-        var bare = NarratorNotes.Bare(line);
-        const string key = "NOTES CACHEES";
-        return bare.Length == 0 || key.StartsWith(bare, StringComparison.Ordinal);
     }
 }

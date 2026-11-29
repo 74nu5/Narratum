@@ -439,7 +439,9 @@ public class GenerationService : IGenerationService
         var narratorTail = SceneSection(sceneLine)
             + SceneCharactersSection(CharacterRegister.DescribeForNarrator(sceneCharacters))
             + NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)
-            + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly;
+            + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly
+            // Seen live on 29/11/2026: given in the system prompt only, Cydonia never wrote its notes.
+            + "\n\n" + NarratorNotes.Reminder;
         var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
         var assembled = StoryContextAssembler.Assemble(
             memory,

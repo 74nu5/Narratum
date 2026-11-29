@@ -205,8 +205,10 @@ public static class StoryContextAssembler
         foreach (var page in fullPages)
         {
             sb.Append("\n--- Page ").Append(page.PageIndex).Append(" ---\n").Append(page.Text.Trim());
+            // The page's hidden notes in the very form the narrator writes them (lot 9): seen live on
+            // 29/11/2026, the narrator copied the earlier « (En secret, …) » form into its page.
             if (withSecrets && HiddenSecretsOf(page) is { Count: > 0 } secrets)
-                sb.Append("\n(En secret, à ne pas révéler : ").Append(string.Join(" ; ", secrets)).Append(')');
+                sb.Append('\n').Append(NarratorNotes.Separator).Append(string.Concat(secrets.Select(s => "\n- " + s)));
         }
 
         return sb.ToString();

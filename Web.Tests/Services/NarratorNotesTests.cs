@@ -55,6 +55,29 @@ public sealed class NarratorNotesTests
     }
 
     [Fact]
+    public void TheOlderForm_CopiedFromTheContext_IsASeparatorToo()
+    {
+        // Seen live on 29/11/2026: the narrator wrote its notes as the context showed earlier ones.
+        var (shown, splitter) = Stream(
+            "Ilse descend.\n", "(En secret, à ne pas révéler : L'escalier mène aux Archives profondes ; ",
+            "La lueur bleutée est l'âme de la tour.)\n");
+
+        shown.Should().Be("Ilse descend.\n");
+        NarratorNotes.Parse(splitter.Notes).Select(s => s.Content).Should().Equal(
+            "L'escalier mène aux Archives profondes", "La lueur bleutée est l'âme de la tour.");
+    }
+
+    [Fact]
+    public void ProseOpeningOnEnSecret_IsNoSeparator()
+    {
+        var text = "En secret, elle garde la clé.\n(Elle sourit.)";
+        var (shown, splitter) = Stream([.. text.Select(c => c.ToString())]);
+
+        shown.Should().Be(text);
+        splitter.Found.Should().BeFalse();
+    }
+
+    [Fact]
     public void Parse_KeepsThreeNotes_WithoutTheirMarks()
         => NarratorNotes.Parse("1. Première note cachée.\n2) Deuxième note cachée.\n• Troisième note cachée.\n- Quatrième note cachée.\n\n- court")
             .Select(s => s.Content).Should().Equal("Première note cachée.", "Deuxième note cachée.", "Troisième note cachée.");
