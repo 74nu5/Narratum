@@ -314,6 +314,24 @@ public record UniverseEntity
 
     /// <summary>Date de création.</summary>
     public required DateTime CreatedAt { get; init; }
+
+    /// <summary>Prologue affiché avant la page 1 de chaque partie et donné au narrateur.</summary>
+    public string? Prologue { get; init; }
+
+    /// <summary>Objectif que le récit poursuit.</summary>
+    public string? Objective { get; init; }
+
+    /// <summary>Règles du monde et consignes au narrateur.</summary>
+    public string? NarratorRules { get; init; }
+
+    /// <summary>Champs d'apparence des fiches de personnage (liste JSON ; null : la liste par défaut).</summary>
+    public string? SerializedAppearanceFields { get; init; }
+
+    /// <summary>Traits de personnalité des fiches, notés de 0 à 100 (liste JSON ; null : la liste par défaut).</summary>
+    public string? SerializedPersonalityTraits { get; init; }
+
+    /// <summary>Le temps de l'univers et le lieu de départ de ses parties (JSON ; null : jours et moments, matin).</summary>
+    public string? SerializedSceneSettings { get; init; }
 }
 
 /// <summary>

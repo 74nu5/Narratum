@@ -15,7 +15,7 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129152559_AddPageSummariesAndChapters";
+    public override string LastMigrationId => "20261129184508_AddSceneState";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -84,6 +84,9 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("AuthorDirective")
+                    .HasColumnType("TEXT");
+
                 b.Property<DateTime>("GeneratedAt")
                     .HasColumnType("TEXT");
 
@@ -124,6 +127,9 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SerializedPipelineResult")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SerializedScene")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SerializedSecrets")
@@ -268,13 +274,31 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("NarrativeStyle")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("NarratorRules")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Objective")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("OpeningAction")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Prologue")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SerializedAppearanceFields")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SerializedCharacters")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SerializedLocations")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SerializedPersonalityTraits")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SerializedSceneSettings")
                     .HasColumnType("TEXT");
 
                 b.HasKey("UniverseId");

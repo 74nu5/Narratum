@@ -40,7 +40,13 @@
             <div style="margin-bottom:20px">
                 <label class="fld-label">Description du monde</label>
                 <textarea class="field" @bind="_description" style="min-height:120px"
-                          placeholder="Ambiance, époque, règles, ton…"></textarea>
+                          placeholder="Le décor : lieux, époque, ambiance…"></textarea>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="fld-label">Règles et consignes au narrateur</label>
+                <textarea class="field" @bind="_narratorRules" style="min-height:100px"
+                          placeholder="Les lois du monde et ce que le narrateur doit faire ou éviter…"></textarea>
             </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px">
@@ -55,8 +61,23 @@
                 </div>
                 <div>
                     <label class="fld-label">Style narratif</label>
-                    <input class="field" @bind="_narrativeStyle" placeholder="Ex : Épique, sombre…" />
+                    <input class="field" @bind="_narrativeStyle" placeholder="Ex : Phrases courtes, présent de narration ; à la manière de Le Guin…" />
                 </div>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="fld-label">Prologue</label>
+                <textarea class="field" @bind="_prologue" style="min-height:100px"
+                          placeholder="Affiché en tête de la page 1 de chaque partie…"></textarea>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="fld-label">Objectif de l'histoire</label>
+                <input class="field" @bind="_objective" placeholder="Ce que le récit poursuit…" />
+            </div>
+
+            <div style="margin-bottom:20px">
+                <SceneSettingsEditor Draft="_sceneDraft" Places="PlaceNames" />
             </div>
 
             <div style="margin-bottom:20px">
@@ -67,19 +88,6 @@
                     ▸ Rejouée au démarrage de chaque nouvelle partie de cet univers.
                 </div>
             </div>
-
-            <div style="margin-bottom:8px"><span class="eyebrow">Personnages</span></div>
-            <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:14px">
-                @foreach (var c in _characters)
-                {
-                    <div class="editor-row">
-                        <div><input class="field" @bind="c.Name" placeholder="Nom" /></div>
-                        <div><input class="field" @bind="c.Description" placeholder="Rôle, traits…" /></div>
-                        <button class="icon-btn editor-del" title="Retirer" @onclick="() => _characters.Remove(c)">✕</button>
-                    </div>
-                }
-            </div>
-            <button class="btn btn-dashed" style="margin-bottom:26px" @onclick="() => _characters.Add(new())">＋ Ajouter un personnage</button>
 
             <div style="margin-bottom:8px"><span class="eyebrow">Lieux</span></div>
             <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:14px">
@@ -92,7 +100,10 @@
                     </div>
                 }
             </div>
-            <button class="btn btn-dashed" @onclick="() => _locations.Add(new())">＋ Ajouter un lieu</button>
+            <button class="btn btn-dashed" style="margin-bottom:26px" @onclick="() => _locations.Add(new())">＋ Ajouter un lieu</button>
+
+            <div style="margin-bottom:8px"><span class="eyebrow">Personnages</span></div>
+            <CharacterCards Characters="_characters" Places="PlaceNames" Lists="_sheetLists" />
         </div>
 
         <div style="display:flex;align-items:center;gap:12px;margin-top:24px">
@@ -131,8 +142,16 @@
     private string _genre = "Fantasy";
     private string _narrativeStyle = string.Empty;
     private string _openingAction = string.Empty;
-    private readonly List<Row> _characters = [];
+    private string _narratorRules = string.Empty;
+    private string _prologue = string.Empty;
+    private string _objective = string.Empty;
+    private readonly List<CharacterDraft> _characters = [];
     private readonly List<Row> _locations = [];
+    private CharacterSheetListsDraft _sheetLists = new();
+    private SceneSettingsDraft _sceneDraft = new();
+
+    private IReadOnlyList<string> PlaceNames
+        => [.. _locations.Where(Named).Select(l => l.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -151,9 +170,14 @@
         _genre = _universe.GenreStyle;
         _narrativeStyle = _universe.NarrativeStyle ?? string.Empty;
         _openingAction = _universe.OpeningAction ?? string.Empty;
+        _narratorRules = _universe.NarratorRules ?? string.Empty;
+        _prologue = _universe.Prologue ?? string.Empty;
+        _objective = _universe.Objective ?? string.Empty;
 
         _characters.Clear();
-        _characters.AddRange(_universe.Characters.Select(c => new Row { Name = c.Name, Description = c.Description ?? string.Empty }));
+        _characters.AddRange(_universe.Characters.Select(CharacterDraft.From));
+        _sheetLists = CharacterSheetListsDraft.From(_universe.AppearanceFields, _universe.PersonalityTraits);
+        _sceneDraft = SceneSettingsDraft.From(_universe.Scene);
 
         _locations.Clear();
         _locations.AddRange(_universe.Locations.Select(l => new Row { Name = l.Name, Description = l.Description ?? string.Empty }));
@@ -175,7 +199,13 @@
                 GenreStyle = _genre,
                 NarrativeStyle = Blank(_narrativeStyle),
                 OpeningAction = Blank(_openingAction),
-                Characters = [.. _characters.Where(Named).Select(c => new WorldCharacter(c.Name.Trim(), c.Description))],
+                NarratorRules = Blank(_narratorRules),
+                Prologue = Blank(_prologue),
+                Objective = Blank(_objective),
+                Characters = [.. _characters.Where(c => c.IsNamed).Select(c => c.ToCharacter(_sheetLists.PersonalityTraits, _sheetLists.AppearanceFields))],
+                AppearanceFields = _sheetLists.AppearanceFields,
+                PersonalityTraits = _sheetLists.PersonalityTraits,
+                Scene = _sceneDraft.ToSettings(),
                 Locations = [.. _locations.Where(Named).Select(l => new WorldPlace(l.Name.Trim(), l.Description))],
             });
 

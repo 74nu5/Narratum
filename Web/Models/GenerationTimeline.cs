@@ -93,6 +93,9 @@ public static class GenerationTimeline
     public const string Image = "image";
     public const string Chapter = "chapitre";
 
+    /// <summary>The trace that records a page's hidden directive: not a step of its own.</summary>
+    public const string DirectiveAgent = "Consigne cachée";
+
     private static readonly (string Key, string Name, string Running)[] Known =
     [
         (Memory, "Mémoire", "Préparation de la mémoire de l'histoire…"),
@@ -100,7 +103,7 @@ public static class GenerationTimeline
         (Save, "Enregistrement", "Enregistrement de la page…"),
         (PageSummary, "Résumé de page", "Résumé de la page…"),
         (Consistency, "Cohérence", "Vérification de la cohérence…"),
-        (Characters, "Personnages", "Mise à jour des personnages…"),
+        (Characters, "Scène et personnages", "Mise à jour de la scène et des personnages…"),
         (Choices, "Choix", "Préparation des choix…"),
         (Secrets, "Secrets", "Repérage des secrets…"),
         (Image, "Illustration", "Création de l'illustration…"),
@@ -167,7 +170,7 @@ public static class GenerationTimeline
                     // The narrator's context gauge, recorded just before it.
                     gauge = trace.Output.Split(" · ")[0];
                     break;
-                case "Paramètres" or "Anti-boucle":
+                case "Paramètres" or "Anti-boucle" or DirectiveAgent:
                     break;
                 case "Enregistrement":
                     steps.Add(Done(Save, trace));

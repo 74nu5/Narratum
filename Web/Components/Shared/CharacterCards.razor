@@ -1,0 +1,107 @@
+@* The character sheets of a universe (lot 2), shared by the wizard and the universe editor:
+   one card per character, then the universe's two lists (appearance fields, personality traits). *@
+
+<div class="char-cards">
+    @foreach (var c in Characters)
+    {
+        c.EnsureKeys(Lists.PersonalityTraits, Lists.AppearanceFields);
+        <div class="char-card">
+            <div class="char-card-head">
+                <input class="field char-name" @bind="c.Name" @bind:event="oninput" placeholder="Nom *" />
+                <label class="char-playable" title="Une nouvelle partie pourra être jouée en l'incarnant">
+                    <input type="checkbox" @bind="c.Playable" /> Jouable
+                </label>
+                <button class="icon-btn" title="Retirer" @onclick="() => Characters.Remove(c)">✕</button>
+            </div>
+
+            <div class="char-grid">
+                <div>
+                    <label class="fld-label">Résumé court</label>
+                    <input class="field" @bind="c.Summary" placeholder="Une phrase, toujours connue du narrateur" />
+                </div>
+                <div>
+                    <label class="fld-label">Autres noms</label>
+                    <input class="field" @bind="c.Aliases" placeholder="Séparés par des virgules : le Maître, l'Homme aux bandages" />
+                </div>
+            </div>
+
+            <label class="fld-label">Description</label>
+            <textarea class="field" style="min-height:64px" @bind="c.Description" placeholder="Rôle, histoire, caractère…"></textarea>
+
+            <div class="char-grid" style="margin-top:12px">
+                <div>
+                    <label class="fld-label">Où le trouver</label>
+                    <select class="field" @bind="c.Place">
+                        <option value="">— aucun lieu —</option>
+                        @foreach (var place in Places)
+                        {
+                            <option value="@place">@place</option>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(c.Place) && !Places.Contains(c.Place))
+                        {
+                            <option value="@c.Place">@c.Place (lieu retiré)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="fld-label">Précision</label>
+                    <input class="field" @bind="c.PlaceDetail" placeholder="Ex : la nuit, sur les toits" />
+                </div>
+            </div>
+
+            <label class="fld-label" style="margin-top:12px">Secret <span class="char-hint">— connu du narrateur seul ; visible ici et en mode Expert</span></label>
+            <textarea class="field" style="min-height:48px" @bind="c.Secret" placeholder="Ce que le joueur ne sait pas encore…"></textarea>
+
+            <details class="char-more">
+                <summary>Personnalité de départ <span class="char-hint">(@c.ScoredTraits / @Lists.PersonalityTraits.Count notés)</span></summary>
+                <div class="char-hint" style="margin:6px 0 10px">De 0 à 100. Laisser vide : l'agent la déduira à sa première apparition.</div>
+                <div class="trait-grid">
+                    @foreach (var trait in Lists.PersonalityTraits)
+                    {
+                        <label class="trait">
+                            <span>@trait</span>
+                            <input class="field" type="number" min="0" max="100" step="1" @bind="c.Personality[trait]" />
+                        </label>
+                    }
+                </div>
+            </details>
+
+            <details class="char-more">
+                <summary>Apparence de départ <span class="char-hint">(@c.FilledAppearance / @Lists.AppearanceFields.Count remplis)</span></summary>
+                <div class="char-hint" style="margin:6px 0 10px">Ce qu'il porte au début. Laisser vide : déduit du texte à sa première apparition.</div>
+                <div class="appearance-grid">
+                    @foreach (var field in Lists.AppearanceFields)
+                    {
+                        <label class="appearance">
+                            <span>@field</span>
+                            <input class="field" @bind="c.Appearance[field]" />
+                        </label>
+                    }
+                </div>
+            </details>
+        </div>
+    }
+</div>
+<button class="btn btn-dashed" @onclick="() => Characters.Add(new())">＋ Ajouter un personnage</button>
+
+<details class="char-more char-lists">
+    <summary>Listes des fiches de cet univers <span class="char-hint">— champs d'apparence et traits de personnalité</span></summary>
+    <div style="margin-top:10px">
+        <label class="fld-label">Champs d'apparence</label>
+        <textarea class="field" style="min-height:52px" @bind="Lists.AppearanceText"></textarea>
+        <label class="fld-label" style="margin-top:10px">Traits de personnalité <span class="char-hint">(notés de 0 à 100)</span></label>
+        <textarea class="field" style="min-height:64px" @bind="Lists.TraitsText"></textarea>
+        <div class="char-hint" style="margin-top:6px">Séparés par des virgules. Vides : les listes par défaut.</div>
+    </div>
+</details>
+
+@code {
+    /// <summary>Gets or sets the sheets being edited.</summary>
+    [Parameter, EditorRequired] public List<CharacterDraft> Characters { get; set; } = [];
+
+    /// <summary>Gets or sets the universe's place names, for « Où le trouver ».</summary>
+    [Parameter] public IReadOnlyList<string> Places { get; set; } = [];
+
+    /// <summary>Gets or sets the universe's two lists, edited here too.</summary>
+    [Parameter, EditorRequired] public CharacterSheetListsDraft Lists { get; set; } = new();
+}

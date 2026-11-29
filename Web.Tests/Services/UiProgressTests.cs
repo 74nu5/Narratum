@@ -85,7 +85,7 @@ public sealed class UiProgressTests
         var steps = GenerationTimeline.FromTraces(traces);
 
         steps.Select(s => s.Name).Should().Equal(
-            "Mémoire", "Narrateur", "Enregistrement", "Résumé de page", "Cohérence", "Personnages", "Choix", "Secrets", "Clôture du chapitre");
+            "Mémoire", "Narrateur", "Enregistrement", "Résumé de page", "Cohérence", "Scène et personnages", "Choix", "Secrets", "Clôture du chapitre");
         steps.Should().OnlyContain(s => s.State == TimelineStepState.Done);
         steps[0].DurationMs.Should().Be(4000, "the catch-up before the narrator is the memory step");
         steps[1].Note.Should().Be("2 204 / 5 943 tokens estimés (37 %)");
@@ -93,6 +93,16 @@ public sealed class UiProgressTests
         steps[^1].CompletionTokens.Should().Be(496);
         steps[^1].Note.Should().Be("Chapitre 4");
     }
+
+    [Fact]
+    public void FromTraces_TheHiddenDirective_IsNotAStep()
+        => GenerationTimeline.FromTraces(
+            [
+                new("Narrateur", "p", "t", 10_300),
+                new(GenerationTimeline.DirectiveAgent, "consigne", "Un orage éclate.", 0),
+                new("Enregistrement", "Page enregistrée", "Page 4", 40),
+            ])
+            .Select(s => s.Name).Should().Equal("Narrateur", "Enregistrement");
 
     [Fact]
     public void FromTraces_OfAnOldPage_WithoutMeasures_StillReads()

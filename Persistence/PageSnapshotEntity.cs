@@ -93,6 +93,18 @@ public record PageSnapshotEntity
     public string? PageSummary { get; init; }
 
     /// <summary>
+    /// Consigne cachée de l'auteur pour cette page (un contexte, une action ou un événement à
+    /// intégrer), donnée au narrateur à côté de l'action du joueur ; rejouée si la page est régénérée.
+    /// </summary>
+    public string? AuthorDirective { get; init; }
+
+    /// <summary>
+    /// État de la scène à la fin de la page (lot 7) : temps écoulé depuis le début de la partie,
+    /// lieu, personnages présents (JSON). Revenir à une page rend sa scène.
+    /// </summary>
+    public string? SerializedScene { get; init; }
+
+    /// <summary>
     /// Output brut LLM avant validation (mode expert).
     /// </summary>
     public string? RawLlmOutput { get; init; }

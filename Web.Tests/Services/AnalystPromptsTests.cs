@@ -26,7 +26,7 @@ public sealed class AnalystPromptsTests
         var requests = new[]
         {
             AnalystPrompts.Request(context, "Cohérence", AnalystPrompts.Consistency(["Livia a peur du feu"])),
-            AnalystPrompts.Request(context, "Personnages", AnalystPrompts.Characters([], ["Livia"])),
+            AnalystPrompts.Request(context, "Scène et personnages", AnalystPrompts.SceneAndCharacters(null, "jours", [], ["Livia"], ["haut"], ["pudeur"])),
             AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices()),
             AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()),
             AnalystPrompts.Request(context, "Prompt d'image", AnalystPrompts.ImagePrompt()),
@@ -99,37 +99,35 @@ public sealed class AnalystPromptsTests
     }
 
     [Fact]
-    public void Characters_WithAPreviousRoster_AsksToUpdateIt()
+    public void SceneAndCharacters_ShowsOnlyTheCharactersOfThePage_WithTheirState()
     {
-        var roster = new List<CharacterProfile>
-        {
-            new("Livia", "protagoniste", "Apprentie souffleuse", "Gagne en assurance", ["A promis le pont"]),
-        };
+        var livia = new CharacterProfile(
+            "Livia", "", "", "", Enumerable.Range(1, 10).Select(i => $"Fait {i:00}").ToList(),
+            Aliases: ["la Souffleuse"], Summary: "Apprentie souffleuse", Met: true,
+            Appearance: new Dictionary<string, string> { ["haut"] = "tablier de cuir" },
+            Personality: new Dictionary<string, int> { ["pudeur"] = 80 });
 
-        var instruction = AnalystPrompts.Characters(roster, ["Livia"]);
+        var instruction = AnalystPrompts.SceneAndCharacters(
+            "moment : Jour 2, soir · lieu : la Halle", "temps compté en jours", [livia], ["le Maître"], ["haut", "bas"], ["pudeur", "volonté"]);
 
-        instruction.Should().Contain("FICHES ACTUELLES");
-        instruction.Should().Contain("- Livia (protagoniste) : Apprentie souffleuse | Évolution : Gagne en assurance | Faits : A promis le pont");
-        instruction.Should().Contain("UNIQUEMENT ce que la DERNIÈRE PAGE apporte").And.Contain("sans recopier");
+        instruction.Should().Contain("SCÈNE AU DÉBUT DE LA PAGE : moment : Jour 2, soir · lieu : la Halle (temps compté en jours).")
+            .And.Contain("- Livia (aussi : la Souffleuse) — Apprentie souffleuse | apparence : haut = tablier de cuir ; bas = ? | personnalité : pudeur 80 | faits récents : Fait 08 ; Fait 09 ; Fait 10")
+            .And.Contain("AUTRES PERSONNAGES CONNUS, ABSENTS DE LA PAGE : le Maître.")
+            .And.Contain("CHAMPS D'APPARENCE PERMIS : haut, bas.")
+            .And.Contain("TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : pudeur, volonté.")
+            .And.Contain("passage EXACT")
+            .And.Contain("« Gestures »").And.Contain("« retire »").And.Contain("accessoires")
+            .And.NotContain("Fait 07", "only the latest facts are shown");
     }
 
     [Fact]
-    public void Characters_ShowsOnlyTheLatestFactsOfALongSheet()
+    public void SceneAndCharacters_FlagsACharacterNotMetYet_AndAnEmptyScene()
     {
-        var facts = Enumerable.Range(1, 20).Select(i => $"Fait {i:00}").ToArray();
-        var instruction = AnalystPrompts.Characters([new("Livia", "protagoniste", "", "", facts)], []);
+        var instruction = AnalystPrompts.SceneAndCharacters(null, "jours", [new CharacterProfile("Ilse", "", "", "", [])], [], ["haut"], ["pudeur"]);
 
-        instruction.Should().Contain("Fait 20").And.Contain($"Fait {20 - AnalystPrompts.FactsShownPerCharacter + 1:00}");
-        instruction.Should().NotContain($"Fait {20 - AnalystPrompts.FactsShownPerCharacter:00}");
-    }
-
-    [Fact]
-    public void Characters_WithoutRoster_AsksForAFullCensus()
-    {
-        var instruction = AnalystPrompts.Characters([], []);
-
-        instruction.Should().Contain("Recense TOUS les personnages").And.Contain("(aucun personnage prédéfini)");
-        instruction.Should().NotContain("FICHES ACTUELLES");
+        instruction.Should().Contain("SCÈNE AU DÉBUT DE LA PAGE : inconnue")
+            .And.Contain("- Ilse [pas encore rencontré]")
+            .And.Contain("ABSENTS DE LA PAGE : aucun.");
     }
 
     [Fact]

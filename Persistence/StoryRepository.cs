@@ -213,7 +213,8 @@ public class StoryRepository : IStoryRepository
                 pageEntity.IntentDescription ?? string.Empty,
                 pageEntity.ModelUsed ?? "N/A",
                 pageEntity.GeneratedAt,
-                successResult.Value));
+                successResult.Value,
+                pageEntity.AuthorDirective));
         }
         catch (JsonException ex)
         {
@@ -257,7 +258,8 @@ public class StoryRepository : IStoryRepository
                 pageEntity.IntentDescription ?? string.Empty,
                 pageEntity.ModelUsed ?? "N/A",
                 pageEntity.GeneratedAt,
-                successResult.Value));
+                successResult.Value,
+                pageEntity.AuthorDirective));
         }
         catch (JsonException ex)
         {
@@ -440,6 +442,44 @@ public class StoryRepository : IStoryRepository
             .Where(p => p.SlotName == slotName && p.PageIndex == pageIndex)
             .Select(p => p.SerializedChoices)
             .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task SavePageSceneAsync(string slotName, int pageIndex, string sceneJson, CancellationToken ct = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+
+        var page = await db.PageSnapshots
+            .FirstOrDefaultAsync(p => p.SlotName == slotName && p.PageIndex == pageIndex, ct);
+        if (page == null)
+            return;
+
+        db.Entry(page).CurrentValues.SetValues(page with { SerializedScene = sceneJson });
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<string?> GetPageSceneAsync(string slotName, int pageIndex, CancellationToken ct = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+
+        return await db.PageSnapshots
+            .AsNoTracking()
+            .Where(p => p.SlotName == slotName && p.PageIndex == pageIndex)
+            .Select(p => p.SerializedScene)
+            .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task SavePageDirectiveAsync(string slotName, int pageIndex, string? directive, CancellationToken ct = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+
+        var page = await db.PageSnapshots
+            .FirstOrDefaultAsync(p => p.SlotName == slotName && p.PageIndex == pageIndex, ct);
+        if (page == null)
+            return;
+
+        var value = string.IsNullOrWhiteSpace(directive) ? null : directive.Trim();
+        db.Entry(page).CurrentValues.SetValues(page with { AuthorDirective = value });
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task SavePageCharactersAsync(string slotName, int pageIndex, string charactersJson, CancellationToken ct = default)

@@ -128,11 +128,7 @@ public class GenerationService : IGenerationService
             return Result<string>.Fail("Le nom du monde ne peut pas être vide");
         }
 
-        if (!request.Characters.Any())
-        {
-            _logger.LogWarning("Story creation failed: no characters");
-            return Result<string>.Fail("Au moins un personnage est requis");
-        }
+        // No minimum cast (decision Q2): a universe may have no character, the story invents them.
 
         // Create initial state with characters
         var worldId = Id.New();
@@ -175,12 +171,19 @@ public class GenerationService : IGenerationService
                 request.GenreStyle,
                 request.WorldDescription,
                 request.NarrativeStyle,
-                [.. request.Characters.Select(c => new WorldCharacter(c.Name, c.Description))],
-                [.. (request.Locations ?? []).Select(l => new WorldPlace(l.Name, l.Description))]);
+                request.Sheets,
+                [.. (request.Locations ?? []).Select(l => new WorldPlace(l.Name, l.Description))],
+                request.Prologue,
+                request.Objective,
+                request.NarratorRules,
+                request.AppearanceFields,
+                request.PersonalityTraits,
+                request.Scene);
 
             try
             {
                 await _storyRepository.SaveStoryWorldAsync(slotName, JsonSerializer.Serialize(world), ct);
+                await SeedRunAsync(slotName, world, ct);
             }
             catch (Exception ex)
             {
@@ -318,6 +321,7 @@ public class GenerationService : IGenerationService
         Action<GenerationNotice>? onNotice = null,
         string? analystModel = null,
         Action<GenerationProgress>? onProgress = null,
+        string? authorDirective = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         void Started(string step) => onProgress?.Invoke(new GenerationProgress(step));
@@ -367,6 +371,15 @@ public class GenerationService : IGenerationService
         // Without it the narrator only ever sees names, and the setting stops constraining anything.
         var world = await GetStoryWorldAsync(slotName, ct);
 
+        // The run's character register and scene (lots 3 and 7), as the previous page left them. A
+        // run started before them has no register on page 0: the universe's sheets complete it.
+        var sceneSettings = world?.Scene ?? SceneSettings.Default;
+        var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
+        var register = CharacterRegister.Reconcile(previousRoster, world?.Characters);
+        var sceneBefore = await GetPageSceneAsync(slotName, latestPage.PageIndex, ct)
+            ?? (latestPage.PageIndex == 0 ? SceneState.Start(sceneSettings) : new SceneState());
+        var sceneLine = CharacterRegister.DescribeScene(sceneSettings, sceneBefore);
+
         // 1. The story's memory (step 3): no agent rereads the whole story any more. A story begun
         // before step 3, or a page whose summary failed, catches up here — usually nothing to do.
         Started(GenerationTimeline.Memory);
@@ -414,7 +427,9 @@ public class GenerationService : IGenerationService
         // first thing, that the story has just begun. Seen live on 29/11/2026: asked to go on alone
         // at page 23, it wrote the opening scene again.
         var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false, includeState: false) + worldSection;
-        var narratorTail = NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText) + "\n\n" + FrenchOnly;
+        var narratorTail = SceneSection(sceneLine)
+            + NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)
+            + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly;
         var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
         var assembled = StoryContextAssembler.Assemble(
             memory,
@@ -532,6 +547,14 @@ public class GenerationService : IGenerationService
             throw new InvalidOperationException(saveFailure.Message);
         }
 
+        // The hidden directive stays with its page: shown in Expert mode, replayed on regeneration.
+        if (!string.IsNullOrWhiteSpace(authorDirective))
+        {
+            await _storyRepository.SavePageDirectiveAsync(slotName, newPageIndex, authorDirective, ct);
+            traces.Add(new AgentTraceInfo(
+                GenerationTimeline.DirectiveAgent, "Donnée au narrateur, hors de l'action du joueur", authorDirective.Trim(), 0));
+        }
+
         saveTimer.Stop();
         traces.Add(new AgentTraceInfo("Enregistrement", "Page enregistrée", $"Page {newPageIndex}", saveTimer.Elapsed.TotalMilliseconds));
         Ended(GenerationTimeline.Save, traces[^1]);
@@ -553,36 +576,51 @@ public class GenerationService : IGenerationService
 
         // 3. Consistency agent — checks the page against the bible and the previous page (in the
         // context), and against the facts the characters' sheets have gathered so far.
-        var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
         Started(GenerationTimeline.Consistency);
         traces.Add(await RunAgentAsync(
             AgentType.Consistency, "Cohérence", "Vérifie le texte contre les faits établis",
-            AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(EstablishedFacts(previousRoster, storyState))),
+            AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(
+                SceneFacts(sceneLine).Concat(EstablishedFacts(register, storyState)))),
             analyst, ct));
         Ended(GenerationTimeline.Consistency, traces[^1]);
 
-        // 4. Character agent — maintains an evolving roster (role, description, arc, key facts per
-        // character): the previous page's roster, updated with this page, persisted for the UI.
-        var knownNames = storyState.Characters.Values.Select(c => c.Name).ToList();
+        // 4. Scene and characters agent (lots 3 and 7): it sees only the characters of the page and
+        // proposes what the page changes; the code checks every proposal against the page and the
+        // universe's lists, then applies it to the run's register and scene.
         Started(GenerationTimeline.Characters);
         var characterTimer = Stopwatch.StartNew();
         var characterUsage = new LlmUsage();
-        var roster = StoryCharacters.Merge(
-            previousRoster,
-            await GenerateCharactersAsync(pageContext, previousRoster, knownNames, analyst, characterUsage, ct));
+        var traits = CharacterSheet.OrDefault(world?.PersonalityTraits, CharacterSheet.DefaultPersonalityTraits);
+        var fields = CharacterSheet.OrDefault(world?.AppearanceFields, CharacterSheet.DefaultAppearanceFields);
+        var inScene = CharacterRegister.InScene(register, fullText)
+            .Concat(register.Where(c => sceneBefore.Present?.Contains(c.Name) == true))
+            .DistinctBy(c => c.Name)
+            .ToList();
+        var others = register.Where(c => !inScene.Contains(c)).Select(c => c.Name).ToList();
+        var report = await GenerateSceneReportAsync(
+            AnalystPrompts.Request(pageContext, "Scène et personnages",
+                AnalystPrompts.SceneAndCharacters(sceneLine, TimeModeHint(sceneSettings), inScene, others, fields, traits)),
+            analyst, characterUsage, ct);
+        var outcome = CharacterRegister.Apply(
+            new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields,
+                [.. (world?.Locations ?? []).Select(l => l.Name)]),
+            report);
         characterTimer.Stop();
         try
         {
             await _storyRepository.SavePageCharactersAsync(
-                slotName, newPageIndex, JsonSerializer.Serialize(roster), ct);
+                slotName, newPageIndex, JsonSerializer.Serialize(outcome.Register), ct);
+            await _storyRepository.SavePageSceneAsync(
+                slotName, newPageIndex, JsonSerializer.Serialize(outcome.Scene), ct);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to persist characters for page {PageIndex}", newPageIndex);
+            _logger.LogWarning(ex, "Failed to persist the register and scene for page {PageIndex}", newPageIndex);
         }
         traces.Add(new AgentTraceInfo(
-            "Personnages", "Casting structuré (rôle, évolution, faits)",
-            string.Join("\n", roster.Select(c => $"• {c.Name} — {c.Role}")),
+            "Personnages", "Scène et personnages : propositions vérifiées par le code",
+            (report is null ? "Réponse de l'agent illisible : seuls les personnages nommés dans la page sont marqués rencontrés.\n" : string.Empty)
+                + outcome.Describe(sceneSettings),
             characterTimer.Elapsed.TotalMilliseconds,
             analyst,
             Tokens(characterUsage).Prompt,
@@ -761,6 +799,18 @@ public class GenerationService : IGenerationService
     private int ContextLength(string model)
         => _lmStudio?.Find(model)?.LoadedContextLength
            ?? (Narratum.Llm.Azure.AzureModelRef.IsAzureModel(model) ? CloudContext : DefaultLocalContext);
+
+    /// <summary>
+    /// The author's hidden directive, after the player's action: a context, a hidden action or an
+    /// event the page must weave in, without announcing it. Nothing when there is none, so the
+    /// prompt of an ordinary page is unchanged.
+    /// </summary>
+    internal static string AuthorDirectiveSection(string? directive)
+        => string.IsNullOrWhiteSpace(directive)
+            ? string.Empty
+            : "\n\nCONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à "
+              + "intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :\n« "
+              + directive.Trim() + " »";
 
     /// <summary>
     /// The end of the narrator's prompt: the player's choice, or, when the story goes on alone,
@@ -969,7 +1019,25 @@ public class GenerationService : IGenerationService
         u.Description,
         u.NarrativeStyle,
         Deserialize<Models.WorldCharacter>(u.SerializedCharacters),
-        Deserialize<Models.WorldPlace>(u.SerializedLocations));
+        Deserialize<Models.WorldPlace>(u.SerializedLocations),
+        u.Prologue,
+        u.Objective,
+        u.NarratorRules,
+        Deserialize<string>(u.SerializedAppearanceFields) is { Count: > 0 } fields ? fields : null,
+        Deserialize<string>(u.SerializedPersonalityTraits) is { Count: > 0 } traits ? traits : null,
+        UniverseService.SceneSettingsOf(u.SerializedSceneSettings));
+
+    /// <summary>
+    /// A run's page 0: its character register (the universe's sheets, nobody met yet) and its scene
+    /// (the start of the clock and the starting place), lots 3 and 7.
+    /// </summary>
+    private async Task SeedRunAsync(string slotName, StoryWorld world, CancellationToken ct)
+    {
+        await _storyRepository.SavePageCharactersAsync(
+            slotName, 0, JsonSerializer.Serialize(CharacterRegister.Seed(world.Characters)), ct);
+        await _storyRepository.SavePageSceneAsync(
+            slotName, 0, JsonSerializer.Serialize(SceneState.Start(world.Scene ?? SceneSettings.Default)), ct);
+    }
 
     private static IReadOnlyList<T> Deserialize<T>(string? json)
     {
@@ -1003,7 +1071,14 @@ public class GenerationService : IGenerationService
             universe.Description,
             universe.NarrativeStyle,
             [.. (world.Locations ?? []).Select(l => (l.Name, (string?)l.Description))],
-            universe.DefaultModel);
+            universe.DefaultModel,
+            universe.Prologue,
+            universe.Objective,
+            universe.NarratorRules,
+            characters,
+            world.AppearanceFields,
+            world.PersonalityTraits,
+            world.Scene);
 
         var slotName = $"story-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
         var created = await CreateStoryAsync(slotName, request, ct);
@@ -1055,7 +1130,10 @@ public class GenerationService : IGenerationService
             return Result<StoryRun>.Fail(createFailure.Message);
 
         if (world is not null)
+        {
             await _storyRepository.SaveStoryWorldAsync(newSlotName, JsonSerializer.Serialize(world), ct);
+            await SeedRunAsync(newSlotName, world, ct);
+        }
 
         await _storyRepository.RenameStoryAsync(newSlotName, NextRunName(sourceName, stories), ct);
 
@@ -1301,25 +1379,20 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
-    /// Generates the structured character roster (role, description, evolution, key facts per
-    /// character): the previous page's roster, updated with the new page.
+    /// The scene and characters agent's report (lots 3 and 7), or null when it gave nothing usable:
+    /// the register then only marks the characters the page names as met.
     /// </summary>
-    private async Task<IReadOnlyList<CharacterProfile>> GenerateCharactersAsync(
-        string context, IReadOnlyList<CharacterProfile> previousRoster, IReadOnlyList<string> knownNames,
-        string model, LlmUsage? usage, CancellationToken ct)
+    private async Task<SceneReport?> GenerateSceneReportAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = await AnalystRequestAsync(
-            AgentType.Character,
-            AnalystPrompts.Request(context, "Personnages", AnalystPrompts.Characters(previousRoster, knownNames)),
-            model, ct, usage);
+        var request = await AnalystRequestAsync(AgentType.Character, prompt, model, ct, usage);
 
         try
         {
-            var result = await _llmClient.GenerateStructuredAsync<CharacterRoster>(request, ct);
-            if (result is Result<CharacterRoster>.Success success)
-                return StoryCharacters.Clean(success.Value.Characters);
+            var result = await _llmClient.GenerateStructuredAsync<SceneReport>(request, ct);
+            if (result is Result<SceneReport>.Success success)
+                return success.Value;
 
-            _logger.LogWarning("Character agent produced no valid structured output");
+            _logger.LogWarning("Scene and characters agent produced no valid structured output");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -1327,11 +1400,45 @@ public class GenerationService : IGenerationService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Character agent failed");
+            _logger.LogWarning(ex, "Scene and characters agent failed");
         }
 
-        return [];
+        return null;
     }
+
+    /// <summary>The scene at the end of a page (lot 7), or null when none was stored.</summary>
+    public async Task<SceneState?> GetPageSceneAsync(string slotName, int pageIndex, CancellationToken ct = default)
+    {
+        var json = await _storyRepository.GetPageSceneAsync(slotName, pageIndex, ct);
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<SceneState>(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Where the scene stands, given to the narrator just before the player's action: the time,
+    /// the place and who is there (lot 7). Nothing when the scene is unknown.
+    /// </summary>
+    internal static string SceneSection(string? sceneLine)
+        => sceneLine is null
+            ? string.Empty
+            : "\n\nÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : " + sceneLine + ".";
+
+    /// <summary>The scene at the start of the page, as one fact for the consistency agent.</summary>
+    private static IEnumerable<string> SceneFacts(string? sceneLine)
+        => sceneLine is null ? [] : [$"Au début de la page — {sceneLine}"];
+
+    /// <summary>How the universe tells time, for the scene agent.</summary>
+    private static string TimeModeHint(SceneSettings settings)
+        => settings.IsCalendar ? "temps compté en dates et heures" : "temps compté en jours et moments de la journée";
 
     /// <summary>
     /// Reads the per-agent traces stored for a page (Expert mode).
@@ -1435,7 +1542,8 @@ public class GenerationService : IGenerationService
                 page.NarrativeText,
                 page.GeneratedAt,
                 page.ModelUsed,
-                page.IntentDescription)),
+                page.IntentDescription,
+                page.AuthorDirective)),
             onFailure: error => Result<PageInfo>.Fail(error));
     }
 
@@ -1478,4 +1586,5 @@ public record PageInfo(
     string NarrativeText,
     DateTime GeneratedAt,
     string ModelUsed = "",
-    string IntentDescription = "");
+    string IntentDescription = "",
+    string? AuthorDirective = null);

@@ -101,6 +101,86 @@ public class GenerationServiceTests
         "univers-1", name, "Fantasy", "Version courante", null, "[]", "[]", null, null, DateTime.UtcNow);
 
     [Fact]
+    public async Task StartRunAsync_FreezesThePrologueTheObjectiveAndTheRules_InTheRunsBible()
+    {
+        // One character: a run still needs one until lot 2 lifts that rule (decision Q2).
+        var universe = SampleUniverse("Le Pont des Verriers") with
+        {
+            SerializedCharacters = """[{"Name":"Livia"}]""",
+            Prologue = "Depuis cinq ans, le maître a disparu.",
+            Objective = "Retrouver le maître.",
+            NarratorRules = "Crier fissure le verre.",
+        };
+        var service = CreateServiceWithUniverse(universe);
+
+        _mockRepository
+            .Setup(r => r.CreateStoryAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<StoryState>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string slot, string _, string _, string _, StoryState _, string _, string _, CancellationToken _) =>
+                Result<StoryMetadata>.Ok(new StoryMetadata(slot, "Le Pont des Verriers", "Fantasy", DateTime.UtcNow, 1)));
+        _mockRepository
+            .Setup(r => r.ListStoriesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        string? savedWorld = null;
+        _mockRepository
+            .Setup(r => r.SaveStoryWorldAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, json, _) => savedWorld = json)
+            .Returns(Task.CompletedTask);
+
+        var run = await service.StartRunAsync(universe.UniverseId);
+
+        run.Should().BeOfType<Result<StoryRun>.Success>();
+        var world = System.Text.Json.JsonSerializer.Deserialize<StoryWorld>(savedWorld!);
+        world!.Prologue.Should().Be("Depuis cinq ans, le maître a disparu.");
+        world.Objective.Should().Be("Retrouver le maître.");
+        world.NarratorRules.Should().Be("Crier fissure le verre.");
+    }
+
+    [Fact]
+    public async Task StartRunAsync_FreezesTheFullCharacterSheets_AndTheUniversesLists()
+    {
+        var sheets = new[]
+        {
+            new WorldCharacter("Ilse Varn", "Myope.", Playable: true, Aliases: ["l'apprentie"], Summary: "Apprentie.",
+                Place: "La Tour", Secret: "Elle dessine en dormant.",
+                Personality: new Dictionary<string, int> { ["pudeur"] = 90 },
+                Appearance: new Dictionary<string, string> { ["haut"] = "pull gris" }),
+        };
+        var universe = SampleUniverse("La Tour") with
+        {
+            SerializedCharacters = System.Text.Json.JsonSerializer.Serialize(sheets),
+            SerializedAppearanceFields = """["haut","bas"]""",
+            SerializedPersonalityTraits = """["pudeur","volonté"]""",
+        };
+        var service = CreateServiceWithUniverse(universe);
+        _mockRepository
+            .Setup(r => r.CreateStoryAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<StoryState>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string slot, string _, string _, string _, StoryState _, string _, string _, CancellationToken _) =>
+                Result<StoryMetadata>.Ok(new StoryMetadata(slot, "La Tour", "Fantasy", DateTime.UtcNow, 1)));
+        _mockRepository.Setup(r => r.ListStoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        string? savedWorld = null;
+        _mockRepository
+            .Setup(r => r.SaveStoryWorldAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, json, _) => savedWorld = json)
+            .Returns(Task.CompletedTask);
+
+        await service.StartRunAsync(universe.UniverseId);
+
+        var world = System.Text.Json.JsonSerializer.Deserialize<StoryWorld>(savedWorld!)!;
+        world.Characters.Should().BeEquivalentTo(sheets, "a run keeps the whole sheet, not just the name and description");
+        world.AppearanceFields.Should().Equal("haut", "bas");
+        world.PersonalityTraits.Should().Equal("pudeur", "volonté");
+
+        // Page 0 carries the run's starting register and scene (lots 3 and 7).
+        _mockRepository.Verify(r => r.SavePageCharactersAsync(
+            It.IsAny<string>(), 0, It.Is<string>(json => json.Contains("Ilse Varn") && json.Contains("\"FromUniverse\":true")),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _mockRepository.Verify(r => r.SavePageSceneAsync(
+            It.IsAny<string>(), 0, It.Is<string>(json => json.Contains("\"ElapsedMinutes\":0")), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task GetRunWorldAsync_PrefersTheSnapshotTakenWhenTheRunStarted()
     {
         // Retouching a universe must shape the next run, never rewrite what an existing one was
@@ -220,20 +300,21 @@ public class GenerationServiceTests
     }
 
     [Fact]
-    public async Task CreateStoryAsync_WhenNoCharacters_ReturnsFailure()
+    public async Task CreateStoryAsync_WithNoCharacter_Succeeds_TheStoryInventsThem()
     {
-        // Arrange
+        // Decision Q2: no minimum cast.
         var request = new StoryCreationRequest(
             WorldName: "Test",
             GenreStyle: "Fantasy",
             Characters: new List<(string Name, string? Description)>());
+        _mockRepository
+            .Setup(r => r.CreateStoryAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<StoryState>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<StoryMetadata>.Ok(new StoryMetadata("test-slot", "Test", "Fantasy", DateTime.UtcNow, 1)));
 
-        // Act
         var result = await _service.CreateStoryAsync("test-slot", request);
 
-        // Assert
-        var failure = result.Should().BeOfType<Result<string>.Failure>().Subject;
-        failure.Message.Should().Contain("personnage");
+        result.Should().BeOfType<Result<string>.Success>();
     }
 
     [Fact]
@@ -721,6 +802,108 @@ public class GenerationServiceTests
             narrator.Should().Contain("CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« Fuir vers le pont »")
                 .And.NotContain("AUCUN CHOIX DU JOUEUR");
         }
+    }
+
+    [Theory]
+    [InlineData("Un orage éclate pendant la scène.")]
+    [InlineData(null)]
+    public async Task GenerateNextPageStreamingAsync_HiddenDirective_ReachesTheNarratorAfterTheAction_AndStaysWithThePage(string? directive)
+    {
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World").WithCharacters(new CharacterState(Id.New(), "Livia"));
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 3, "Livia attend sur le pont.", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 4, It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 4, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+
+        var fakeClient = new FakeStreamingLlmClient("La suite.");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, "Traverser le pont", authorDirective: directive))
+        {
+        }
+
+        var narrator = fakeClient.Requests.First(r => Equals(r.Metadata["llm.agentType"], AgentType.Narrator)).UserPrompt;
+        if (directive is null)
+        {
+            narrator.Should().NotContain("CONSIGNE CACHÉE", "an ordinary page keeps the same prompt");
+            _mockRepository.Verify(r => r.SavePageDirectiveAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+            return;
+        }
+
+        var action = narrator.IndexOf("« Traverser le pont »", StringComparison.Ordinal);
+        var hidden = narrator.IndexOf("CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE", StringComparison.Ordinal);
+        action.Should().BeGreaterThan(0);
+        hidden.Should().BeGreaterThan(action, "the directive follows the player's action, at the end of the prompt");
+        narrator.Should().Contain("« Un orage éclate pendant la scène. »");
+        _mockRepository.Verify(r => r.SavePageDirectiveAsync(slotName, 4, directive, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task GenerateNextPageStreamingAsync_GivesTheSceneToTheNarrator_AndKeepsTheNewOneWithThePage()
+    {
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World");
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 5, "Ilse monte vers la tour.", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 6, It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 6, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.GetPageSceneAsync(slotName, 5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("""{"ElapsedMinutes":720,"Place":"La Tour","Present":["Ilse Varn"]}""");
+        _mockRepository
+            .Setup(r => r.GetPageCharactersAsync(slotName, 5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("""[{"Name":"Ilse Varn","Role":"","Description":"","Evolution":"","KeyFacts":[],"FromUniverse":true,"Met":true}]""");
+        string? savedScene = null;
+        _mockRepository
+            .Setup(r => r.SavePageSceneAsync(slotName, 6, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, json, _) => savedScene = json)
+            .Returns(Task.CompletedTask);
+
+        var fakeClient = new FakeStreamingLlmClient("Ilse pousse la porte de la tour.");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, "Entrer"))
+        {
+        }
+
+        var narrator = fakeClient.Requests.First(r => Equals(r.Metadata["llm.agentType"], AgentType.Narrator)).UserPrompt;
+        narrator.Should().Contain("ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : Jour 1, soir · lieu : La Tour · présents : Ilse Varn.");
+        narrator.IndexOf("ÉTAT DE LA SCÈNE", StringComparison.Ordinal).Should()
+            .BeLessThan(narrator.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal), "the scene comes just before the player's action");
+
+        // The fake agent gives no usable report: the clock stays, Ilse (named in the page) is present.
+        savedScene.Should().NotBeNull();
+        var scene = System.Text.Json.JsonSerializer.Deserialize<SceneState>(savedScene!)!;
+        scene.ElapsedMinutes.Should().Be(720);
+        scene.Place.Should().Be("La Tour");
+        scene.Present.Should().Equal("Ilse Varn");
     }
 
     private sealed class ThrowingAgentsStreamingClient(params string[] chunks) : ILlmClient, IStreamingLlmClient

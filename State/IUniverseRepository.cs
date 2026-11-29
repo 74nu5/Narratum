@@ -29,7 +29,8 @@ public interface IUniverseRepository
 /// <summary>
 /// A reusable setting. Its cast and places travel as serialized JSON: the persistence layer stays
 /// agnostic of the Web layer's shapes, exactly as it already does for choices, characters and
-/// secrets on a page.
+/// secrets on a page. The prologue, the objective and the narrator's rules came later
+/// (29/11/2026), hence their place after <see cref="CreatedAt"/>.
 /// </summary>
 public record Universe(
     string UniverseId,
@@ -41,4 +42,10 @@ public record Universe(
     string? SerializedLocations = null,
     string? OpeningAction = null,
     string? DefaultModel = null,
-    DateTime CreatedAt = default);
+    DateTime CreatedAt = default,
+    string? Prologue = null,
+    string? Objective = null,
+    string? NarratorRules = null,
+    string? SerializedAppearanceFields = null,
+    string? SerializedPersonalityTraits = null,
+    string? SerializedSceneSettings = null);
