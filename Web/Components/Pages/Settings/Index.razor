@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @inject StoryMemoryService Memory
 @inject LmStudioState LmStudio
+@inject ModelCatalogService ModelCatalog
 @inject Narratum.Llm.Configuration.LlmClientConfig LlmConfig
 @using Narratum.Llm.LmStudio
 
@@ -93,6 +94,9 @@
                     <div style="color:var(--text-3)">Aucun modèle chargé.</div>
                 }
             }
+            <div style="margin-top:10px"><strong>Foundry Local</strong> · @(ModelCatalog.FoundryEnabled
+                ? "activé : ses modèles sont proposés (il démarre au premier chargement d'une page)"
+                : "désactivé : aucun de ses modèles n'est proposé (Narratum:FoundryLocal:Enabled dans appsettings.json)")</div>
             <div style="color:var(--text-3);margin-top:6px">
                 Raisonnement des modèles : @(LlmConfig.LmStudio.DisableReasoning ? "coupé par Narratum (reasoning_effort « none »)" : "laissé au réglage de chaque modèle")
             </div>
