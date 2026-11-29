@@ -62,6 +62,31 @@
   ol.lots li { margin: 10px 0; }
   .q { border-left: 3px solid var(--accent); }
   footer { margin-top: 64px; color: var(--text-3); font-size: 13px; }
+
+  /* Réponses */
+  body { padding-bottom: 96px; }
+  .howto { background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; font-size: 15px; margin-top: 18px; }
+  .answer { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+  .answer .label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .opts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .opts label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: var(--bg); font-size: 15px; }
+  .opts label:hover { border-color: var(--accent); }
+  .opts input { margin-top: 4px; accent-color: var(--accent); }
+  .opts label.checked { border-color: var(--accent); background: var(--accent-soft); }
+  .opts .rec { font-size: 12px; color: var(--accent); font-weight: 600; margin-left: 4px; }
+  textarea, select { width: 100%; font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  textarea { min-height: 64px; resize: vertical; }
+  textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .lot { display: grid; grid-template-columns: 1fr 200px; gap: 8px 14px; align-items: start; }
+  .lot textarea { grid-column: 1 / -1; min-height: 44px; }
+  @media (max-width: 640px) { .lot { grid-template-columns: 1fr; } }
+  .bottombar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); z-index: 10; }
+  .bottombar .wrap { max-width: 980px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bottombar .stat { flex: 1; min-width: 160px; font-size: 14px; color: var(--text-2); }
+  .btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff8ef; }
+  .toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 11; }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
@@ -72,6 +97,7 @@
   <h1>Personnages : état des lieux</h1>
   <p class="lede">Ce que l'application sait aujourd'hui des personnages, où chaque information vit et qui la lit ; puis l'écart avec la gestion voulue : personnage incarné, personnages secondaires, traits fixes, apparence, localisation, secrets et noms multiples.</p>
   <p class="muted">Rédigé le 29/11/2026, après la page 23 du Pont des Verriers (partie 3). Rien n'est encore modifié dans le code.</p>
+  <div class="howto"><b>Pour répondre :</b> coche et écris directement dans les encadrés « Ta réponse » (vision, écart, questions, lots). Tout est gardé dans ce navigateur. Quand tu as fini, clique <b>Copier mes réponses</b> en bas, puis colle le texte dans la conversation.</div>
 </header>
 
 <!-- ======================================================================= -->
@@ -105,6 +131,17 @@
       <li>des <b>informations secrètes</b> ;</li>
       <li>la <b>liste des noms</b> par lesquels on l'appelle.</li>
     </ul>
+  </div>
+</div>
+
+<div class="card">
+  <div class="answer" style="margin-top:0;padding-top:0;border-top:0" data-q="vision" data-title="Vision bien comprise ?">
+    <div class="label">Ta réponse</div>
+    <div class="opts">
+      <label><input type="radio" name="vision" value="Oui, c'est bien ça"> Oui, c'est bien ça</label>
+      <label><input type="radio" name="vision" value="Presque : corrections ci-dessous"> Presque : corrections ci-dessous</label>
+    </div>
+    <textarea data-notes placeholder="Ce qui manque ou ce qui est mal compris…"></textarea>
   </div>
 </div>
 
@@ -238,40 +275,245 @@
 
 <p class="muted">Stockage : la bible et les fiches de page sont du JSON (<code>Universes.SerializedCharacters</code>, <code>SaveSlots.SerializedWorld</code>, <code>PageSnapshots.SerializedCharacters</code>). Ajouter des champs facultatifs ne demande pas de migration, et les univers existants restent lisibles.</p>
 
+<div class="card">
+  <div class="answer" style="margin-top:0;padding-top:0;border-top:0" data-q="ecart" data-title="Remarques sur l'écart">
+    <div class="label">Ta réponse</div>
+    <textarea data-notes placeholder="Un besoin oublié, un « à faire » à revoir, un champ de plus…"></textarea>
+  </div>
+</div>
+
 <!-- ======================================================================= -->
 <h2>5. Questions à trancher</h2>
 <p class="sec-lede">Elles changent ce qu'on construit ; je n'ai rien supposé.</p>
 
 <div class="card q"><h4>Q1 · À quelle personne grammaticale raconter le personnage incarné ?</h4>
-<p>« Je » (récit à la première personne), « tu » (façon livre dont vous êtes le héros), ou « il / elle » en point de vue limité (on ne sait que ce qu'il sait). Un réglage par univers, ou un choix fixe ?</p></div>
+<p>« Je » (récit à la première personne), « tu » (façon livre dont vous êtes le héros), ou « il / elle » en point de vue limité (on ne sait que ce qu'il sait). Un réglage par univers, ou un choix fixe ?</p>
+<div class="answer" data-q="Q1" data-title="Q1 · Personne grammaticale du personnage incarné">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q1" value="Réglage par univers (je / tu / il-elle)"> Un réglage par univers, parmi « je », « tu » et « il / elle » <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q1" value="Toujours « je »"> Toujours « je »</label>
+    <label><input type="radio" name="Q1" value="Toujours « tu »"> Toujours « tu »</label>
+    <label><input type="radio" name="Q1" value="Toujours « il / elle » en point de vue limité"> Toujours « il / elle » en point de vue limité</label>
+  </div>
+  <textarea data-notes placeholder="Précisions (valeur par défaut, cas du groupe…)"></textarea>
+</div></div>
 
 <div class="card q"><h4>Q2 · Un univers peut-il n'avoir aucun personnage ?</h4>
-<p>L'assistant en exige un aujourd'hui. Pour une histoire de groupe, faut-il au moins un groupe nommé, ou laisser le récit tout inventer ?</p></div>
+<p>L'assistant en exige un aujourd'hui. Pour une histoire de groupe, faut-il au moins un groupe nommé, ou laisser le récit tout inventer ?</p>
+<div class="answer" data-q="Q2" data-title="Q2 · Univers sans personnage">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q2" value="Oui, zéro personnage possible : le récit invente"> Oui : zéro personnage possible, le récit invente</label>
+    <label><input type="radio" name="Q2" value="Au moins un personnage, incarné ou non"> Au moins un personnage, incarné ou non</label>
+    <label><input type="radio" name="Q2" value="Au moins un personnage ou un groupe nommé"> Au moins un personnage ou un groupe nommé (« l'équipage »)</label>
+  </div>
+  <textarea data-notes placeholder="Précisions…"></textarea>
+</div></div>
 
 <div class="card q"><h4>Q3 · Que couvre « fixe » exactement ?</h4>
-<p>Proposition : rôle, personnalité, apparence de base, secrets et noms sont fixes ; seuls l'évolution, les faits, la tenue et les blessures du moment, le lieu actuel et « rencontré » bougent. Un choix du joueur ne change pas la fiche fixe.</p></div>
+<p>Proposition : rôle, personnalité, apparence de base, secrets et noms sont fixes ; seuls l'évolution, les faits, la tenue et les blessures du moment, le lieu actuel et « rencontré » bougent. Un choix du joueur ne change pas la fiche fixe.</p>
+<div class="answer" data-q="Q3" data-title="Q3 · Ce qui est fixe">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q3" value="La proposition telle quelle"> La proposition telle quelle</label>
+    <label><input type="radio" name="Q3" value="Avec ajustements (voir notes)"> Avec des ajustements, précisés ci-dessous</label>
+  </div>
+  <textarea data-notes placeholder="Ce qui doit pouvoir bouger, ou au contraire rester figé…"></textarea>
+</div></div>
 
 <div class="card q"><h4>Q4 · La localisation : un lieu de l'univers, ou un texte libre ?</h4>
-<p>Choisir parmi les lieux de l'univers permet au code de savoir quand le personnage est « à portée » ; un texte libre (« sur les toits la nuit ») est plus souple, mais seul le narrateur l'interprète.</p></div>
+<p>Choisir parmi les lieux de l'univers permet au code de savoir quand le personnage est « à portée » ; un texte libre (« sur les toits la nuit ») est plus souple, mais seul le narrateur l'interprète.</p>
+<div class="answer" data-q="Q4" data-title="Q4 · Localisation">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q4" value="Un lieu de l'univers + une précision libre"> Un lieu de l'univers, plus une précision libre (« la nuit, sur les toits ») <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q4" value="Un lieu de l'univers seulement"> Un lieu de l'univers seulement</label>
+    <label><input type="radio" name="Q4" value="Un texte libre seulement"> Un texte libre seulement</label>
+  </div>
+  <textarea data-notes placeholder="Précisions (personnage sans lieu fixe, qui se déplace…)"></textarea>
+</div></div>
 
 <div class="card q"><h4>Q5 · Les secrets d'un personnage : visibles pour toi ?</h4>
-<p>Cachés dans la page et visibles en mode Expert, comme les secrets de l'agent ? Ou visibles dans l'éditeur d'univers seulement ?</p></div>
+<p>Cachés dans la page et visibles en mode Expert, comme les secrets de l'agent ? Ou visibles dans l'éditeur d'univers seulement ?</p>
+<div class="answer" data-q="Q5" data-title="Q5 · Visibilité des secrets d'un personnage">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q5" value="Éditeur d'univers + mode Expert"> Dans l'éditeur d'univers et en mode Expert, jamais dans la page normale <span class="rec">recommandé</span></label>
+    <label><input type="radio" name="Q5" value="Éditeur d'univers seulement"> Dans l'éditeur d'univers seulement</label>
+    <label><input type="radio" name="Q5" value="Visibles partout"> Visibles partout, y compris sous la page</label>
+  </div>
+  <textarea data-notes placeholder="Précisions (révélation d'un secret au fil de l'histoire…)"></textarea>
+</div></div>
 
 <div class="card q"><h4>Q6 · Les fiches d'une partie sont-elles modifiables à la main ?</h4>
-<p>Corriger une fiche, fusionner deux doublons, retirer un objet : depuis le panneau de la page, ou seulement par l'agent ?</p></div>
+<p>Corriger une fiche, fusionner deux doublons, retirer un objet : depuis le panneau de la page, ou seulement par l'agent ?</p>
+<div class="answer" data-q="Q6" data-title="Q6 · Fiches modifiables à la main">
+  <div class="label">Ta réponse</div>
+  <div class="opts">
+    <label><input type="radio" name="Q6" value="Oui : corriger, fusionner, retirer depuis le panneau"> Oui : corriger, fusionner et retirer depuis le panneau</label>
+    <label><input type="radio" name="Q6" value="Fusionner et retirer seulement"> Fusionner et retirer seulement</label>
+    <label><input type="radio" name="Q6" value="Non, l'agent seul"> Non, l'agent seul</label>
+  </div>
+  <textarea data-notes placeholder="Précisions…"></textarea>
+</div></div>
 
 <!-- ======================================================================= -->
 <h2>6. Un découpage possible</h2>
-<ol class="lots">
-  <li><b>Fiche d'univers enrichie</b> : incarné ou secondaire, personnalité, apparence, localisation, secret, alias ; assistant et éditeur d'univers en cartes plutôt qu'en lignes ; « au moins un personnage » selon Q2.</li>
-  <li><b>Point de vue</b> : le personnage incarné et la personne grammaticale (Q1) en tête du prompt du narrateur ; choix formulés comme ses actions.</li>
-  <li><b>Fiche fixe et état de la partie</b> : l'agent Personnages ne produit plus que l'état (mises à jour et nouveaux venus), rapprochement par alias, plafonds ; les champs fixes ne bougent plus.</li>
-  <li><b>Le narrateur voit les personnages</b> : fiches fixes dans l'en-tête, état des présents en fin de prompt, rencontres guidées par la localisation.</li>
-  <li><b>Outils d'interface</b> : fusionner deux fiches, corriger une fiche (selon Q6), « Ajouter à l'univers » avec tous les champs.</li>
-</ol>
-<p class="muted">Le lot 3 règle à lui seul la lenteur et les doublons de l'agent ; il peut passer en premier si tu préfères un gain rapide.</p>
+<p class="sec-lede">Pour chaque lot, choisis une priorité (1 = en premier) ou écarte-le, et ajoute une remarque si besoin. Le lot 3 règle à lui seul la lenteur et les doublons de l'agent ; il peut passer en premier si tu préfères un gain rapide.</p>
 
-<footer>Narratum · <code>Docs/etat-des-lieux-personnages.html</code> · état au 29/11/2026, branche <code>feat/characters</code>.</footer>
+<div class="card lot" data-lot="L1" data-title="Lot 1 · Fiche d'univers enrichie">
+  <div><b>1. Fiche d'univers enrichie</b> : incarné ou secondaire, personnalité, apparence, localisation, secret, alias ; assistant et éditeur d'univers en cartes plutôt qu'en lignes ; « au moins un personnage » selon Q2.</div>
+  <select data-prio aria-label="Priorité du lot 1"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
+<div class="card lot" data-lot="L2" data-title="Lot 2 · Point de vue">
+  <div><b>2. Point de vue</b> : le personnage incarné et la personne grammaticale (Q1) en tête du prompt du narrateur ; choix formulés comme ses actions.</div>
+  <select data-prio aria-label="Priorité du lot 2"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
+<div class="card lot" data-lot="L3" data-title="Lot 3 · Fiche fixe et état de la partie">
+  <div><b>3. Fiche fixe et état de la partie</b> : l'agent Personnages ne produit plus que l'état (mises à jour et nouveaux venus), rapprochement par alias, plafonds ; les champs fixes ne bougent plus.</div>
+  <select data-prio aria-label="Priorité du lot 3"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
+<div class="card lot" data-lot="L4" data-title="Lot 4 · Le narrateur voit les personnages">
+  <div><b>4. Le narrateur voit les personnages</b> : fiches fixes dans l'en-tête, état des présents en fin de prompt, rencontres guidées par la localisation.</div>
+  <select data-prio aria-label="Priorité du lot 4"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
+<div class="card lot" data-lot="L5" data-title="Lot 5 · Outils d'interface">
+  <div><b>5. Outils d'interface</b> : fusionner deux fiches, corriger une fiche (selon Q6), « Ajouter à l'univers » avec tous les champs.</div>
+  <select data-prio aria-label="Priorité du lot 5"></select>
+  <textarea data-notes placeholder="Remarque sur ce lot…"></textarea>
+</div>
+
+<h2>7. Autre chose ?</h2>
+<div class="card">
+  <div class="answer" style="margin-top:0;padding-top:0;border-top:0" data-q="autre" data-title="Remarques générales">
+    <div class="label">Ta réponse</div>
+    <textarea data-notes style="min-height:110px" placeholder="Tout ce qui n'a pas sa place ailleurs…"></textarea>
+  </div>
+</div>
+
+<footer>Narratum · <code>Docs/etat-des-lieux-personnages.html</code> · état au 29/11/2026, branche <code>feat/characters</code> · tes réponses sont gardées dans ce navigateur jusqu'à ce que tu les copies.</footer>
 </main>
+
+<div class="bottombar">
+  <div class="wrap">
+    <div class="stat" id="stat"></div>
+    <button class="btn" id="reset" type="button" title="Effacer toutes mes réponses">Réinitialiser</button>
+    <button class="btn primary" id="copy" type="button">Copier mes réponses</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const KEY = 'narratum-personnages-reponses-v1';
+  const PRIORITIES = ['', '1', '2', '3', '4', '5', 'Plus tard', 'Pas utile'];
+
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+  const save = data => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage unavailable */ } };
+  let data = load();
+
+  const blocks = [...document.querySelectorAll('[data-q], [data-lot]')];
+  const idOf = b => b.dataset.q || b.dataset.lot;
+
+  // Priority menus.
+  document.querySelectorAll('select[data-prio]').forEach(sel => {
+    PRIORITIES.forEach(p => {
+      const o = document.createElement('option');
+      o.value = p;
+      o.textContent = p === '' ? 'Priorité…' : /^\d$/.test(p) ? 'Priorité ' + p : p;
+      sel.appendChild(o);
+    });
+  });
+
+  const markChecked = block => block.querySelectorAll('.opts label').forEach(l => {
+    l.classList.toggle('checked', l.querySelector('input').checked);
+  });
+
+  // Restore, then listen.
+  blocks.forEach(block => {
+    const id = idOf(block);
+    const saved = data[id] || {};
+    block.querySelectorAll('input[type=radio]').forEach(r => { r.checked = r.value === saved.choice; });
+    const notes = block.querySelector('[data-notes]');
+    if (notes) notes.value = saved.notes || '';
+    const prio = block.querySelector('[data-prio]');
+    if (prio) prio.value = saved.prio || '';
+    markChecked(block);
+
+    block.addEventListener('input', () => {
+      const entry = {};
+      const checked = block.querySelector('input[type=radio]:checked');
+      if (checked) entry.choice = checked.value;
+      if (notes && notes.value.trim()) entry.notes = notes.value;
+      if (prio && prio.value) entry.prio = prio.value;
+      data[id] = entry;
+      save(data);
+      markChecked(block);
+      updateStat();
+    });
+  });
+
+  const questions = blocks.filter(b => /^Q\d$/.test(b.dataset.q || ''));
+  function updateStat() {
+    const answered = questions.filter(b => (data[idOf(b)] || {}).choice).length;
+    const lots = blocks.filter(b => b.dataset.lot && (data[idOf(b)] || {}).prio).length;
+    document.getElementById('stat').textContent =
+      `${answered} / ${questions.length} questions · ${lots} / 5 lots priorisés`;
+  }
+  updateStat();
+
+  function exportText() {
+    const lines = ['Réponses — état des lieux des personnages', ''];
+    blocks.forEach(block => {
+      const entry = data[idOf(block)] || {};
+      if (!entry.choice && !entry.notes && !entry.prio) return;
+      lines.push('## ' + block.dataset.title);
+      if (entry.choice) lines.push('Choix : ' + entry.choice);
+      if (entry.prio) lines.push('Priorité : ' + entry.prio);
+      if (entry.notes) lines.push('Notes : ' + entry.notes.trim());
+      lines.push('');
+    });
+    if (lines.length === 2) lines.push('(aucune réponse)');
+    return lines.join('\n');
+  }
+
+  const toast = msg => {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  };
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    const text = exportText();
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Réponses copiées : colle-les dans la conversation');
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      toast(ok ? 'Réponses copiées : colle-les dans la conversation' : 'Copie impossible : sélectionne le texte à la main');
+    }
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    if (!confirm('Effacer toutes tes réponses ?')) return;
+    data = {};
+    save(data);
+    location.reload();
+  });
+})();
+</script>
 </body>
 </html>
