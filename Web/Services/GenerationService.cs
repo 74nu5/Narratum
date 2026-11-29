@@ -321,6 +321,7 @@ public class GenerationService : IGenerationService
         Action<GenerationNotice>? onNotice = null,
         string? analystModel = null,
         Action<GenerationProgress>? onProgress = null,
+        string? authorDirective = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         void Started(string step) => onProgress?.Invoke(new GenerationProgress(step));
@@ -417,7 +418,8 @@ public class GenerationService : IGenerationService
         // first thing, that the story has just begun. Seen live on 29/11/2026: asked to go on alone
         // at page 23, it wrote the opening scene again.
         var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false, includeState: false) + worldSection;
-        var narratorTail = NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText) + "\n\n" + FrenchOnly;
+        var narratorTail = NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)
+            + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly;
         var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
         var assembled = StoryContextAssembler.Assemble(
             memory,
@@ -533,6 +535,14 @@ public class GenerationService : IGenerationService
         {
             _logger.LogError("Failed to save streamed page: {Error}", saveFailure.Message);
             throw new InvalidOperationException(saveFailure.Message);
+        }
+
+        // The hidden directive stays with its page: shown in Expert mode, replayed on regeneration.
+        if (!string.IsNullOrWhiteSpace(authorDirective))
+        {
+            await _storyRepository.SavePageDirectiveAsync(slotName, newPageIndex, authorDirective, ct);
+            traces.Add(new AgentTraceInfo(
+                GenerationTimeline.DirectiveAgent, "Donnée au narrateur, hors de l'action du joueur", authorDirective.Trim(), 0));
         }
 
         saveTimer.Stop();
@@ -764,6 +774,18 @@ public class GenerationService : IGenerationService
     private int ContextLength(string model)
         => _lmStudio?.Find(model)?.LoadedContextLength
            ?? (Narratum.Llm.Azure.AzureModelRef.IsAzureModel(model) ? CloudContext : DefaultLocalContext);
+
+    /// <summary>
+    /// The author's hidden directive, after the player's action: a context, a hidden action or an
+    /// event the page must weave in, without announcing it. Nothing when there is none, so the
+    /// prompt of an ordinary page is unchanged.
+    /// </summary>
+    internal static string AuthorDirectiveSection(string? directive)
+        => string.IsNullOrWhiteSpace(directive)
+            ? string.Empty
+            : "\n\nCONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à "
+              + "intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :\n« "
+              + directive.Trim() + " »";
 
     /// <summary>
     /// The end of the narrator's prompt: the player's choice, or, when the story goes on alone,
@@ -1444,7 +1466,8 @@ public class GenerationService : IGenerationService
                 page.NarrativeText,
                 page.GeneratedAt,
                 page.ModelUsed,
-                page.IntentDescription)),
+                page.IntentDescription,
+                page.AuthorDirective)),
             onFailure: error => Result<PageInfo>.Fail(error));
     }
 
@@ -1487,4 +1510,5 @@ public record PageInfo(
     string NarrativeText,
     DateTime GeneratedAt,
     string ModelUsed = "",
-    string IntentDescription = "");
+    string IntentDescription = "",
+    string? AuthorDirective = null);

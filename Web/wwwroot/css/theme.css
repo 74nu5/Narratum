@@ -245,6 +245,11 @@ textarea.field { resize: vertical; line-height: 1.5; }
 }
 .choice:hover:not(:disabled) { border-color: var(--accent); transform: translateX(4px); box-shadow: var(--shadow); }
 .choice:disabled { opacity: .55; cursor: default; }
+/* The choice prepared in the action field by a click, before it is sent. */
+.choice.choice-prepared { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+/* Expert: the hidden directive a page was written with. */
+.page-directive { margin-top: 18px; padding: 8px 12px; border: 1px dashed var(--border-strong); border-radius: 8px; font-size: 13px; color: var(--text-2); }
+.page-directive .eyebrow { margin-right: 6px; }
 .choice-num { font-family: var(--serif); font-size: 26px; font-weight: 500; font-style: italic; color: var(--accent); line-height: 1; flex: none; width: 26px; text-align: center; }
 .choice-body { flex: 1; }
 .choice-title { display: block; font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--text); margin-bottom: 4px; }

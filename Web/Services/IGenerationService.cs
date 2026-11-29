@@ -48,6 +48,8 @@ public interface IGenerationService
     /// <param name="onNotice">Called when something about the page deserves the author's attention, e.g. a loop cut.</param>
     /// <param name="analystModel">The model of every agent but the narrator; null to let the writer do it all.</param>
     /// <param name="onProgress">Called when each step starts and ends (progress label, Expert timeline).</param>
+    /// <param name="authorDirective">The author's hidden directive for this page, given to the narrator
+    /// beside the player's action and stored with the page; null for none.</param>
     /// <param name="ct">Cancellation token</param>
     IAsyncEnumerable<string> GenerateNextPageStreamingAsync(
         string slotName,
@@ -58,6 +60,7 @@ public interface IGenerationService
         Action<GenerationNotice>? onNotice = null,
         string? analystModel = null,
         Action<GenerationProgress>? onProgress = null,
+        string? authorDirective = null,
         CancellationToken ct = default);
 
     /// <summary>

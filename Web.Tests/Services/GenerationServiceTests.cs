@@ -759,6 +759,54 @@ public class GenerationServiceTests
         }
     }
 
+    [Theory]
+    [InlineData("Un orage éclate pendant la scène.")]
+    [InlineData(null)]
+    public async Task GenerateNextPageStreamingAsync_HiddenDirective_ReachesTheNarratorAfterTheAction_AndStaysWithThePage(string? directive)
+    {
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World").WithCharacters(new CharacterState(Id.New(), "Livia"));
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 3, "Livia attend sur le pont.", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 4, It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 4, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+
+        var fakeClient = new FakeStreamingLlmClient("La suite.");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, "Traverser le pont", authorDirective: directive))
+        {
+        }
+
+        var narrator = fakeClient.Requests.First(r => Equals(r.Metadata["llm.agentType"], AgentType.Narrator)).UserPrompt;
+        if (directive is null)
+        {
+            narrator.Should().NotContain("CONSIGNE CACHÉE", "an ordinary page keeps the same prompt");
+            _mockRepository.Verify(r => r.SavePageDirectiveAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+            return;
+        }
+
+        var action = narrator.IndexOf("« Traverser le pont »", StringComparison.Ordinal);
+        var hidden = narrator.IndexOf("CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE", StringComparison.Ordinal);
+        action.Should().BeGreaterThan(0);
+        hidden.Should().BeGreaterThan(action, "the directive follows the player's action, at the end of the prompt");
+        narrator.Should().Contain("« Un orage éclate pendant la scène. »");
+        _mockRepository.Verify(r => r.SavePageDirectiveAsync(slotName, 4, directive, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     private sealed class ThrowingAgentsStreamingClient(params string[] chunks) : ILlmClient, IStreamingLlmClient
     {
         public string ClientName => "Throwing";

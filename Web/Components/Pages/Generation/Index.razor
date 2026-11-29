@@ -133,6 +133,12 @@
                                     </div>
                                 }
                                 <div class="prose dropcap">@_currentNarrative@(_isGenerating ? "▋" : string.Empty)</div>
+                                @if (ExpertMode.IsExpertModeEnabled && !_isGenerating && !string.IsNullOrWhiteSpace(_currentPageDirective))
+                                {
+                                    <div class="page-directive" title="Donnée au narrateur pour cette page, hors de l'action du joueur">
+                                        <span class="eyebrow">🔒 Consigne cachée</span> @_currentPageDirective
+                                    </div>
+                                }
                             }
 
                             @if (string.IsNullOrEmpty(_currentPageImage) && !_isGenerating && !_editing)
@@ -293,7 +299,9 @@
                             @foreach (var choice in _choices)
                             {
                                 n++;
-                                <button class="choice" @onclick="() => RequestGenerate(choice.Text)" disabled="@_isGenerating">
+                                <button class="choice @(IsPrepared(choice) ? "choice-prepared" : null)"
+                                        title="Clic : préparer cette action (modifiable) · double-clic : l'envoyer"
+                                        @onclick="() => PrepareChoice(choice)" @ondblclick="() => RequestGenerate(choice.Text)" disabled="@_isGenerating">
                                     <span class="choice-num">@Roman(n)</span>
                                     <span class="choice-body">
                                         <span class="choice-title">@choice.Text</span>
@@ -491,9 +499,18 @@
                 </details>
             }
 
-            <label class="fld-label">Que se passe-t-il ensuite ?</label>
-            <textarea class="field" style="min-height:78px;margin-bottom:16px" @bind="_userIntent" @bind:event="oninput"
+            <label class="fld-label">Votre action</label>
+            <textarea class="field" style="min-height:78px" @bind="_userIntent" @bind:event="oninput"
                       placeholder="Ex : Les personnages découvrent une porte secrète…"></textarea>
+            <div style="font-size:11.5px;color:var(--text-3);margin:5px 0 14px">Un clic sur un choix la remplit ; un double-clic l'envoie.</div>
+
+            <label class="fld-label">Consigne cachée <span style="font-weight:400;color:var(--text-3)">(facultatif)</span></label>
+            <textarea class="field" style="min-height:58px" @bind="_authorDirective" @bind:event="oninput"
+                      placeholder="Un contexte, une action cachée ou un événement que la page doit intégrer, sans l'annoncer…"></textarea>
+            <label style="display:flex;gap:7px;align-items:center;font-size:12px;color:var(--text-2);margin:6px 0 16px;cursor:pointer">
+                <input type="checkbox" @bind="_keepDirective" style="accent-color:var(--accent)" />
+                Garder pour les pages suivantes
+            </label>
 
             <button class="btn btn-accent btn-block" @onclick="() => RequestGenerate(_userIntent)" disabled="@(_isGenerating || string.IsNullOrWhiteSpace(_userIntent))">✦ Générer la suite</button>
             <button class="btn btn-ghost btn-block" style="margin-top:8px" @onclick="() => RequestGenerate(AutoContinueIntent)" disabled="@_isGenerating">↷ Continuer seul</button>
@@ -751,6 +768,9 @@
     private bool _loadingImagePrompt;
     private string _imagePrompt = string.Empty;
     private string _currentPageIntent = string.Empty;
+    private string? _currentPageDirective;
+    private string _authorDirective = string.Empty;
+    private bool _keepDirective;
 
     /// A pending destructive action, shown in the confirmation modal.
     private sealed record ConfirmPrompt(string Title, string Body, string ConfirmLabel, Func<Task> Action);
@@ -978,7 +998,7 @@
             _autoStartedFor = SlotName;
             var opening = OpeningIntent;
             Navigation.NavigateTo($"/generation/{SlotName}", replace: true);
-            await RunGenerationAsync(opening);
+            await RunGenerationAsync(opening, directive: null, directiveFromField: false);
         }
     }
 
@@ -1003,6 +1023,7 @@
         _confirm = null;
         _editing = false;
         _currentPageIntent = string.Empty;
+        _currentPageDirective = null;
         _imagePromptOpen = false;
         _imagePrompt = string.Empty;
         _notice = null;
@@ -1226,13 +1247,19 @@
                 {
                     await GenService.TruncateAfterAsync(SlotName, from);
                     await LoadPageHistory();
-                    await RunGenerationAsync(intent);
+                    await RunGenerationAsync(intent, _authorDirective, directiveFromField: true);
                 });
             return;
         }
 
-        await RunGenerationAsync(intent);
+        await RunGenerationAsync(intent, _authorDirective, directiveFromField: true);
     }
+
+    /// <summary>A click on a choice prepares it in the action field, to send as is or retouch first.</summary>
+    private void PrepareChoice(StoryChoice choice) => _userIntent = choice.Text;
+
+    private bool IsPrepared(StoryChoice choice)
+        => !string.IsNullOrWhiteSpace(_userIntent) && string.Equals(_userIntent.Trim(), choice.Text.Trim(), StringComparison.Ordinal);
 
     private async Task RunConfirmAsync()
     {
@@ -1250,11 +1277,13 @@
 
         var index = _currentPageIndex;
         var intent = string.IsNullOrWhiteSpace(_currentPageIntent) ? AutoContinueIntent : _currentPageIntent;
+        var directive = _currentPageDirective;
         var following = _pageHistory.Max() - index;
 
         _confirm = new ConfirmPrompt(
             "Régénérer cette page ?",
-            $"La page {index} sera réécrite à partir de la même intention."
+            $"La page {index} sera réécrite à partir de la même intention"
+            + (string.IsNullOrWhiteSpace(directive) ? "." : " et de la même consigne cachée.")
             + (following > 0 ? $" Les {following} page{(following > 1 ? "s" : "")} suivante{(following > 1 ? "s" : "")} seront supprimées." : string.Empty)
             + " Cette action est irréversible.",
             "Régénérer",
@@ -1262,7 +1291,7 @@
             {
                 await GenService.TruncateAfterAsync(SlotName, index - 1);
                 await LoadPageHistory();
-                await RunGenerationAsync(intent);
+                await RunGenerationAsync(intent, directive, directiveFromField: false);
             });
     }
 
@@ -1444,6 +1473,7 @@
                 _currentNarrative = page.NarrativeText;
                 _currentPageModel = page.ModelUsed;
                 _currentPageIntent = page.IntentDescription;
+                _currentPageDirective = page.AuthorDirective;
                 // The selector keeps the writer chosen by the author (decision D4): browsing pages
                 // must not switch it to whatever model an older page happened to use.
                 return string.Empty;
@@ -1457,7 +1487,11 @@
         await LoadImage(pageIndex);
     }
 
-    private async Task RunGenerationAsync(string intent)
+    /// <param name="intent">The player's action, or the « continuer seul » intent.</param>
+    /// <param name="directive">The hidden directive for this page, if any.</param>
+    /// <param name="directiveFromField">True when it comes from the composer: the field is then
+    /// emptied after the page, unless the author asked to keep it.</param>
+    private async Task RunGenerationAsync(string intent, string? directive, bool directiveFromField)
     {
         _isGenerating = true;
         _errorMessage = string.Empty;
@@ -1482,7 +1516,8 @@
             var imageModel = string.IsNullOrEmpty(_selectedImageModel) ? null : _selectedImageModel;
             var pageSettings = ExpertMode.IsExpertModeEnabled ? _sampling.ToOverride() : null;
             await foreach (var chunk in GenService.GenerateNextPageStreamingAsync(
-                SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice, AnalystOrNull, OnProgress))
+                SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice, AnalystOrNull, OnProgress,
+                string.IsNullOrWhiteSpace(directive) ? null : directive))
             {
                 _currentNarrative += chunk;
 
@@ -1509,6 +1544,8 @@
             // Generation + save completed successfully.
             _currentPageModel = _selectedModel; // the page just generated used this model
             _userIntent = string.Empty; // Clear input
+            if (directiveFromField && !_keepDirective)
+                _authorDirective = string.Empty;
             await LoadPageHistory();    // Refresh timeline
             if (_pageHistory.Any())
                 _currentPageIndex = _pageHistory.Max();

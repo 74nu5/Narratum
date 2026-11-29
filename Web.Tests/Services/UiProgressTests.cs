@@ -95,6 +95,16 @@ public sealed class UiProgressTests
     }
 
     [Fact]
+    public void FromTraces_TheHiddenDirective_IsNotAStep()
+        => GenerationTimeline.FromTraces(
+            [
+                new("Narrateur", "p", "t", 10_300),
+                new(GenerationTimeline.DirectiveAgent, "consigne", "Un orage éclate.", 0),
+                new("Enregistrement", "Page enregistrée", "Page 4", 40),
+            ])
+            .Select(s => s.Name).Should().Equal("Narrateur", "Enregistrement");
+
+    [Fact]
     public void FromTraces_OfAnOldPage_WithoutMeasures_StillReads()
         => GenerationTimeline.FromTraces([new("Résumé", "r", "r", 36_100), new("Narrateur", "p", "t", 10_300)])
             .Select(s => s.Name).Should().Equal("Mémoire", "Narrateur");

@@ -127,6 +127,24 @@ public sealed class StoryRepositorySqliteTests : IDisposable
     }
 
     [Fact]
+    public async Task SavePageDirectiveAsync_StoresTheDirective_AndABlankOneClearsIt()
+    {
+        _dbContext.PageSnapshots.Add(NewPage("slot-d", 1, "Fantasy", new DateTime(2026, 1, 1)));
+        await _dbContext.SaveChangesAsync();
+        _dbContext.ChangeTracker.Clear();
+        var repository = new StoryRepository(_factory, Mock.Of<ISnapshotService>());
+
+        await repository.SavePageDirectiveAsync("slot-d", 1, "  Un orage éclate pendant la scène.  ");
+        _dbContext.ChangeTracker.Clear();
+        (await _dbContext.PageSnapshots.SingleAsync(p => p.SlotName == "slot-d")).AuthorDirective
+            .Should().Be("Un orage éclate pendant la scène.");
+
+        await repository.SavePageDirectiveAsync("slot-d", 1, "   ");
+        _dbContext.ChangeTracker.Clear();
+        (await _dbContext.PageSnapshots.SingleAsync(p => p.SlotName == "slot-d")).AuthorDirective.Should().BeNull();
+    }
+
+    [Fact]
     public async Task SavePageAsync_AfterAFailedSave_DoesNotPoisonTheNextSave()
     {
         // Arrange — a slot with page 0 and metadata
