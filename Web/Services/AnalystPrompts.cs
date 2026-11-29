@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Narratum.Orchestration.Models;
 using Narratum.Web.Models;
 
@@ -80,9 +81,31 @@ public static class AnalystPrompts
     /// shared context: the first level of the memory, written once per page.
     /// </summary>
     public static string PageSummary() =>
-        "Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles : qui agit, ce qui se passe, où, et ce qui "
-        + "change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. "
-        + "Réponds uniquement avec le résumé.";
+        "Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personne : qui agit, ce qui se passe, où, "
+        + "et ce qui change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. "
+        + "Réponds uniquement avec le résumé, sans titre.";
+
+    /// <summary>
+    /// A page summary without what the model put around it (seen live on 29/11/2026 with Cydonia
+    /// IQ3_XXS): a « Résumé de la dernière page : » heading, a « === CONSIGNE … » line. Null when
+    /// nothing is left.
+    /// </summary>
+    public static string? CleanPageSummary(string? summary)
+    {
+        if (string.IsNullOrWhiteSpace(summary))
+            return null;
+
+        var lines = summary.Replace("\r\n", "\n").Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => !l.StartsWith("===", StringComparison.Ordinal))
+            .ToList();
+        if (lines.FirstOrDefault(l => l.Length > 0) is { } first
+            && Regex.IsMatch(first, @"^\**\s*r[ée]sum[ée]\b[^.!?]{0,40}:\s*\**$", RegexOptions.IgnoreCase))
+            lines.Remove(first);
+
+        var cleaned = string.Join("\n", lines).Trim();
+        return cleaned.Length == 0 ? null : cleaned;
+    }
 
     /// <summary>
     /// A page summary written on its own, when an older page has none (a story begun before step 3,
@@ -127,7 +150,7 @@ public static class AnalystPrompts
     /// pointed at the concrete details a page tends to contradict.
     /// </summary>
     /// <param name="establishedFacts">Facts established along the story, beyond the bible.</param>
-    public static string Consistency(IEnumerable<string> establishedFacts)
+    public static string Consistency(IEnumerable<string> establishedFacts, string? authorDirective = null)
     {
         var facts = establishedFacts
             .Where(f => !string.IsNullOrWhiteSpace(f))
@@ -140,8 +163,16 @@ public static class AnalystPrompts
             ? "(aucun fait établi en dehors de la bible)"
             : string.Join("\n", facts.Select((f, i) => $"{i + 1}. {f}"));
 
+        // Seen live on 29/11/2026: asked for « robe rouge et pieds nus », the narrator obeyed and the
+        // consistency agent put the boots of the register back. What the author asked is no error.
+        var directive = string.IsNullOrWhiteSpace(authorDirective)
+            ? string.Empty
+            : "CONSIGNE DE L'AUTEUR POUR CETTE PAGE (voulue : ce qu'elle demande n'est jamais une incohérence) :\n"
+              + authorDirective.Trim() + "\n\n";
+
         return
-            "Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page "
+            directive
+            + "Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page "
             + "précédente, ni les faits établis suivants :\n"
             + factList + "\n\n"
             + "Compare surtout les détails concrets, phrase par phrase : tenue et chaussures, objets portés ou tenus, "
@@ -213,8 +244,10 @@ public static class AnalystPrompts
           .Append("proposition dont le passage cité ne figure pas mot pour mot dans la page est rejetée.\n")
           .Append("« Scene » :\n")
           .Append("- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page ")
-          .Append("depuis la fin de la précédente ; 0 si elle enchaîne sans pause ; un saut annoncé (« trois semaines plus tard ») se compte en entier ;\n")
-          .Append("- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), même s'il ne change pas ;\n")
+          .Append("depuis la fin de la précédente : le temps que prennent ses actions (quelques échanges ou une exploration : ")
+          .Append("de 5 minutes à une heure ; jamais 0) ; un saut annoncé (« trois semaines plus tard ») se compte en entier ;\n")
+          .Append("- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), ")
+          .Append("d'après les indices de la page (soleil haut : midi ; lampes allumées, obscurité : soir ou nuit), même s'il ne change pas ;\n")
           .Append("- « Place » : le lieu à la fin de la page ;\n")
           .Append("- « Present » : les personnages présents à la fin de la page, sous leur nom de fiche.\n")
           .Append("« Updates » : seulement les personnages connus qui apparaissent dans la page, sous leur nom de fiche exact :\n")
@@ -238,7 +271,7 @@ public static class AnalystPrompts
           .Append("avec « Reason » et « Proof » (passage exact) ;\n")
           .Append("- « InitialTraits » : pour un personnage pas encore rencontré ou un trait sans note, sa note de 0 à 100, ")
           .Append("seulement si la page la laisse deviner.\n")
-          .Append("« Newcomers » : les personnes ou créatures qui apparaissent pour la première fois (jamais un objet, jamais un ")
+          .Append("« Newcomers » : les personnes ou créatures qui apparaissent pour la première fois (jamais un lieu, jamais un objet, jamais un ")
           .Append("personnage connu sous un autre nom) : « Name », « Role », « Summary » (une phrase), « Proof » (le passage exact ")
           .Append("où il apparaît), « Gestures » et « InitialTraits » d'après la page.\n")
           .Append("Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne montre pas.");

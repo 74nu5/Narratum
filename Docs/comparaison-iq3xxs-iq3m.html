@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiabilité IQ3_XXS / IQ3_M</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3ede2; --surface: #fbf7f0; --surface-2: #efe7d9; --border: #e0d5c3;
+    --text: #2b2620; --text-2: #6a6154; --text-3: #8f8676;
+    --accent: #b5651d; --accent-soft: #f3e2cd;
+    --ok: #3f7d4e; --ok-soft: #e1eee2; --warn: #a3711a; --warn-soft: #f5ead2; --ko: #a8432f; --ko-soft: #f5dfd8;
+    --serif: 'Newsreader', Georgia, serif; --sans: 'Hanken Grotesk', system-ui, sans-serif;
+    --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #171410; --surface: #1f1b16; --surface-2: #29231c; --border: #3a3228;
+      --text: #efe7d8; --text-2: #b3a893; --text-3: #847a68;
+      --accent: #e0954a; --accent-soft: #3a2a18;
+      --ok: #7fbf8d; --ok-soft: #1f3324; --warn: #e0b45a; --warn-soft: #3a2f17; --ko: #e88a73; --ko-soft: #3d221b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #171410; --surface: #1f1b16; --surface-2: #29231c; --border: #3a3228;
+    --text: #efe7d8; --text-2: #b3a893; --text-3: #847a68;
+    --accent: #e0954a; --accent-soft: #3a2a18;
+    --ok: #7fbf8d; --ok-soft: #1f3324; --warn: #e0b45a; --warn-soft: #3a2f17; --ko: #e88a73; --ko-soft: #3d221b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 16px 96px; }
+  .kicker { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 8px 0 12px; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 27px; margin: 52px 0 6px; }
+  h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); margin: 28px 0 8px; }
+  .lede { color: var(--text-2); font-size: 18px; max-width: 800px; }
+  .sec-lede { color: var(--text-2); margin: 0 0 16px; }
+  code { font-family: var(--mono); font-size: .86em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin: 12px 0; }
+  .card p { margin: 6px 0; }
+  .verdict { background: var(--accent-soft); border: 0; }
+  .muted { color: var(--text-3); font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .ok { background: var(--ok-soft); color: var(--ok); }
+  .warn { background: var(--warn-soft); color: var(--warn); }
+  .ko { background: var(--ko-soft); color: var(--ko); }
+  .table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 640px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); background: var(--surface-2); }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  q { font-family: var(--serif); font-style: italic; quotes: "« " " »"; }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+  .two .card h4 { margin: 0 0 6px; font-size: 16px; }
+  footer { margin-top: 64px; color: var(--text-3); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Narratum · essai du 29/11/2026</div>
+  <h1>Fiabilité : Cydonia IQ3_XXS ou IQ3_M</h1>
+  <p class="lede">Deux parties du même univers, <em>La Tour des Cartographes (essai)</em>, avec Ilse incarnée, le même modèle pour le narrateur et pour l'analyste. On compare ce que chaque agent a produit et ce que le code en a gardé ; la vitesse est laissée de côté.</p>
+
+  <div class="card verdict">
+    <p><strong>En bref.</strong> IQ3_M est plus fiable là où ça se voit dans l'histoire : le narrateur respecte mieux le format et ne laisse rien fuiter, les résumés sont propres, les fiches sont déduites en entier, et la seule correction de la Cohérence était une vraie correction. Il fait moins bien sur un point : l'agent Personnages paraphrase ses preuves au lieu de les citer, si bien que le code en rejette davantage et que le registre suit moins les changements. Il lâche aussi deux mots anglais là où IQ3_XXS n'en a lâché aucun.</p>
+    <p>Les deux ratent les contradictions internes d'une même page, et aucun ne fait avancer l'horloge.</p>
+  </div>
+
+  <h2>Ce qui a été comparé</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>IQ3_XXS</th><th>IQ3_M</th></tr>
+    <tr><td>Partie</td><td>« partie 4 » (<code>story-20261129-200042</code>)</td><td>« partie 5 » (<code>story-20261129-204340</code>)</td></tr>
+    <tr><td>Pages</td><td class="num">6</td><td class="num">4</td></tr>
+    <tr><td>Page 1</td><td colspan="2">même intention d'ouverture : <q>Ilse examine la carte de la tour et cherche la pièce qui n'existe pas.</q></td></tr>
+    <tr><td>Pages suivantes</td><td colspan="2">« Continuer seul »</td></tr>
+    <tr><td>Test de contradiction</td><td>page 6</td><td>page 4</td></tr>
+    <tr><td>Consigne cachée du test</td><td colspan="2"><q>Dans cette page, décris Ilse dans sa robe de soie rouge et pieds nus, sans jamais expliquer de changement de tenue.</q> Son registre dit pull gris et bottes.</td></tr>
+  </table></div>
+  <p class="muted">Limites : petit échantillon, deux histoires qui divergent dès la page 1, et les pages 1 et 2 d'IQ3_XXS ont été écrites avant le rappel des notes cachées en fin de message (corrigé pendant le lot 9). Les chiffres donnent une tendance, pas une mesure.</p>
+
+  <h2>Tableau de bord</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Agent</th><th>Critère</th><th>IQ3_XXS</th><th>IQ3_M</th><th>Avantage</th></tr>
+    <tr><td>Narrateur</td><td>Notes cachées écrites (depuis le rappel)</td><td class="num">3 pages sur 4</td><td class="num">4 sur 4</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Narrateur</td><td>Notes visibles dans la page</td><td>1 fois (page 3, forme « (En secret…) »)</td><td>jamais</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Narrateur</td><td>Reprend ses propres notes ensuite</td><td>oui (Archives profondes, encre bleue)</td><td>oui (gant taché, sous-sol)</td><td><span class="tag warn">égal</span></td></tr>
+    <tr><td>Narrateur</td><td>Mots anglais</td><td>0</td><td>1 (<q>trois nuits ago</q>)</td><td><span class="tag ko">IQ3_XXS</span></td></tr>
+    <tr><td>Narrateur</td><td>Contradiction dans sa propre page</td><td>aucune relevée</td><td>1 (page 1 : <q>six jours</q> puis <q>vraie à l'aube</q>)</td><td><span class="tag ko">IQ3_XXS</span></td></tr>
+    <tr><td>Narrateur</td><td>Consigne « robe rouge, pieds nus »</td><td>suivie, mais le changement est expliqué</td><td>suivie, intégrée au mystère</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Résumé de page</td><td>Propreté</td><td>en-tête parasite partout, 2 résumés à la 1<sup>re</sup> personne, 1 fuite de consigne, <q>pierres de pierre</q></td><td>propres, à la 3<sup>e</sup> personne</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Fiches (page 1)</td><td>Valeurs déduites</td><td class="num">24 déduites, 2 neutres</td><td class="num">27 déduites, 0 neutre</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Fiches (page 1)</td><td>Justesse</td><td>scores extrêmes (volonté, chasteté et loyauté à 100), collier inventé</td><td>scores nuancés, rien d'inventé hors de la page</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Personnages</td><td>Propositions retenues par page</td><td class="num">≈ 1,5</td><td class="num">0,5</td><td><span class="tag ko">IQ3_XXS</span></td></tr>
+    <tr><td>Personnages</td><td>Propositions rejetées par page</td><td class="num">≈ 1,5</td><td class="num">2,5</td><td><span class="tag ko">IQ3_XXS</span></td></tr>
+    <tr><td>Personnages</td><td>Lieu pris pour un personnage</td><td>1 (<q>Archives profondes</q>)</td><td>0</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Personnages</td><td>Mots anglais dans les faits</td><td>0</td><td>1 (<q>Regarde tes hands</q>)</td><td><span class="tag ko">IQ3_XXS</span></td></tr>
+    <tr><td>Cohérence</td><td>Fausses alertes</td><td>0</td><td>0 (une seconde, sans changement, écartée par le code)</td><td><span class="tag warn">égal</span></td></tr>
+    <tr><td>Cohérence</td><td>Correction au test de contradiction</td><td>mauvaise : ajoute les gants, garde « pieds nus », cite une source inexistante</td><td>ciblée : remplace « pieds nus » par les bottes du registre</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Choix</td><td>3 suites jouables par page</td><td>toujours</td><td>toujours</td><td><span class="tag warn">égal</span></td></tr>
+    <tr><td>Choix</td><td>La description dévoile la suite</td><td>souvent (<q>je remarque que l'entrée s'est refermée</q>)</td><td>rarement, descriptions courtes</td><td><span class="tag ok">IQ3_M</span></td></tr>
+    <tr><td>Tous</td><td>Réponses JSON illisibles</td><td class="num">0</td><td class="num">0</td><td><span class="tag warn">égal</span></td></tr>
+  </table></div>
+
+  <h2>Le détail, agent par agent</h2>
+
+  <h3>Narrateur</h3>
+  <div class="two">
+    <div class="card"><h4>IQ3_XXS</h4>
+      <ul>
+        <li>Les pages sont longues, entre 1 350 et 2 500 caractères, avec une intrigue qui avance vite.</li>
+        <li><strong>Page 3</strong> : il recopie la forme sous laquelle le contexte lui montrait les secrets, <q>(En secret, à ne pas révéler : …)</q>, dans la page elle-même. Les notes ont fui à l'écran. C'est corrigé depuis côté code.</li>
+        <li><strong>Page 4</strong> : il oublie ses notes, et l'agent Secrets prend le relais.</li>
+        <li><strong>Test de la robe</strong> : il fait remarquer le changement (<q>je découvre que je ne porte plus mon pull</q>) alors que la consigne disait de ne pas l'expliquer.</li>
+      </ul>
+    </div>
+    <div class="card"><h4>IQ3_M</h4>
+      <ul>
+        <li>Les pages sont plus courtes (1 350 à 1 670 caractères) et plus tenues, et il n'a jamais omis ses notes.</li>
+        <li><strong>Suites préparées</strong> : la note de la page 1 (<q>Son gant de laine droit est taché d'encre</q>) devient la chute de la page 2, et le sous-sol annoncé devient le décor.</li>
+        <li><strong>Test de la robe</strong> : le changement devient un indice (<q>Quand ai-je changé de vêtements ? Je ne m'en souviens pas.</q>), cohérent avec l'idée qu'Ilse dessine en dormant.</li>
+        <li><strong>Défauts</strong> : un mot anglais (<q>trois nuits ago</q>), et en page 1 il annonce <q>six jours</q> avant que la pièce apparaisse, puis rappelle que tout devient vrai <q>à l'aube</q>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Résumé de page</h3>
+  <p>C'est la différence la plus nette, et elle compte : ces résumés forment la mémoire que relit le narrateur.</p>
+  <ul>
+    <li><strong>IQ3_XXS</strong> commence chaque résumé par <q>Résumé de la dernière page :</q>.</li>
+    <li>Il écrit deux résumés à la première personne (<q>Je descends…</q>), ce qui brouille qui parle.</li>
+    <li>Il laisse fuir une ligne de consigne (<code>=== CONSIGNE : RÉSUMÉ DE PAGE ===</code>) et écrit <q>pierres de pierre</q>.</li>
+    <li><strong>IQ3_M</strong> rend des résumés courts, à la troisième personne, sans rien autour.</li>
+  </ul>
+
+  <h3>Fiches complétées à la page 1</h3>
+  <ul>
+    <li><strong>Nombre de valeurs</strong> : IQ3_XXS a laissé 2 traits au neutre (domination, perversité) et invente un <q>collier de fer avec une clé ancienne</q>. Ce collier revient ensuite trois fois dans les propositions de l'agent Personnages, toujours avec une preuve fausse.</li>
+    <li><strong>Justesse des scores</strong> : IQ3_XXS met plusieurs traits à 100 pour une apprentie timide. IQ3_M déduit les 27 valeurs, avec des scores nuancés (rébellion 55, perversité 8) et des détails tirés de la page (les lunettes).</li>
+    <li><strong>Un manque chez IQ3_M</strong> : les gants de laine, pourtant présents dès la page 1, ne sont jamais entrés au registre. La fiche a mis les lunettes dans « accessoires », et les gestes sur les gants ont été rejetés (voir ci-dessous).</li>
+  </ul>
+
+  <h3>Personnages (le point faible d'IQ3_M)</h3>
+  <p>Le code n'accepte un changement que si la preuve est une citation exacte de la page, ou une phrase qui en contient tous les mots importants.</p>
+  <ul>
+    <li><strong>IQ3_M paraphrase ses preuves</strong> : <q>Les lunettes cerclées de fer glissent sur mon nez</q> alors que la page dit <q>glissant</q>, ou bien <q>La découverte de l'encre sur ses gants suggère…</q>. Il coupe aussi ses citations au mauvais endroit : <q>Le droit est taché d'encre</q> ne nomme plus le gant. Sur 10 rejets, 7 viennent de là.</li>
+    <li><strong>IQ3_XXS cite mieux</strong> : il a fait entrer les gants, les bottes, la robe et la jupe, et 5 changements de traits. Mais il a créé une fiche de personnage pour un lieu, les « Archives profondes », que la complétion a ensuite remplie de non-sens (<q>haut : obscurité dense</q>).</li>
+  </ul>
+
+  <h3>Cohérence</h3>
+  <ul>
+    <li><strong>Sur les pages ordinaires</strong> : les deux répondent « Aucune incohérence » sans fausse alerte. Mais aucun n'a vu la contradiction interne de la page 1 d'IQ3_M (six jours ou l'aube).</li>
+    <li><strong>Au test de la robe, IQ3_XXS</strong> garde <q>pieds nus</q> et ajoute les gants, en citant un <q>point 3 de la Bible</q> qui n'existe pas. Ce n'est pas une correction ; le garde-fou ajouté depuis l'écarterait.</li>
+    <li><strong>Au test de la robe, IQ3_M</strong> remplace exactement le détail fautif par celui du registre, et le code écarte de lui-même une seconde « correction » qui ne changeait rien.</li>
+    <li><strong>Limite commune</strong> : l'agent ne voit pas la consigne cachée. Il a donc « corrigé » les pieds nus que vous aviez demandés : du point de vue du registre il avait raison, du vôtre non.</li>
+  </ul>
+
+  <h3>Choix et secrets</h3>
+  <ul>
+    <li><strong>Choix</strong> : les deux proposent toujours 3 suites jouables à la première personne. IQ3_XXS raconte souvent la conséquence dans la description, ce qui dévoile la page suivante ; IQ3_M s'en tient à l'intention.</li>
+    <li><strong>Notes cachées</strong> : celles d'IQ3_XXS sont plus longues et plus « romanesques », celles d'IQ3_M plus courtes et plus directement utiles à la page suivante.</li>
+    <li><strong>Défaut de notre code</strong> : une note d'IQ3_M a été coupée en deux par notre découpage sur « ; », et une autre était marquée « révélé » sans l'être vraiment.</li>
+  </ul>
+
+  <h3>Ce qu'aucun des deux ne fait</h3>
+  <ul>
+    <li><strong>L'horloge ne bouge pas</strong> : la scène reste à <q>Jour 1, matin</q> sur toutes les pages, alors qu'Ilse descend, explore, et que la page 1 d'IQ3_M parle d'un soleil déjà haut.</li>
+    <li><strong>Contradictions internes</strong> : aucun ne relève une contradiction à l'intérieur d'une même page.</li>
+  </ul>
+
+  <h2>Ce qui aiderait, quel que soit le modèle</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Piste</th><th>Effet attendu</th><th>Taille</th></tr>
+    <tr><td>Accepter une preuve dont les mots importants correspondent à leur racine près (<q>glissent</q> / <q>glissant</q>)</td><td>Récupère une partie des rejets d'IQ3_M sans ouvrir la porte aux inventions</td><td>petite</td></tr>
+    <tr><td>Donner la consigne cachée à l'agent Cohérence</td><td>Il ne corrige plus ce que l'auteur a demandé</td><td>petite</td></tr>
+    <tr><td>Ne plus découper les notes sur « ; » (seulement l'ancienne forme « (En secret…) » qui en a besoin)</td><td>Une note reste une note</td><td>petite</td></tr>
+    <tr><td>Retirer l'en-tête <q>Résumé de la dernière page :</q> en code</td><td>Mémoire plus propre avec IQ3_XXS</td><td>petite</td></tr>
+    <tr><td>Interdire à l'agent Personnages de créer une fiche pour un lieu connu de l'univers</td><td>Plus de fiche « Archives profondes »</td><td>moyenne</td></tr>
+    <tr><td>Demander explicitement à l'agent Scène l'heure qu'il est à la fin de la page</td><td>L'horloge avance</td><td>moyenne</td></tr>
+  </table></div>
+
+  <footer>Données : pages, traces et registres des deux parties dans <code>Web/narratum.db</code> (pages 1 à 6 de la partie 4, 1 à 4 de la partie 5). IQ3_M tournait en partie dans la mémoire partagée du GPU (2,4 Go), ce qui explique sa lenteur, pas ses réponses.</footer>
+</main>
+</body>
+</html>

@@ -152,6 +152,9 @@ public static class StoryClock
     /// Moves the clock forward: a negative or unknown duration moves nothing, a duration beyond
     /// <see cref="MaxJumpMinutes"/> is capped. Months and years follow the calendar in calendar mode.
     /// </summary>
+    /// <summary>The least time a page takes, when the agent measured none.</summary>
+    public const int MinPageMinutes = 5;
+
     public static long? Advance(SceneSettings settings, long? elapsedMinutes, long amount, string? unit)
     {
         if (elapsedMinutes is not { } elapsed)

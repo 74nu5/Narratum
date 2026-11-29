@@ -178,7 +178,7 @@ public sealed class StoryMemoryService
             var trace = await run(AgentType.Summary, $"Résumé de la page {page.PageIndex}", "Résumé d'une page manquant",
                 AnalystPrompts.StandalonePageSummary(world, page.PageIndex, page.Text), ct);
             traces.Add(trace);
-            if (Usable(trace.Output) is { } summary)
+            if (AnalystPrompts.CleanPageSummary(Usable(trace.Output)) is { } summary)
                 await this._memory.SavePageSummaryAsync(slotName, page.PageIndex, summary, ct);
         }
 

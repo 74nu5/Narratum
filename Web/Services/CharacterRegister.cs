@@ -112,6 +112,9 @@ public static class CharacterRegister
         if (string.IsNullOrWhiteSpace(proof))
             return false;
 
+        // « [...] » or « (…) » marks a cut, like « … » (seen live on 29/11/2026 with Cydonia IQ3_M).
+        proof = Regex.Replace(proof, @"[\[\(]\s*(?:\.\.\.|…)\s*[\]\)]", "…");
+
         var text = Normalize(pageText);
         var fragments = Normalize(proof)
             .Split(["...", "…"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -128,10 +131,18 @@ public static class CharacterRegister
         if (words.Count < 2)
             return false;
 
+        // A word of the page counts to its stem: seen live on 29/11/2026, Cydonia IQ3_M cited « Les
+        // lunettes glissent » for « les lunettes […] glissant ». « Elle pleure » is still not « Elle rougit ».
         return Regex.Split(pageText, @"(?<=[.!?…])\s+")
             .Select(MeaningfulWords)
-            .Any(sentence => words.All(sentence.Contains));
+            .Any(sentence => words.All(w => sentence.Any(s => SameStem(w, s))));
     }
+
+    /// <summary>The letters two forms of a word share at least: « GLISS » in « glissent », « glissant ».</summary>
+    public const int StemLength = 5;
+
+    private static bool SameStem(string a, string b)
+        => a == b || (a.Length >= StemLength && b.Length >= StemLength && string.CompareOrdinal(a, 0, b, 0, StemLength) == 0);
 
     /// <summary>The words of four letters or more, without case or accents.</summary>
     private static HashSet<string> MeaningfulWords(string text)
@@ -170,6 +181,12 @@ public static class CharacterRegister
             if (!ProofHolds(newcomer.Proof, text) && !Mentioned(name, Normalize(text)))
             {
                 rejected.Add($"{name} · arrivée rejetée : ni le nom ni le passage cité ne sont dans la page");
+                continue;
+            }
+
+            if (IsPlaceOrThing(name, newcomer.Role, input))
+            {
+                rejected.Add($"{name} · arrivée rejetée : un lieu ou un objet, pas un personnage");
                 continue;
             }
 
@@ -236,9 +253,15 @@ public static class CharacterRegister
 
         // 4. The scene: the clock moves by what the agent measured, the place follows.
         var before = input.SceneBefore;
+        // A page always takes some time: seen live on 29/11/2026, both Cydonias answered 0 on every
+        // page, and the scene stayed « Jour 1, matin » while Ilse went down to the cellar and explored.
         var elapsed = report?.Scene is { } s
             ? StoryClock.SnapToMoment(
-                input.Settings, StoryClock.Advance(input.Settings, before.ElapsedMinutes, s.ElapsedAmount, s.ElapsedUnit), s.Moment)
+                input.Settings,
+                s.ElapsedAmount > 0 && s.ElapsedUnit is not null
+                    ? StoryClock.Advance(input.Settings, before.ElapsedMinutes, s.ElapsedAmount, s.ElapsedUnit)
+                    : StoryClock.Advance(input.Settings, before.ElapsedMinutes, StoryClock.MinPageMinutes, "minute"),
+                s.Moment)
             : before.ElapsedMinutes;
         var place = PlaceOf(report?.Scene?.Place, input.PlaceNames) ?? before.Place;
         var scene = new SceneState(elapsed, place, present);
@@ -845,6 +868,24 @@ public static class CharacterRegister
     }
 
     /// <summary>A universe place when the name matches one, else the free text (the story invents places too).</summary>
+    /// <summary>The first words of a role that make a newcomer a place or a thing, not a being.</summary>
+    private static readonly HashSet<string> PlaceOrThingRoles =
+        ["lieu", "endroit", "salle", "piece", "batiment", "objet", "artefact", "passage", "escalier", "porte", "carte"];
+
+    // Seen live on 29/11/2026: « Archives profondes », role « Lieu secret de la tour », became a
+    // character, and the sheets agent then dressed it (« haut : obscurité dense »). A place of the
+    // universe, the scene's place, or a role that opens on « lieu », « salle », « objet »… is none.
+    private static bool IsPlaceOrThing(string name, string? role, RegisterInput input)
+    {
+        if (input.PlaceNames.Any(p => StoryCharacters.SameCharacter(p, name)))
+            return true;
+        if (input.SceneBefore.Place is { } place && StoryCharacters.SameCharacter(place, name))
+            return true;
+
+        var first = Regex.Split(Fold(role ?? string.Empty), @"[^\p{L}]+").FirstOrDefault(w => w.Length > 0);
+        return first is not null && PlaceOrThingRoles.Contains(first);
+    }
+
     private static string? PlaceOf(string? place, IReadOnlyList<string> placeNames)
     {
         if (string.IsNullOrWhiteSpace(place))

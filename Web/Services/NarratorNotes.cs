@@ -50,7 +50,13 @@ public static class NarratorNotes
     public static IReadOnlyList<StorySecret> Parse(string? notes)
     {
         var secrets = new List<StorySecret>();
-        foreach (var raw in (notes ?? string.Empty).Split('\n', ';'))
+        // One note per line; « ; » only splits the older one-line form « (En secret, … : a ; b) ».
+        // Seen live on 29/11/2026: a note « … scellée depuis cent ans ; la carte d'hier l'a fait
+        // réapparaître » became two.
+        var lines = (notes ?? string.Empty).Split('\n').Where(l => l.Trim().Length > 0).ToList();
+        if (lines.Count == 1)
+            lines = [.. lines[0].Split(';')];
+        foreach (var raw in lines)
         {
             var line = raw.Trim().TrimStart('-', '•', '*', '–', '—', ',', ' ').Trim().TrimEnd(')').Trim();
             if (Fold(line).StartsWith("A NE PAS REVELER", StringComparison.Ordinal) && line.IndexOf(':') is var colon and >= 0)

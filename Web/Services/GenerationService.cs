@@ -605,7 +605,8 @@ public class GenerationService : IGenerationService
             AnalystPrompts.Request(pageContext, "Cohérence", AnalystPrompts.Consistency(
                 SceneFacts(sceneLine)
                     .Concat(CharacterRegister.AppearanceFacts(sceneCharacters))
-                    .Concat(EstablishedFacts(register, storyState)))),
+                    .Concat(EstablishedFacts(register, storyState)),
+                authorDirective)),
             analyst, consistencyUsage, ct);
         var corrected = PageCorrector.Apply(fullText, consistency?.Issues);
         if (corrected.Applied.Count > 0)
@@ -640,7 +641,7 @@ public class GenerationService : IGenerationService
             AnalystPrompts.Request(pageContext, "Résumé de page", AnalystPrompts.PageSummary()), analyst, ct);
         traces.Add(pageSummary);
         Ended(GenerationTimeline.PageSummary, pageSummary);
-        if (_memory is not null && UsableOutput(pageSummary.Output) is { } pageSummaryText)
+        if (_memory is not null && AnalystPrompts.CleanPageSummary(UsableOutput(pageSummary.Output)) is { } pageSummaryText)
             await _memory.SavePageSummaryAsync(slotName, newPageIndex, pageSummaryText, ct);
 
         // 4. Scene and characters agent (lots 3 and 7): it sees only the characters of the page and
