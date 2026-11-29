@@ -871,7 +871,7 @@ public class GenerationServiceTests
             .ReturnsAsync("""{"ElapsedMinutes":720,"Place":"La Tour","Present":["Ilse Varn"]}""");
         _mockRepository
             .Setup(r => r.GetPageCharactersAsync(slotName, 5, It.IsAny<CancellationToken>()))
-            .ReturnsAsync("""[{"Name":"Ilse Varn","Role":"","Description":"","Evolution":"","KeyFacts":[],"FromUniverse":true,"Met":true}]""");
+            .ReturnsAsync("""[{"Name":"Ilse Varn","Role":"","Description":"","Evolution":"","KeyFacts":[],"FromUniverse":true,"Met":true,"Appearance":{"accessoires":"gants de laine"},"Secret":"Elle dessine en dormant."}]""");
         string? savedScene = null;
         _mockRepository
             .Setup(r => r.SavePageSceneAsync(slotName, 6, It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -897,6 +897,16 @@ public class GenerationServiceTests
         narrator.Should().Contain("ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : Jour 1, soir · lieu : La Tour · présents : Ilse Varn.");
         narrator.IndexOf("ÉTAT DE LA SCÈNE", StringComparison.Ordinal).Should()
             .BeLessThan(narrator.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal), "the scene comes just before the player's action");
+
+        // Lot 5: the narrator knows what the characters in the scene wear, and their secret; the
+        // consistency agent knows what they wore.
+        var characters = narrator.IndexOf("PERSONNAGES EN SCÈNE", StringComparison.Ordinal);
+        characters.Should().BeGreaterThan(narrator.IndexOf("ÉTAT DE LA SCÈNE", StringComparison.Ordinal))
+            .And.BeLessThan(narrator.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal));
+        narrator.Should().Contain("- Ilse Varn : porte accessoires = gants de laine")
+            .And.Contain("en secret, à ne pas révéler : Elle dessine en dormant.");
+        fakeClient.Requests.Single(r => r.UserPrompt.Contains("=== CONSIGNE : COHÉRENCE")).UserPrompt
+            .Should().Contain("Au début de la page, Ilse Varn porte : accessoires = gants de laine");
 
         // The fake agent gives no usable report: the clock stays, Ilse (named in the page) is present.
         savedScene.Should().NotBeNull();

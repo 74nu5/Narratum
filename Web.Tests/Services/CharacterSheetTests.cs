@@ -92,6 +92,11 @@ public sealed class CharacterSheetTests
     }
 
     [Fact]
+    public void TheBible_SaysWhereToFindACharacter()
+        => new StoryWorld("La Tour", "Fantasy", Characters: [new WorldCharacter("Le Maître", Summary: "Il dirige.", Place: "La Tour", PlaceDetail: "au sommet, la nuit")])
+            .ToPromptSection().Should().Contain("- Le Maître — Il dirige. (se trouve : La Tour, au sommet, la nuit)");
+
+    [Fact]
     public void TheBible_GivesNamesOtherNamesSummaryAndDescription_ButNotTheSecret()
     {
         var world = new StoryWorld("La Tour", "Fantasy", Characters:

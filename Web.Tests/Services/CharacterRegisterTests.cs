@@ -253,6 +253,40 @@ public sealed class CharacterRegisterTests
         master.Personality.Should().BeEquivalentTo(new Dictionary<string, int> { ["volonté"] = 100, ["pudeur"] = 30 });
     }
 
+    // ---------- What the narrator sees (lot 5) ----------
+
+    [Fact]
+    public void ForNarrator_TakesThePresentAndThoseTheRequestNames()
+    {
+        var scene = new SceneState(0, "La Tour", ["Ilse Varn"]);
+
+        CharacterRegister.ForNarrator([Ilse, Master, Absent], scene, "Parler au Maître de la carte").Select(c => c.Name)
+            .Should().Equal("Ilse Varn", "Le Maître cartographe");
+        CharacterRegister.ForNarrator([Ilse, Master, Absent], new SceneState(), null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void DescribeForNarrator_GivesWhatTheyWear_TheirPersonality_AndTheirSecret()
+    {
+        var ilse = Ilse with
+        {
+            Appearance = new Dictionary<string, string> { ["haut"] = "pull de laine gris", ["accessoires"] = "gants de laine" },
+            Evolution = "Elle ose davantage.",
+            KeyFacts = ["Un", "Deux", "Trois", "Quatre"],
+            Secret = "Elle dessine en dormant.",
+        };
+
+        CharacterRegister.DescribeForNarrator([ilse, Master]).Should().Be(
+            "\n- Ilse Varn : porte haut = pull de laine gris ; accessoires = gants de laine"
+            + " | personnalité (0 = pas du tout, 100 = extrêmement) : pudeur 80"
+            + " | où il en est : Elle ose davantage. | récemment : Deux ; Trois ; Quatre"
+            + " | en secret, à ne pas révéler : Elle dessine en dormant."
+            + "\n- Le Maître cartographe (pas encore rencontré) : porte (rien de noté)");
+        CharacterRegister.DescribeForNarrator([]).Should().BeNull();
+        CharacterRegister.AppearanceFacts([ilse, Master]).Should().Equal(
+            "Au début de la page, Ilse Varn porte : haut = pull de laine gris ; accessoires = gants de laine");
+    }
+
     // ---------- Newcomers ----------
 
     [Fact]
