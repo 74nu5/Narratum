@@ -67,6 +67,43 @@ public sealed class StoryCharactersMergeTests
     }
 
     [Fact]
+    public void ArticlesAndQualifiers_DoNotSplitACharacter()
+    {
+        // Seen live on page 8: the same man came back under a second name.
+        var previous = new[]
+        {
+            new CharacterProfile("L'homme voûté", "Commanditaire", "Grand", "", ["Paie triple"]),
+            new CharacterProfile("Le Verrier", "Témoin", "Cape grise", "", ["Les a vus"]),
+        };
+        var updated = new[]
+        {
+            new CharacterProfile("Homme voûté (Commanditaire)", "Allié", "", "", ["Se rend"]),
+            new CharacterProfile("Le Verrier (Témoin)", "Adversaire", "", "", ["Crie"]),
+            new CharacterProfile("Les Verriers (autres)", "Adversaires", "Gardes", "", ["Approchent"]),
+        };
+
+        var merged = StoryCharacters.Merge(previous, updated);
+
+        merged.Select(c => c.Name).Should().Equal("Homme voûté (Commanditaire)", "Le Verrier (Témoin)", "Les Verriers (autres)");
+        merged[0].KeyFacts.Should().Equal("Paie triple", "Se rend");
+        merged[1].KeyFacts.Should().Equal("Les a vus", "Crie");
+    }
+
+    [Fact]
+    public void ADuplicateAlreadySaved_IsFoldedBackIntoOneSheet()
+    {
+        var previous = new[]
+        {
+            new CharacterProfile("L'homme voûté", "Commanditaire", "Grand", "", ["Paie triple"]),
+            new CharacterProfile("Homme voûté (Commanditaire)", "Allié", "", "", ["Se rend"]),
+        };
+
+        var merged = StoryCharacters.Merge(previous, []);
+
+        merged.Should().ContainSingle().Which.KeyFacts.Should().Equal("Paie triple", "Se rend");
+    }
+
+    [Fact]
     public void AFailedAgent_LeavesThePreviousRosterIntact()
     {
         var previous = new[] { Livia("Marche pieds nus") };

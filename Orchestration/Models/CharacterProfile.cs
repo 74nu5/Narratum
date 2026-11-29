@@ -65,9 +65,10 @@ public static class StoryCharacters
     public static IReadOnlyList<CharacterProfile> Merge(
         IReadOnlyList<CharacterProfile> previous, IReadOnlyList<CharacterProfile> updated)
     {
-        var result = Clean(previous).ToList();
-
-        foreach (var fresh in Clean(updated))
+        // The previous roster goes through the same merge, so a duplicate saved before the names
+        // were compared this way is folded back into one sheet.
+        var result = new List<CharacterProfile>();
+        foreach (var fresh in Clean(previous).Concat(Clean(updated)))
         {
             var index = result.FindIndex(c => SameCharacter(c.Name, fresh.Name));
             if (index < 0)
@@ -91,14 +92,37 @@ public static class StoryCharacters
         return result;
     }
 
-    /// <summary>« Livia » et « Livia Sombreverre » sont la même personne ; « Le Verrier » et « Les Verriers », non.</summary>
+    /// <summary>
+    /// « Livia » et « Livia Sombreverre » sont la même personne, comme « L'homme voûté » et
+    /// « Homme voûté (Commanditaire) » (vu le 29/11) ; « Le Verrier » et « Les Verriers », non.
+    /// </summary>
     private static bool SameCharacter(string a, string b)
     {
-        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+        var (x, y) = (NameKey(a), NameKey(b));
+        if (x.Length == 0 || y.Length == 0)
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        if (x == y)
             return true;
 
-        var (shorter, longer) = a.Length <= b.Length ? (a, b) : (b, a);
-        return longer.StartsWith(shorter + " ", StringComparison.OrdinalIgnoreCase);
+        var (shorter, longer) = x.Length <= y.Length ? (x, y) : (y, x);
+        return longer.StartsWith(shorter + " ", StringComparison.Ordinal);
+    }
+
+    private static readonly string[] Articles = ["l'", "l’", "le ", "la ", "les ", "un ", "une "];
+
+    /// <summary>Le nom sans précision entre parenthèses, sans article, en minuscules.</summary>
+    private static string NameKey(string name)
+    {
+        var key = System.Text.RegularExpressions.Regex.Replace(name, @"\([^)]*\)", " ").Trim().ToLowerInvariant();
+        key = System.Text.RegularExpressions.Regex.Replace(key, @"\s+", " ");
+        foreach (var article in Articles)
+        {
+            if (key.StartsWith(article, StringComparison.Ordinal))
+                return key[article.Length..].TrimStart();
+        }
+
+        return key;
     }
 
     private static string Prefer(string fresh, string old) => string.IsNullOrWhiteSpace(fresh) ? old : fresh;
