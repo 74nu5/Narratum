@@ -101,7 +101,12 @@ public static class CharacterRegister
         return -1;
     }
 
-    /// <summary>True when the passage is in the page, word for word once quotes, case and spacing are set aside.</summary>
+    /// <summary>
+    /// True when the passage is in the page: word for word once quotes, case and spacing are set
+    /// aside, or lightly reworded — one sentence of the page holds every meaningful word of it, in
+    /// any order. Seen live on 29/11/2026: the analyst quoted « remet ses gants de laine » as a
+    /// sentence of its own. A changed word still fails: « Elle pleure » is not « Elle rougit ».
+    /// </summary>
     public static bool ProofHolds(string? proof, string pageText)
     {
         if (string.IsNullOrWhiteSpace(proof))
@@ -114,10 +119,23 @@ public static class CharacterRegister
             .Where(f => f.Length > 0)
             .ToList();
 
-        return fragments.Count > 0
-            && fragments.Sum(f => f.Length) >= MinProofLength
-            && fragments.All(text.Contains);
+        if (fragments.Count == 0 || fragments.Sum(f => f.Length) < MinProofLength)
+            return false;
+        if (fragments.All(text.Contains))
+            return true;
+
+        var words = MeaningfulWords(proof);
+        if (words.Count < 2)
+            return false;
+
+        return Regex.Split(pageText, @"(?<=[.!?…])\s+")
+            .Select(MeaningfulWords)
+            .Any(sentence => words.All(sentence.Contains));
     }
+
+    /// <summary>The words of four letters or more, without case or accents.</summary>
+    private static HashSet<string> MeaningfulWords(string text)
+        => Regex.Split(Fold(text), @"[^\p{L}]+").Where(w => w.Length >= 4).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>
     /// Applies the agent's report to the register and the scene, and says what was applied and what
@@ -292,14 +310,14 @@ public static class CharacterRegister
 
             if (!ProofHolds(gesture.Proof, input.PageText))
             {
-                rejected.Add($"{entry.Name} · {item} ({action}) rejeté : passage cité introuvable dans la page");
+                rejected.Add($"{entry.Name} · {item} ({action}) rejeté : passage cité introuvable dans la page{Quoted(gesture.Proof)}");
                 continue;
             }
 
             // A change of hair or make-up may name the field rather than the new value (« ses cheveux se défont »).
             if (!NamesItem(gesture.Proof!, item) && !(action == Changed && NamesItem(gesture.Proof!, field)))
             {
-                rejected.Add($"{entry.Name} · {item} ({action}) rejeté : le passage cité ne nomme pas l'objet");
+                rejected.Add($"{entry.Name} · {item} ({action}) rejeté : le passage cité ne nomme pas l'objet{Quoted(gesture.Proof)}");
                 continue;
             }
 
@@ -347,15 +365,25 @@ public static class CharacterRegister
     private const string Removed = "retire";
     private const string Changed = "change";
 
-    /// <summary>The three gestures, whatever words the model used for them.</summary>
+    /// <summary>
+    /// The gesture, whatever word the model used for it; null for none, or for two at once
+    /// (« retire puis met » mixes two gestures: each must come on its own).
+    /// </summary>
     private static string? ActionOf(string? action)
-        => Fold(action ?? string.Empty) switch
-        {
-            "met" or "mettre" or "mis" or "porte" or "porter" or "enfile" or "ajoute" or "observe" => Worn,
-            "retire" or "retirer" or "enleve" or "enlever" or "ote" or "pose" or "perd" or "range" => Removed,
-            "change" or "changer" or "remplace" or "modifie" => Changed,
-            _ => null,
-        };
+    {
+        var actions = Regex.Split(Fold(action ?? string.Empty), @"[^\p{L}]+")
+            .Select(word => word switch
+            {
+                "met" or "mettre" or "mis" or "remet" or "porte" or "porter" or "enfile" or "ajoute" or "observe" => Worn,
+                "retire" or "retirer" or "enleve" or "enlever" or "ote" or "pose" or "perd" or "range" => Removed,
+                "change" or "changer" or "remplace" or "modifie" => Changed,
+                _ => null,
+            })
+            .OfType<string>()
+            .Distinct()
+            .ToList();
+        return actions.Count == 1 ? actions[0] : null;
+    }
 
     /// <summary>« gants de laine, lunettes » → the items of a field.</summary>
     private static List<string> Items(string? value)
@@ -480,7 +508,7 @@ public static class CharacterRegister
 
             if (!ProofHolds(shift.Proof, text))
             {
-                rejected.Add($"{entry.Name} · {trait} {Signed(shift.Delta)} rejeté : passage cité introuvable dans la page");
+                rejected.Add($"{entry.Name} · {trait} {Signed(shift.Delta)} rejeté : passage cité introuvable dans la page{Quoted(shift.Proof)}");
                 continue;
             }
 
@@ -594,6 +622,10 @@ public static class CharacterRegister
 
         return Regex.Replace(sb.ToString(), @"\s+", " ");
     }
+
+    /// <summary>The cited passage, for the Expert trace: «  — cité : « … » ».</summary>
+    private static string Quoted(string? proof)
+        => string.IsNullOrWhiteSpace(proof) ? " (aucun passage cité)" : $" — cité : « {Clip(proof.Trim(), 90)} »";
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString(CultureInfo.InvariantCulture);
 

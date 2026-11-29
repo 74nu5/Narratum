@@ -105,6 +105,8 @@ public sealed class CharacterRegisterTests
     [InlineData("elle   ROUGIT quand le maître", true)]
     [InlineData("\"Tu es en retard\", dit-il", true)]
     [InlineData("Ilse enfile un pull … de laine gris", true)]
+    [InlineData("Elle retire ses gants.", true)]
+    [InlineData("Ilse rougit quand le Maître la regarde.", false)]
     [InlineData("Elle pleure quand le Maître la regarde.", false)]
     [InlineData("Elle", false)]
     [InlineData(null, false)]
@@ -177,7 +179,7 @@ public sealed class CharacterRegisterTests
                 new AppearanceGesture("accessoires", "lunettes cerclées", "met", "Ses doigts gantés tremblent."),
                 new AppearanceGesture("accessoires", "gants", "met", "Elle enfile ses gants de cuir."),
                 new AppearanceGesture("chapeau", "béret", "met", "Ilse enfile un pull de laine gris."),
-                new AppearanceGesture("haut", "pull", "agite", "Ilse enfile un pull de laine gris."),
+                new AppearanceGesture("haut", "pull", "retire puis met", "Ilse enfile un pull de laine gris."),
             ]),
         ]));
 
@@ -186,7 +188,8 @@ public sealed class CharacterRegisterTests
         outcome.Rejected.Should().Contain(l => l.Contains("lunettes") && l.Contains("ne nomme pas"));
         outcome.Rejected.Should().Contain(l => l.Contains("gants") && l.Contains("introuvable"));
         outcome.Rejected.Should().Contain(l => l.Contains("chapeau"));
-        outcome.Rejected.Should().Contain(l => l.Contains("agite"));
+        outcome.Rejected.Should().Contain(l => l.Contains("retire puis met"));
+        outcome.Rejected.Should().Contain(l => l.Contains("cité : « Elle enfile ses gants de cuir. »"));
     }
 
     [Fact]
