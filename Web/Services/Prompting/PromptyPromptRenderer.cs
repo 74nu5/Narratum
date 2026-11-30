@@ -50,9 +50,24 @@ public sealed partial class PromptyPromptRenderer
     {
         var agent = this.Load(name);
         var safe = inputs.ToDictionary(i => i.Key, i => i.Value is string text ? Neutralise(text) : i.Value);
-        var messages = await Pipeline.PrepareAsync(agent, safe);
-        return [.. messages.Select(ToChatMessage)];
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var messages = await Pipeline.PrepareAsync(agent, safe);
+                return [.. messages.Select(ToChatMessage)];
+            }
+            catch (InvalidOperationException ex) when (attempt < MaxNonceAttempts && ex.Message.Contains("nonce mismatch", StringComparison.Ordinal))
+            {
+                // Prompty.Core 2.1.0 marks each role line with a random 16-hex-digit nonce, then reads
+                // the attribute back as a number when it looks like one (« 4512e98765432101 », all
+                // digits): about one render in 700 then fails its own check. A new render draws a new nonce.
+            }
+        }
     }
+
+    /// <summary>How many renders a prompt gets before Prompty's nonce misreading is let through.</summary>
+    private const int MaxNonceAttempts = 5;
 
     /// <summary>
     /// Prompty reads role markers in the rendered text: a line of the story that is exactly
