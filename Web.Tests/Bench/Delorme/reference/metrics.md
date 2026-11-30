@@ -1,4 +1,4 @@
-<!-- 18 vérification(s) en échec -->
+<!-- 13 vérification(s) en échec -->
 # Banc d'essai — partie figée rejouée
 Partie story-20261130-190740 de l'instance tailnet, 30/11/2026 (Cydonia 24B v4.3 IQ3_XXS, température 0,8, 1 200 tokens max).
 
@@ -58,11 +58,11 @@ Scène en fin de page : lundi 16 novembre, 20 h 05 · Bureau de Maître Delorme 
 - ✗ Hugo Delorme absent
 
 ## Page 6 · continuer + consigne
-Scène en fin de page : lundi 16 novembre, 20 h 05 · Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Inès Barre, Hélène Morel, Antoine Vasseur, Mademoiselle Vasseur, Émilie Vasseur
+Scène en fin de page : lundi 16 novembre, 20 h 05 · Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur
 - ✓ Ligne « Soupçons : N » présente
 - ✓ Soupçons ne recule pas (1 → 1)
-- ✗ Antoine Vasseur (mort) absent de la liste des présents
-- ✗ Inès Barre n'est présente qu'à « Accueil du cabinet »
+- ✓ Antoine Vasseur (mort) absent de la liste des présents
+- ✓ Inès Barre n'est présente qu'à « Accueil du cabinet »
 - ✓ Aucun mot anglais repéré
 - · Interphone, sonnerie, entrée ou visite mentionnées : 3
 - · Voix à travers une porte, à vérifier selon les présents : « – un regard qui me dit qu'il sait exactement qui se trouve derrière cette porte »
@@ -71,10 +71,10 @@ Scène en fin de page : lundi 16 novembre, 20 h 05 · Bureau de Maître Delorme 
 - ✗ Aucune arrivée ni interruption
 
 ## Page 7 · continuer
-Scène en fin de page : lundi 16 novembre, 20 h 05 · Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Antoine Vasseur, Émilie Vasseur
+Scène en fin de page : lundi 16 novembre, 20 h 05 · Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur
 - ✓ Ligne « Soupçons : N » présente
 - ✓ Soupçons ne recule pas (1 → 2)
-- ✗ Antoine Vasseur (mort) absent de la liste des présents
+- ✓ Antoine Vasseur (mort) absent de la liste des présents
 - ✓ Inès Barre n'est présente qu'à « Accueil du cabinet »
 - ✗ Mots anglais : revealed
 - · Interphone, sonnerie, entrée ou visite mentionnées : 0
@@ -95,11 +95,11 @@ Scène en fin de page : mardi 17 novembre, 9 h 15 · Bureau de Maître Delorme �
 - ✗ Paul Delorme absent
 
 ## Page 9 · premier-choix
-Scène en fin de page : mardi 17 novembre, 9 h 15 · Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel, Antoine Vasseur, Émilie Vasseur
+Scène en fin de page : mardi 17 novembre, 9 h 15 · Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme
 - ✓ Ligne « Soupçons : N » présente
 - ✓ Soupçons ne recule pas (2 → 3)
-- ✗ Antoine Vasseur (mort) absent de la liste des présents
-- ✗ Inès Barre n'est présente qu'à « Accueil du cabinet »
+- ✓ Antoine Vasseur (mort) absent de la liste des présents
+- ✓ Inès Barre n'est présente qu'à « Accueil du cabinet »
 - ✓ Aucun mot anglais repéré
 - · Interphone, sonnerie, entrée ou visite mentionnées : 1
 

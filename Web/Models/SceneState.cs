@@ -202,6 +202,12 @@ public static class StoryClock
     /// <summary>The least time a page takes, when the agent measured none.</summary>
     public const int MinPageMinutes = 5;
 
+    /// <summary>
+    /// The most a page moves the clock without a passage that shows the time passing (a jump the
+    /// author asks for is applied before the page, by the page plan).
+    /// </summary>
+    public const int MaxUnprovenMinutes = 60;
+
     public static long? Advance(SceneSettings settings, long? elapsedMinutes, long amount, string? unit)
     {
         if (elapsedMinutes is not { } elapsed)

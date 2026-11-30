@@ -309,7 +309,109 @@ Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personn
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-## 4 · Character → SceneReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+## 4 · Character → SceneUpdate · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+température 0.2 · tokens max 400 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+### système
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+### message
+BIBLE DE L'UNIVERS (référence permanente) :
+Monde : Le Cabinet Delorme (test) (Mystery)
+Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
+Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
+Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
+Règles du monde et consignes, à respecter impérativement :
+1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
+2. Hugo vouvoie toujours son père devant Claire.
+3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
+Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
+Prologue (ce qui précède la page 1, déjà connu du lecteur) :
+Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
+Personnages :
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+Lieux :
+- Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
+- Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
+- Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+
+RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
+CHAPITRE EN COURS, PAGE PAR PAGE :
+- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
+
+La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
+
+Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
+- Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
+
+**Soupçons : 0**
+- Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
+
+**Soupçons : 0**
+
+FIN DE LA PAGE PRÉCÉDENTE :
+...arition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
+
+Hugo se triture les mains, un tic nerveux que je remarque pour la première fois. « Et les autres documents du coffre ? Ont-ils été touchés ? »
+
+« Tout est en ordre, à part le testament Vasseur. » Delorme ouvre un tiroir de son bureau et en sort une copie plastifiée. « Voici le document certifié que nous avons. Antoine y lègue tout à sa nièce, Émilie Vasseur. Une succession simple... en théorie. »
+
+Je prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plastique. La signature d'Antoine Vasseur, penchée et décidée, date du 15 mars 2024 – soit moins d'un mois avant que le document original ne disparaisse.
+
+« La nièce ignore cette situation ? » Je relève les yeux vers Delorme.
+
+« Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. »
+
+La pluie martèle les vitres avec une insistance presque accusatrice.
+
+**Soupçons : 0**
+
+INTENTION DU JOUEUR POUR CETTE PAGE :
+Poursuis naturellement le récit, sans changer de direction.
+
+DERNIÈRE PAGE :
+Je repose la copie du testament sur le bureau avec un claquement sec. Le son résonne dans le silence du bureau.
+
+« Monsieur Delorme, je dois être franche : votre position est juridique... délicate. » Je croise les bras, mon regard ne quittant pas le sien. « Un document original placé en coffre notarial a disparu. Il existe une copie certifiée, mais l'original devrait être disponible pour consultation. En ne signalant pas cette disparition au greffe, vous vous exposez à des accusations de complicité ou même de subornation. »
+
+Hugo tressaille légèrement dans son fauteuil. Delorme, lui, reste impassible. Il ajuste ses lunettes demi-lune avec une lenteur calculée.
+
+« Vous avez tout à fait raison de souligner ces... implications juridiques, Maître Morel. » Sa voix conserve son ton courtois, mais je perçois un warning sous-jacent. « C'est pourquoi je vous ai convoquée ce matin. Je ne compte pas étouffer cette affaire – simplement comprendre ce qui s'est passé avant d'en informer les autorités compétentes. »
+
+« À quelle date exacte avez-vous constaté la disparition ? » Je pose la question avec une précision chirurgicale.
+
+Delorme hésite – un temps infime, mais je le remarque. « Inès l'a signalée lors de l'inventaire du 3 octobre dernier. C'est à ce moment-là que nous avons constaté l'absence du document. »
+
+« Et vous n'avez rien fait pendant trois mois ? » Mon ton se durcit. « Monsieur Delorme, même la plus élémentaire diligence professionnelle aurait requis... »
+
+La sonnerie de l'interphone coupe net ma phrase. La voix d'Inès s'élève, légèrement tendue : « Monsieur Delorme, il y a une dame qui demande à voir Maître Morel. Elle dit que c'est urgent. »
+
+Delorme me regarde, une question muette dans ses yeux. Je hoche la tête.
+
+« Faites-la entrer, Inès », dis-je en me levant.
+
+Hugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bureau. « Merde... désolé... » Il tamponne les documents avec un mouchoir, de plus en plus nerveux.
+
+**Soupçons : 1**
+
+=== CONSIGNE : SCÈNE ===
+SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme (temps compté en dates et heures).
+PERSONNAGES CONNUS : Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel, Antoine Vasseur, Mademoiselle Vasseur, Émilie Vasseur.
+LIEUX CONNUS : Accueil du cabinet, Bureau de Maître Delorme, Appartement de Claire.
+
+Rends l'état de la scène à la FIN de la DERNIÈRE PAGE, d'après cette page seule. Le code vérifie chaque passage cité : un passage qui ne figure pas mot pour mot dans la page fait rejeter le changement.
+- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page depuis la scène ci-dessus : quelques échanges ou une exploration, de 5 minutes à une heure ; jamais 0 ; un saut annoncé dans la page (« trois semaines plus tard ») se compte en entier ;
+- « TimeProof » : si la page couvre plus d'une heure, ou si le moment de la journée change, le passage exact de la page qui le montre ; sinon vide ;
+- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), seulement si la page en donne un indice (une heure citée, soleil haut, lampes allumées, obscurité) ; sinon vide ;
+- « Place » : le lieu à la fin de la page, sous le nom d'un lieu connu quand c'en est un ;
+- « PlaceProof » : si le lieu change, le passage exact de la page qui montre le nouveau lieu ; sinon vide ;
+- « Present » : les personnages physiquement présents dans ce lieu à la fin de la page, sous leur nom de fiche. Pas ceux dont on parle seulement, ni ceux qu'on entend au téléphone, par un interphone ou à travers une porte, ni ceux qui sont partis, ni les morts.
+
+IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+
+## 5 · Character → CharacterReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.3 · tokens max 3000 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
@@ -396,7 +498,7 @@ Hugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bu
 
 **Soupçons : 1**
 
-=== CONSIGNE : SCÈNE ET PERSONNAGES ===
+=== CONSIGNE : PERSONNAGES ===
 SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme (temps compté en dates et heures).
 
 PERSONNAGES CONNUS QUI APPARAISSENT DANS LA PAGE :
@@ -409,13 +511,8 @@ AUTRES PERSONNAGES CONNUS, ABSENTS DE LA PAGE : Hélène Morel, Antoine Vasseur,
 CHAMPS D'APPARENCE PERMIS : haut, bas, chaussures, cheveux, accessoires.
 TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : assurance, méfiance, honnêteté, tendresse, colère, loyauté.
 
-Rends ce que la DERNIÈRE PAGE montre ou change. Le code compare avec les fiches et vérifie tout : une proposition dont le passage cité ne figure pas mot pour mot dans la page est rejetée.
-« Scene » :
-- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page depuis la fin de la précédente : le temps que prennent ses actions (quelques échanges ou une exploration : de 5 minutes à une heure ; jamais 0) ; un saut annoncé (« trois semaines plus tard ») se compte en entier ;
-- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), d'après les indices de la page (soleil haut : midi ; lampes allumées, obscurité : soir ou nuit), même s'il ne change pas ;
-- « Place » : le lieu à la fin de la page ;
-- « Present » : les personnages présents à la fin de la page, sous leur nom de fiche.
-« Updates » : seulement les personnages connus qui apparaissent dans la page, sous leur nom de fiche exact :
+Rends ce que la DERNIÈRE PAGE change pour les personnages (la scène est relevée à part). Le code compare avec les fiches et vérifie tout : une proposition dont le passage cité ne figure pas mot pour mot dans la page est rejetée. Sois bref : un personnage que la page ne change pas n'a pas d'entrée, et un passage cité tient en une phrase.
+« Updates » : seulement les personnages connus que la page change, sous leur nom de fiche exact :
 - « Evolution » : une phrase sur où il en est, vide si rien ne change ;
 - « NewFacts » : 0 à 3 faits nouveaux et marquants, jamais un fait déjà listé ;
 - « NewAliases » : un nom que la page lui donne pour la première fois ;
@@ -427,7 +524,7 @@ Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-## 5 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+## 6 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 600 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.

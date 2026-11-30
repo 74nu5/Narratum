@@ -158,10 +158,29 @@ public static class AnalystPrompts
     public const int FactsShownPerCharacter = 3;
 
     /// <summary>
-    /// The scene and characters agent (lots 3 and 7): what the page changes — time, place, who is
-    /// present, and for each character in the page its new facts, names, appearance and
-    /// personality. It only sees the characters of the page, and every change must cite the page:
-    /// the code applies what it can check and rejects the rest.
+    /// The scene agent (P4 of the prompt audit): time, place and who is present at the end of the
+    /// page. A new place and more than an hour must cite the page; the code checks the passages.
+    /// </summary>
+    /// <param name="sceneBefore">The scene at the start of the page, as the narrator saw it.</param>
+    /// <param name="timeMode">How the universe tells time.</param>
+    /// <param name="jumped">The author's jump put the page there (the page plan).</param>
+    /// <param name="names">The names of the known characters.</param>
+    /// <param name="placeNames">The universe's places.</param>
+    public static string Scene(
+        string? sceneBefore, string timeMode, bool jumped, IEnumerable<string> names, IEnumerable<string> placeNames)
+        => Text("analyste/scene", new()
+        {
+            ["scene"] = sceneBefore ?? "inconnue",
+            ["modeTemps"] = timeMode,
+            ["saut"] = jumped,
+            ["noms"] = List(names, n => n),
+            ["lieux"] = List(placeNames, l => l),
+        });
+
+    /// <summary>
+    /// The characters agent (lots 3 and 7): for each character the page changes, its new facts,
+    /// names, appearance and personality. It only sees the characters of the page, and every change
+    /// must cite the page: the code applies what it can check and rejects the rest.
     /// </summary>
     /// <param name="sceneBefore">The scene at the start of the page, as the narrator saw it.</param>
     /// <param name="timeMode">How the universe tells time.</param>
@@ -169,14 +188,14 @@ public static class AnalystPrompts
     /// <param name="otherNames">The names of the other known characters.</param>
     /// <param name="appearanceFields">The universe's appearance fields.</param>
     /// <param name="personalityTraits">The universe's personality traits.</param>
-    public static string SceneAndCharacters(
+    public static string Characters(
         string? sceneBefore,
         string timeMode,
         IReadOnlyList<CharacterProfile> inScene,
         IReadOnlyList<string> otherNames,
         IReadOnlyList<string> appearanceFields,
         IReadOnlyList<string> personalityTraits)
-        => Text("analyste/scene-personnages", new()
+        => Text("analyste/personnages", new()
         {
             ["scene"] = sceneBefore ?? "inconnue",
             ["modeTemps"] = timeMode,

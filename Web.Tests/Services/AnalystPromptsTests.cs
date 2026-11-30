@@ -26,7 +26,7 @@ public sealed class AnalystPromptsTests
         var requests = new[]
         {
             AnalystPrompts.Request(context, "Cohérence", AnalystPrompts.Consistency(["Livia a peur du feu"])),
-            AnalystPrompts.Request(context, "Scène et personnages", AnalystPrompts.SceneAndCharacters(null, "jours", [], ["Livia"], ["haut"], ["pudeur"])),
+            AnalystPrompts.Request(context, "Scène et personnages", AnalystPrompts.Characters(null, "jours", [], ["Livia"], ["haut"], ["pudeur"])),
             AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices()),
             AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()),
             AnalystPrompts.Request(context, "Prompt d'image", AnalystPrompts.ImagePrompt()),
@@ -99,7 +99,7 @@ public sealed class AnalystPromptsTests
     }
 
     [Fact]
-    public void SceneAndCharacters_ShowsOnlyTheCharactersOfThePage_WithTheirState()
+    public void Characters_ShowsOnlyTheCharactersOfThePage_WithTheirState()
     {
         var livia = new CharacterProfile(
             "Livia", "", "", "", Enumerable.Range(1, 10).Select(i => $"Fait {i:00}").ToList(),
@@ -107,7 +107,7 @@ public sealed class AnalystPromptsTests
             Appearance: new Dictionary<string, string> { ["haut"] = "tablier de cuir" },
             Personality: new Dictionary<string, int> { ["pudeur"] = 80 });
 
-        var instruction = AnalystPrompts.SceneAndCharacters(
+        var instruction = AnalystPrompts.Characters(
             "moment : Jour 2, soir · lieu : la Halle", "temps compté en jours", [livia], ["le Maître"], ["haut", "bas"], ["pudeur", "volonté"]);
 
         instruction.Should().Contain("SCÈNE AU DÉBUT DE LA PAGE : moment : Jour 2, soir · lieu : la Halle (temps compté en jours).")
@@ -121,9 +121,9 @@ public sealed class AnalystPromptsTests
     }
 
     [Fact]
-    public void SceneAndCharacters_FlagsACharacterNotMetYet_AndAnEmptyScene()
+    public void Characters_FlagsACharacterNotMetYet_AndAnEmptyScene()
     {
-        var instruction = AnalystPrompts.SceneAndCharacters(null, "jours", [new CharacterProfile("Ilse", "", "", "", [])], [], ["haut"], ["pudeur"]);
+        var instruction = AnalystPrompts.Characters(null, "jours", [new CharacterProfile("Ilse", "", "", "", [])], [], ["haut"], ["pudeur"]);
 
         instruction.Should().Contain("SCÈNE AU DÉBUT DE LA PAGE : inconnue")
             .And.Contain("- Ilse [pas encore rencontré]")

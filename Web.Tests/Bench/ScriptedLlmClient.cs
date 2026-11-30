@@ -57,11 +57,13 @@ public sealed class ScriptedLlmClient : ILlmClient, IStreamingLlmClient
             nameof(SheetCompletion) => new SheetCompletion([]),
             nameof(SecretSet) => new SecretSet([]),
             nameof(ProposedChoices) => new ProposedChoices([.. this.Page.Choices.Select(c => new StoryChoice(c.Text, c.Description))]),
-            nameof(SceneReport) => this.Page.Scene is { } s
-                ? new SceneReport(
-                    new SceneUpdate(s.ElapsedMinutes, "minute", s.Place, s.Present),
-                    [],
-                    [.. s.Newcomers.Select(n => new Newcomer(n.Name, n.Role, n.Summary, n.Proof, [], []))])
+            // The frozen run's scene, its changes proved by the page's first sentence: the replay
+            // keeps the run's clock and places (the bound on unproven changes is tested apart).
+            nameof(SceneUpdate) => this.Page.Scene is { } s
+                ? new SceneUpdate(s.ElapsedMinutes, "minute", s.Place, s.Present, TimeProof: this.FirstSentence, PlaceProof: this.FirstSentence)
+                : null,
+            nameof(CharacterReport) => this.Page.Scene is { } c
+                ? new CharacterReport([], [.. c.Newcomers.Select(n => new Newcomer(n.Name, n.Role, n.Summary, n.Proof, [], []))])
                 : null,
             _ => null,
         };
@@ -87,6 +89,8 @@ public sealed class ScriptedLlmClient : ILlmClient, IStreamingLlmClient
     }
 
     private BenchPage Page => this._page ?? throw new InvalidOperationException("Bench: Begin(page) was not called.");
+
+    private string FirstSentence => this.Page.Text.Split(['.', '!', '?'], 2)[0];
 
     private void Record(LlmRequest request, string? structuredType)
     {

@@ -14,13 +14,32 @@ public sealed record SceneReport(
     IReadOnlyList<CharacterUpdate>? Updates,
     IReadOnlyList<Newcomer>? Newcomers);
 
-/// <summary>The scene at the end of the page.</summary>
+/// <summary>
+/// The scene at the end of the page: the scene agent's answer (P4 of the prompt audit — a call of
+/// its own since the run of 30/11/2026, where the scene, last of a long report, was cut with it).
+/// </summary>
 /// <param name="ElapsedAmount">How much time the page covers (0 when it is continuous with the previous one).</param>
 /// <param name="ElapsedUnit">minute, heure, jour, semaine, mois or année.</param>
 /// <param name="Place">The place at the end of the page.</param>
 /// <param name="Present">Who is present at the end of the page.</param>
-/// <param name="Moment">The moment of the day at the end of the page (aube, matin, midi, après-midi, soir, nuit).</param>
-public sealed record SceneUpdate(int ElapsedAmount, string? ElapsedUnit, string? Place, IReadOnlyList<string>? Present, string? Moment = null);
+/// <param name="Moment">The moment of the day at the end of the page (aube, matin, midi, après-midi, soir, nuit), only when the page hints at it.</param>
+/// <param name="TimeProof">The passage that shows more than an hour passing, when the page covers that much.</param>
+/// <param name="PlaceProof">The passage that shows the new place, when the place changes.</param>
+public sealed record SceneUpdate(
+    int ElapsedAmount,
+    string? ElapsedUnit,
+    string? Place,
+    IReadOnlyList<string>? Present,
+    string? Moment = null,
+    string? TimeProof = null,
+    string? PlaceProof = null);
+
+/// <summary>The characters agent's answer: what the page changes for the characters, without the scene.</summary>
+/// <param name="Updates">Changes to characters already in the register.</param>
+/// <param name="Newcomers">Characters who appear for the first time.</param>
+public sealed record CharacterReport(
+    IReadOnlyList<CharacterUpdate>? Updates,
+    IReadOnlyList<Newcomer>? Newcomers);
 
 /// <summary>What the page changes for a character already known.</summary>
 /// <param name="Name">The name or another name of a register sheet.</param>

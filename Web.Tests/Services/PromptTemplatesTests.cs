@@ -107,7 +107,8 @@ public sealed class PromptTemplatesTests
     }
 
     [Theory]
-    [InlineData("analyste/scene-personnages", 0.3, 3000)]
+    [InlineData("analyste/personnages", 0.3, 3000)]
+    [InlineData("analyste/scene", 0.2, 400)]
     [InlineData("analyste/resume-de-page", 0.3, 400)]
     [InlineData("analyste/coherence", 0.1, 1000)]
     [InlineData("analyste/choix", 0.8, 600)]

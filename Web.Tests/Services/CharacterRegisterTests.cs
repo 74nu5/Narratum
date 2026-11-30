@@ -313,7 +313,8 @@ public sealed class CharacterRegisterTests
     public void TheScene_AdvancesTheClock_FollowsThePlace_AndListsWhoIsPresent()
     {
         var outcome = CharacterRegister.Apply(Input(Ilse, Master), Report(
-            scene: new SceneUpdate(3, "semaine", "la halle aux cendres", ["Ilse", "le maître cartographe", "Inconnu"])));
+            scene: new SceneUpdate(3, "semaine", "la halle aux cendres", ["Ilse", "le maître cartographe", "Inconnu"],
+                TimeProof: "Trois semaines plus tard", PlaceProof: "Trois semaines plus tard, la tour a changé.")));
 
         outcome.Scene.ElapsedMinutes.Should().Be(3 * 10_080);
         outcome.Scene.Place.Should().Be("La Halle aux Cendres", "a universe place keeps its own spelling");
@@ -322,13 +323,64 @@ public sealed class CharacterRegisterTests
     }
 
     [Fact]
-    public void WithoutAReport_TheNamedCharactersAreMet_AndTheClockStays()
+    public void WithoutAReport_TheNamedCharactersAreMet_TheClockStays_AndThosePresentStay()
     {
-        var outcome = CharacterRegister.Apply(Input(Master, Absent with { Met = false }), null);
+        // Seen on the run of 30/11/2026: « everyone the page names » put a dead man in the scene.
+        var input = Input(Ilse, Master, Absent with { Met = false }) with { SceneBefore = new SceneState(0, "La Tour", ["Ilse Varn"]) };
+
+        var outcome = CharacterRegister.Apply(input, null);
 
         outcome.Register.Single(c => c.Name == "Le Maître cartographe").Met.Should().BeTrue();
         outcome.Register.Single(c => c.Name == "Orvane").Met.Should().BeFalse();
-        outcome.Scene.Should().BeEquivalentTo(new SceneState(0, "La Tour", ["Le Maître cartographe"]));
+        outcome.Scene.Should().BeEquivalentTo(new SceneState(0, "La Tour", ["Ilse Varn"]), "named is not present");
+    }
+
+    [Fact]
+    public void MoreThanAnHour_WithoutAPassageThatShowsIt_IsBroughtBackToAnHour()
+    {
+        // Seen on the run of 30/11/2026: an office scene at 9 h, a few exchanges, ended at 18 h.
+        var outcome = CharacterRegister.Apply(Input(Ilse), Report(
+            scene: new SceneUpdate(9, "heure", null, ["Ilse Varn"], "soir", TimeProof: "La journée s'achève enfin.")));
+
+        outcome.Scene.ElapsedMinutes.Should().Be(StoryClock.MaxUnprovenMinutes);
+        outcome.Rejected.Should().ContainSingle(l => l.StartsWith("durée ramenée à 60 minutes") && l.Contains("La journée s'achève"));
+    }
+
+    [Fact]
+    public void ANewPlace_NeedsThePassageThatShowsIt()
+    {
+        var unproven = CharacterRegister.Apply(Input(Ilse), Report(
+            scene: new SceneUpdate(10, "minute", "La Halle aux Cendres", ["Ilse Varn"], PlaceProof: "Elle entre dans la halle.")));
+        var proven = CharacterRegister.Apply(Input(Ilse), Report(
+            scene: new SceneUpdate(10, "minute", "La Halle aux Cendres", ["Ilse Varn"], PlaceProof: "Dans l'escalier, un Homme aux bandages attend")));
+
+        unproven.Scene.Place.Should().Be("La Tour");
+        unproven.Rejected.Should().ContainSingle(l => l.StartsWith("lieu « La Halle aux Cendres » rejeté"));
+        proven.Scene.Place.Should().Be("La Halle aux Cendres");
+    }
+
+    [Fact]
+    public void SomeoneNeitherPresentBeforeNorNamed_IsNotMadePresent()
+    {
+        var outcome = CharacterRegister.Apply(Input(Ilse, Absent), Report(scene: new SceneUpdate(10, "minute", null, ["Ilse Varn", "Orvane"])));
+
+        outcome.Scene.Present.Should().Equal("Ilse Varn");
+        outcome.Rejected.Should().ContainSingle(l => l.StartsWith("Orvane · rejeté des présents"));
+    }
+
+    [Fact]
+    public void AReportWhosePassagesAreNoneInThePage_DescribesAnotherPage()
+    {
+        var elsewhere = new CharacterReport(
+            [new CharacterUpdate("Ilse Varn", null, null, null,
+                [new AppearanceGesture("haut", "chemisier", "met", "Je porte toujours mon chemisier blanc, trempé par la pluie.")],
+                [new TraitShift("pudeur", 3, "Elle hésite.", "Elle se lève de son fauteuil avec un craquement.")], null)],
+            []);
+        var here = elsewhere with { Newcomers = [new Newcomer("Homme aux bandages", null, null, "un Homme aux bandages attend en silence", null, null)] };
+
+        CharacterRegister.DescribesAnotherPage(elsewhere, Page).Should().BeTrue();
+        CharacterRegister.DescribesAnotherPage(here, Page).Should().BeFalse("one passage of the page is enough");
+        CharacterRegister.DescribesAnotherPage(new CharacterReport([], []), Page).Should().BeFalse("nothing cited, nothing to judge");
     }
 
     [Fact]

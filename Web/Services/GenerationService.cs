@@ -680,14 +680,16 @@ public class GenerationService : IGenerationService
         if (_memory is not null && AnalystPrompts.CleanPageSummary(UsableOutput(pageSummary.Output)) is { } pageSummaryText)
             await _memory.SavePageSummaryAsync(slotName, newPageIndex, pageSummaryText, ct);
 
-        // 4. Scene and characters agent (lots 3 and 7): it sees only the characters of the page and
-        // proposes what the page changes; the code checks every proposal against the page and the
-        // universe's lists, then applies it to the run's register and scene.
+        // 4. Scene and characters (lots 3 and 7, P4): two analysts on the same warm context. The scene
+        // agent gives the time, the place and who is present; the characters agent sees only the
+        // characters of the page and proposes what the page changes for them. The code checks every
+        // proposal against the page and the universe's lists, then applies it to the register and scene.
         Started(GenerationTimeline.Characters);
         var characterTimer = Stopwatch.StartNew();
         var characterUsage = new LlmUsage();
         var traits = CharacterSheet.OrDefault(world?.PersonalityTraits, CharacterSheet.DefaultPersonalityTraits);
         var fields = CharacterSheet.OrDefault(world?.AppearanceFields, CharacterSheet.DefaultAppearanceFields);
+        var placeNames = (world?.Locations ?? []).Select(l => l.Name).ToList();
         // The played character is always in the scene: the page says « je » or « tu », rarely the name.
         var inScene = CharacterRegister.InScene(register, fullText)
             .Concat(register.Where(c => sceneBefore.Present?.Contains(c.Name) == true
@@ -695,19 +697,37 @@ public class GenerationService : IGenerationService
             .DistinctBy(c => c.Name)
             .ToList();
         var others = register.Where(c => !inScene.Contains(c)).Select(c => c.Name).ToList();
-        var report = await GenerateSceneReportAsync(
-            AnalystPrompts.Request(pageContext, "Scène et personnages",
-                AnalystPrompts.SceneAndCharacters(sceneLine, TimeModeHint(sceneSettings), inScene, others, fields, traits)),
+        var sceneUpdate = await GenerateAnalysisAsync<SceneUpdate>(
+            "Scène", "analyste/scene",
+            AnalystPrompts.Request(pageContext, "Scène",
+                AnalystPrompts.Scene(sceneLine, TimeModeHint(sceneSettings), plan.Jumped, register.Select(c => c.Name), placeNames)),
             analyst, characterUsage, ct);
+        var characters = await GenerateAnalysisAsync<CharacterReport>(
+            "Personnages", "analyste/personnages",
+            AnalystPrompts.Request(pageContext, "Personnages",
+                AnalystPrompts.Characters(sceneLine, TimeModeHint(sceneSettings), inScene, others, fields, traits)),
+            analyst, characterUsage, ct);
+        var notes = new StringBuilder();
+        if (sceneUpdate is null)
+            notes.Append("Scène : réponse de l'agent illisible, les présents du début de page sont gardés.").Append('\n');
+        if (characters is null)
+            notes.Append("Personnages : réponse de l'agent illisible, seuls les personnages nommés dans la page sont marqués rencontrés.").Append('\n');
+        else if (CharacterRegister.DescribesAnotherPage(characters, fullText))
+        {
+            notes.Append("Personnages : réponse écartée, aucun des passages cités n'est dans la page (l'agent décrit une autre page).").Append('\n');
+            characters = null;
+        }
+
+        var report = sceneUpdate is null && characters is null
+            ? null
+            : new SceneReport(sceneUpdate, characters?.Updates, characters?.Newcomers);
         var outcome = CharacterRegister.Apply(
-            new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields,
-                [.. (world?.Locations ?? []).Select(l => l.Name)], played),
+            new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields, placeNames, played),
             report);
         characterTimer.Stop();
         traces.Add(new AgentTraceInfo(
             "Personnages", "Scène et personnages : propositions vérifiées par le code",
-            (report is null ? "Réponse de l'agent illisible : seuls les personnages nommés dans la page sont marqués rencontrés.\n" : string.Empty)
-                + outcome.Describe(sceneSettings),
+            notes.ToString() + outcome.Describe(sceneSettings),
             characterTimer.Elapsed.TotalMilliseconds,
             analyst,
             Tokens(characterUsage).Prompt,
@@ -1506,20 +1526,22 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
-    /// The scene and characters agent's report (lots 3 and 7), or null when it gave nothing usable:
-    /// the register then only marks the characters the page names as met.
+    /// A structured analyst's answer (the scene, the characters), or null when it gave nothing
+    /// usable: the code then falls back to what it can keep without it.
     /// </summary>
-    private async Task<SceneReport?> GenerateSceneReportAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
+    private async Task<T?> GenerateAnalysisAsync<T>(
+        string displayName, string template, string prompt, string model, LlmUsage? usage, CancellationToken ct)
+        where T : class
     {
-        var request = await AnalystRequestAsync(AgentType.Character, "analyste/scene-personnages", prompt, model, ct, usage);
+        var request = await AnalystRequestAsync(AgentType.Character, template, prompt, model, ct, usage);
 
         try
         {
-            var result = await _llmClient.GenerateStructuredAsync<SceneReport>(request, ct);
-            if (result is Result<SceneReport>.Success success)
+            var result = await _llmClient.GenerateStructuredAsync<T>(request, ct);
+            if (result is Result<T>.Success success)
                 return success.Value;
 
-            _logger.LogWarning("Scene and characters agent produced no valid structured output");
+            _logger.LogWarning("{Agent} agent produced no valid structured output", displayName);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -1527,7 +1549,7 @@ public class GenerationService : IGenerationService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Scene and characters agent failed");
+            _logger.LogWarning(ex, "{Agent} agent failed", displayName);
         }
 
         return null;

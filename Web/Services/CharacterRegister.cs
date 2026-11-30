@@ -139,6 +139,24 @@ public static class CharacterRegister
             .Any(sentence => words.All(w => sentence.Any(s => SameStem(w, s))));
     }
 
+    /// <summary>The cited passages a report must have before <see cref="DescribesAnotherPage"/> judges it.</summary>
+    public const int MinProofsToJudge = 2;
+
+    /// <summary>
+    /// True when the characters agent cited passages, none of which is in the page: it described
+    /// another page. Seen on the run of 30/11/2026 (page 8): five passages of the previous page's
+    /// sequel, all rejected one by one, while the scene the same answer gave was applied.
+    /// </summary>
+    public static bool DescribesAnotherPage(CharacterReport report, string pageText)
+    {
+        var proofs = (report.Updates ?? [])
+            .SelectMany(u => (u.Gestures ?? []).Select(g => g.Proof).Concat((u.TraitShifts ?? []).Select(t => t.Proof)))
+            .Concat((report.Newcomers ?? []).SelectMany(n => (n.Gestures ?? []).Select(g => g.Proof).Append(n.Proof)))
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .ToList();
+        return proofs.Count >= MinProofsToJudge && !proofs.Any(p => ProofHolds(p, pageText));
+    }
+
     /// <summary>The letters two forms of a word share at least: « GLISS » in « glissent », « glissant ».</summary>
     public const int StemLength = 5;
 
@@ -202,18 +220,30 @@ public static class CharacterRegister
         // 2. Who is in the page: named in it, or listed present by the agent.
         var normalizedText = Normalize(text);
         var inScene = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var c in register.Where(c => Mentioned(c, normalizedText)))
+        foreach (var c in register.Where(c => Mentioned(c, normalizedText) || IndexOf(input.Register, c.Name) < 0))
             inScene.Add(c.Name);
         var present = new List<string>();
+        var presentBefore = input.SceneBefore.Present ?? [];
         foreach (var name in report?.Scene?.Present ?? [])
         {
             var index = IndexOf(register, name);
-            if (index >= 0 && !present.Contains(register[index].Name))
-                present.Add(register[index].Name);
+            if (index < 0 || present.Contains(register[index].Name))
+                continue;
+
+            // Someone present at the end was there at the start, or the page names them: seen live on
+            // 30/11/2026, an agent describing another page put the receptionist in an office scene.
+            var who = register[index];
+            if (presentBefore.Contains(who.Name) || inScene.Contains(who.Name) || IsPlayed(who, input.PlayedCharacter))
+                present.Add(who.Name);
+            else
+                rejected.Add($"{who.Name} · rejeté des présents : ni dans la scène au début de la page, ni nommé dans la page");
         }
 
+        // No scene from the agent: those present at the start stay. Seen on the run of 30/11/2026,
+        // « everyone the page names » put a dead man and two characters left at the office in
+        // Claire's flat (audit C19).
         if (report?.Scene is null)
-            present.AddRange(inScene.Where(n => !present.Contains(n)));
+            present.AddRange(presentBefore.Where(n => IndexOf(register, n) >= 0 && !present.Contains(n)));
 
         // The played character is in every page they narrate, named or not (lot 4).
         foreach (var c in register.Where(c => IsPlayed(c, input.PlayedCharacter)))
@@ -278,14 +308,33 @@ public static class CharacterRegister
         // page, and the scene stayed « Jour 1, matin » while Ilse went down to the cellar and explored.
         // And when the agent's measure moved nothing (an unknown unit), the page still took its time.
         var elapsed = before.ElapsedMinutes;
+        var place = before.Place;
         if (report?.Scene is { } s)
         {
             var measured = StoryClock.Advance(input.Settings, before.ElapsedMinutes, s.ElapsedAmount, s.ElapsedUnit);
             if (measured == before.ElapsedMinutes)
                 measured = StoryClock.Advance(input.Settings, before.ElapsedMinutes, StoryClock.MinPageMinutes, "minute");
             elapsed = StoryClock.SnapToMoment(input.Settings, measured, s.Moment);
+
+            // More than an hour needs a passage of the page that shows it: seen on the run of
+            // 30/11/2026, a page of a few exchanges at 9 h ended at 18 h (audit C17).
+            if (elapsed - before.ElapsedMinutes > StoryClock.MaxUnprovenMinutes && !ProofHolds(s.TimeProof, text))
+            {
+                elapsed = before.ElapsedMinutes + Math.Min(StoryClock.MaxUnprovenMinutes, Math.Max(StoryClock.MinPageMinutes, (measured ?? 0) - (before.ElapsedMinutes ?? 0)));
+                rejected.Add($"durée ramenée à {elapsed - before.ElapsedMinutes} minutes : aucun passage cité de la page ne montre plus d'une heure écoulée" + Quoted(s.TimeProof));
+            }
+
+            if (PlaceOf(s.Place, input.PlaceNames) is { } proposed && !string.Equals(proposed, before.Place, StringComparison.OrdinalIgnoreCase))
+            {
+                // A new place needs the passage that shows it (the same run: an office scene ended
+                // « à l'accueil », quoting a page that did not exist). The first place needs none.
+                if (before.Place is null || ProofHolds(s.PlaceProof, text))
+                    place = proposed;
+                else
+                    rejected.Add($"lieu « {proposed} » rejeté : passage cité introuvable dans la page" + Quoted(s.PlaceProof));
+            }
         }
-        var place = PlaceOf(report?.Scene?.Place, input.PlaceNames) ?? before.Place;
+
         var scene = new SceneState(elapsed, place, present);
 
         // 5. Everyone in the page is met, and where the scene is.

@@ -1,6 +1,6 @@
 ---
-name: scene-personnages
-description: "Consigne de l'agent Scène et personnages (lots 3 et 7) : ce que la page change ; le code vérifie chaque proposition."
+name: personnages
+description: "Consigne de l'agent Personnages (lots 3 et 7) : ce que la page change pour les personnages ; le code vérifie chaque proposition. La scène est relevée à part (scene.prompty)."
 model:
   options:
     temperature: 0.3
@@ -45,13 +45,8 @@ AUTRES PERSONNAGES CONNUS, ABSENTS DE LA PAGE : {% if absents %}{{ absents | joi
 CHAMPS D'APPARENCE PERMIS : {{ champs | join(", ") }}.
 TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : {{ traits | join(", ") }}.
 
-Rends ce que la DERNIÈRE PAGE montre ou change. Le code compare avec les fiches et vérifie tout : une proposition dont le passage cité ne figure pas mot pour mot dans la page est rejetée.
-« Scene » :
-- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page depuis la fin de la précédente : le temps que prennent ses actions (quelques échanges ou une exploration : de 5 minutes à une heure ; jamais 0) ; un saut annoncé (« trois semaines plus tard ») se compte en entier ;
-- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), d'après les indices de la page (soleil haut : midi ; lampes allumées, obscurité : soir ou nuit), même s'il ne change pas ;
-- « Place » : le lieu à la fin de la page ;
-- « Present » : les personnages présents à la fin de la page, sous leur nom de fiche.
-« Updates » : seulement les personnages connus qui apparaissent dans la page, sous leur nom de fiche exact :
+Rends ce que la DERNIÈRE PAGE change pour les personnages (la scène est relevée à part). Le code compare avec les fiches et vérifie tout : une proposition dont le passage cité ne figure pas mot pour mot dans la page est rejetée. Sois bref : un personnage que la page ne change pas n'a pas d'entrée, et un passage cité tient en une phrase.
+« Updates » : seulement les personnages connus que la page change, sous leur nom de fiche exact :
 - « Evolution » : une phrase sur où il en est, vide si rien ne change ;
 - « NewFacts » : 0 à 3 faits nouveaux et marquants, jamais un fait déjà listé ;
 - « NewAliases » : un nom que la page lui donne pour la première fois ;
