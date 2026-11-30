@@ -1,6 +1,10 @@
 ---
 name: coherence
 description: "Consigne de l'agent Cohérence (lot 10) : la page contre la bible, la page précédente et les faits établis."
+model:
+  options:
+    temperature: 0.1
+    maxOutputTokens: 1000
 # Vu le 29/11/2026 : demandée « robe rouge et pieds nus », la page était corrigée vers les bottes du registre.
 inputs:
   consigne:

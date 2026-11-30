@@ -1,5 +1,9 @@
 ---
 name: resume-de-page
 description: "Consigne de l'agent Résumé de page : le premier niveau de la mémoire."
+model:
+  options:
+    temperature: 0.3
+    maxOutputTokens: 400
 ---
 Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personne : qui agit, ce qui se passe, où, et ce qui change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. Réponds uniquement avec le résumé, sans titre.

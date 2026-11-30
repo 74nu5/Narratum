@@ -43,6 +43,10 @@ public class GenerationService : IGenerationService
     /// <summary>Context assumed for a model whose loaded context is unknown (not LM Studio).</summary>
     private const int DefaultLocalContext = 8192;
 
+    // What an analyst's cap keeps free of the context (the estimate's error), and its floor.
+    private const int AnalystContextMargin = 256;
+    private const int MinAnalystTokens = 256;
+
     /// <summary>Context of a cloud deployment: far beyond what a page needs.</summary>
     private const int CloudContext = 128_000;
     private readonly AgentTemperatureConfig _temperatures = AgentTemperatureConfig.Default;
@@ -669,7 +673,7 @@ public class GenerationService : IGenerationService
         // The page's own summary (step 3): the memory's first level, on the warm prefix.
         Started(GenerationTimeline.PageSummary);
         var pageSummary = await RunAgentAsync(
-            AgentType.Summary, "Résumé de page", "Résume la page pour la mémoire de l'histoire",
+            AgentType.Summary, "analyste/resume-de-page", "Résumé de page", "Résume la page pour la mémoire de l'histoire",
             AnalystPrompts.Request(pageContext, "Résumé de page", AnalystPrompts.PageSummary()), analyst, ct);
         traces.Add(pageSummary);
         Ended(GenerationTimeline.PageSummary, pageSummary);
@@ -878,11 +882,11 @@ public class GenerationService : IGenerationService
     /// never aborts the page. The message comes complete from <see cref="AnalystPrompts"/>.
     /// </summary>
     private async Task<AgentTraceInfo> RunAgentAsync(
-        AgentType agent, string displayName, string role, string userPrompt, string model, CancellationToken ct)
+        AgentType agent, string? template, string displayName, string role, string userPrompt, string model, CancellationToken ct)
     {
         var timer = Stopwatch.StartNew();
         var usage = new LlmUsage();
-        var request = await AnalystRequestAsync(agent, userPrompt, model, ct, usage);
+        var request = await AnalystRequestAsync(agent, template, userPrompt, model, ct, usage);
 
         string output;
         try
@@ -914,7 +918,7 @@ public class GenerationService : IGenerationService
 
     /// <summary>The memory's way to run an analysis agent on the analyst.</summary>
     private AgentRunner AnalystRunner(string analyst)
-        => (agent, displayName, role, prompt, ct) => RunAgentAsync(agent, displayName, role, prompt, analyst, ct);
+        => (agent, displayName, role, prompt, ct) => RunAgentAsync(agent, null, displayName, role, prompt, analyst, ct);
 
     /// <summary>Calibrates the token estimate on what the server counted.</summary>
     private void Observe(LlmRequest request, LlmUsage usage)
@@ -953,9 +957,11 @@ public class GenerationService : IGenerationService
     /// <summary>
     /// An analysis agent's request: the shared system prompt, its message, its own parameters.
     /// The same system prompt for every agent is what lets the server reuse the prefix.
+    /// <paramref name="template"/>, the analyst's file, gives its own temperature and token cap
+    /// (P4 of the prompt audit): the profile's cap is the narrator's page length, not an analyst's.
     /// </summary>
     private async Task<LlmRequest> AnalystRequestAsync(
-        AgentType agent, string userPrompt, string model, CancellationToken ct, LlmUsage? usage = null)
+        AgentType agent, string? template, string userPrompt, string model, CancellationToken ct, LlmUsage? usage = null)
     {
         var metadata = new Dictionary<string, object>
         {
@@ -965,7 +971,30 @@ public class GenerationService : IGenerationService
         if (usage is not null)
             metadata[LlmUsage.MetadataKey] = usage;
 
-        return new LlmRequest(AnalystPrompts.System, userPrompt, await ParametersAsync(agent, model, null, ct), metadata);
+        var parameters = await ParametersAsync(agent, model, null, ct);
+        if (template is not null)
+        {
+            var settings = PromptTemplates.Settings(template);
+            parameters = parameters with
+            {
+                Temperature = settings.Temperature ?? parameters.Temperature,
+                MaxTokens = settings.MaxTokens is { } cap
+                    ? AnalystCap(cap, model, AnalystPrompts.System + userPrompt)
+                    : parameters.MaxTokens,
+            };
+        }
+
+        return new LlmRequest(AnalystPrompts.System, userPrompt, parameters, metadata);
+    }
+
+    /// <summary>
+    /// An analyst's token cap, within what the context leaves once the prompt is in: seen on
+    /// 30/11/2026, a 5 000-token prompt on an 8 192 context leaves no room for 3 000 more.
+    /// </summary>
+    private int AnalystCap(int declared, string model, string prompt)
+    {
+        var room = ContextLength(model) - _estimator.Estimate(model, prompt) - AnalystContextMargin;
+        return Math.Max(MinAnalystTokens, Math.Min(declared, room));
     }
 
     /// <summary>The analyst for a page: the one chosen, or the writer when none is.</summary>
@@ -1360,7 +1389,7 @@ public class GenerationService : IGenerationService
     private async Task<string> DeriveImagePromptAsync(string context, string pageText, string textModel, CancellationToken ct)
     {
         var promptAgent = await RunAgentAsync(
-            AgentType.ImagePrompt, "Prompt d'image", "Texte → prompt visuel",
+            AgentType.ImagePrompt, "analyste/prompt-image", "Prompt d'image", "Texte → prompt visuel",
             AnalystPrompts.Request(context, "Prompt d'image", AnalystPrompts.ImagePrompt()), textModel, ct);
 
         // Fallback: the page itself.
@@ -1376,7 +1405,7 @@ public class GenerationService : IGenerationService
         string context, string model, LlmUsage? usage, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
-            AgentType.Secret, AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()), model, ct, usage);
+            AgentType.Secret, "analyste/secrets", AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()), model, ct, usage);
 
         try
         {
@@ -1454,7 +1483,7 @@ public class GenerationService : IGenerationService
         string context, string model, LlmUsage? usage, string? played, string? person, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
-            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices(played, person)), model, ct, usage);
+            AgentType.Choice, "analyste/choix", AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices(played, person)), model, ct, usage);
 
         try
         {
@@ -1482,7 +1511,7 @@ public class GenerationService : IGenerationService
     /// </summary>
     private async Task<SceneReport?> GenerateSceneReportAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = await AnalystRequestAsync(AgentType.Character, prompt, model, ct, usage);
+        var request = await AnalystRequestAsync(AgentType.Character, "analyste/scene-personnages", prompt, model, ct, usage);
 
         try
         {
@@ -1507,7 +1536,7 @@ public class GenerationService : IGenerationService
     /// <summary>The consistency agent's report, or null when it gave nothing usable (the page stays as written).</summary>
     private async Task<ConsistencyReport?> GenerateConsistencyAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = await AnalystRequestAsync(AgentType.Consistency, prompt, model, ct, usage);
+        var request = await AnalystRequestAsync(AgentType.Consistency, "analyste/coherence", prompt, model, ct, usage);
 
         try
         {
@@ -1546,7 +1575,7 @@ public class GenerationService : IGenerationService
     /// <summary>The sheets agent's completion, or null when it gave nothing usable (values then stay neutral).</summary>
     private async Task<SheetCompletion?> GenerateSheetCompletionAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = await AnalystRequestAsync(AgentType.Character, prompt, model, ct, usage);
+        var request = await AnalystRequestAsync(AgentType.Character, "analyste/fiches", prompt, model, ct, usage);
 
         try
         {

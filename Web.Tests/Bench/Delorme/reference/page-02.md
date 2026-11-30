@@ -105,7 +105,7 @@ IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la l
 Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 1 à 3 notes « - … » sur ce que tu prépares en secret.
 
 ## 2 · Consistency → ConsistencyReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
-température 0.1 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+température 0.1 · tokens max 1000 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message
@@ -205,7 +205,7 @@ Pour chaque incohérence (3 au plus), dans « Issues » :
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
 ## 3 · Summary · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
-température 0.3 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+température 0.3 · tokens max 400 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message
@@ -292,7 +292,7 @@ Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personn
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
 ## 4 · Character → SceneReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
-température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+température 0.3 · tokens max 3000 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message
@@ -406,7 +406,7 @@ Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
 ## 5 · Character → SheetCompletion · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
-température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+température 0.6 · tokens max 2500 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message
@@ -501,7 +501,7 @@ Ne laisse aucun champ ni aucun trait de côté.
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
 ## 6 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
-température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+température 0.8 · tokens max 600 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message

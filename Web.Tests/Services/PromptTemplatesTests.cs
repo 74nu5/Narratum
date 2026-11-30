@@ -106,6 +106,18 @@ public sealed class PromptTemplatesTests
         PromptyPromptRenderer.Neutralise(Text).Should().Be(Text);
     }
 
+    [Theory]
+    [InlineData("analyste/scene-personnages", 0.3, 3000)]
+    [InlineData("analyste/resume-de-page", 0.3, 400)]
+    [InlineData("analyste/coherence", 0.1, 1000)]
+    [InlineData("analyste/choix", 0.8, 600)]
+    public void EachAnalyst_DeclaresItsOwnTemperatureAndCap(string template, double temperature, int cap)
+        => PromptTemplates.Settings(template).Should().Be(new AnalystSettings(temperature, cap));
+
+    [Fact]
+    public void AFragment_DeclaresNoSettings()
+        => PromptTemplates.Settings("commun/francais").Should().Be(new AnalystSettings(null, null));
+
     [Fact]
     public void RenderTime_IsNegligible()
     {

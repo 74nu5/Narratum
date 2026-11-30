@@ -143,6 +143,8 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
 
             if (chatResponse.ModelId is not null)
                 metadata["model"] = chatResponse.ModelId;
+            if (chatResponse.FinishReason == ChatFinishReason.Length)
+                metadata[StructuredLlm.CutMetadataKey] = true;
 
             return Result<LlmResponse>.Ok(new LlmResponse(
                 requestId: request.RequestId,
@@ -328,6 +330,7 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             };
 
             var options = BuildChatOptions(servedModelId, request);
+            var cut = false;
 
             try
             {
@@ -335,6 +338,9 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
                 LlmUsage.Record(request, typed.Usage?.InputTokenCount, typed.Usage?.OutputTokenCount);
                 if (typed.TryGetResult(out var value))
                     return Result<T>.Ok(value);
+
+                cut = typed.FinishReason == ChatFinishReason.Length
+                      || (request.Parameters.MaxTokens > 0 && typed.Usage?.OutputTokenCount >= request.Parameters.MaxTokens);
 
                 // Native call succeeded but the payload wasn't parseable as T — try tolerant parse,
                 // once any reasoning block left in the text is out of the way.
@@ -352,7 +358,7 @@ public sealed class ChatClientLlmAdapter : ILlmClient, IStreamingLlmClient, IMod
             _logger.LogInformation(
                 "Structured output for {Type} on {Model} fell back to the schema-in-prompt path",
                 typeof(T).Name, modelName);
-            return await StructuredLlm.GenerateViaPromptAsync<T>(this, request, cancellationToken);
+            return await StructuredLlm.GenerateViaPromptAsync<T>(this, request, cancellationToken, cut);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

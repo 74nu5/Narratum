@@ -1,6 +1,10 @@
 ---
 name: choix
 description: "Consigne de l'agent Choix : trois suites possibles."
+model:
+  options:
+    temperature: 0.8
+    maxOutputTokens: 600
 # Vu le 29/11/2026 : dans un récit au « je », les choix s'adressaient au joueur en « tu ».
 inputs:
   joue:

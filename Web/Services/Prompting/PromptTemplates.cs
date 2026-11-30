@@ -26,6 +26,18 @@ public static class PromptTemplates
     public static IReadOnlyList<ChatMessage> Messages(string name, Dictionary<string, object?> inputs)
         => Completed(Renderer.RenderAsync(name, inputs), name);
 
+    /// <summary>
+    /// An analyst's own settings, from its file's header (<c>model: options:</c>): its temperature
+    /// and its token cap, each null when the file declares none.
+    /// </summary>
+    public static AnalystSettings Settings(string name)
+    {
+        var options = Renderer.Options(name);
+        return new AnalystSettings(
+            options?.Temperature is { } temperature ? Math.Round(Convert.ToDouble(temperature, System.Globalization.CultureInfo.InvariantCulture), 2) : null,
+            options?.MaxOutputTokens is { } cap ? Convert.ToInt32(cap, System.Globalization.CultureInfo.InvariantCulture) : null);
+    }
+
     /// <summary>The text, or empty when it is null or only white space: a template tests it with « if ».</summary>
     public static string Blank(string? text) => string.IsNullOrWhiteSpace(text) ? string.Empty : text;
 
@@ -40,3 +52,6 @@ public static class PromptTemplates
             ? task.GetAwaiter().GetResult()
             : throw new InvalidOperationException($"Le rendu du gabarit « {name} » n'est plus synchrone : PromptTemplates doit devenir asynchrone.");
 }
+
+/// <summary>An analyst's temperature and token cap, as its file declares them.</summary>
+public sealed record AnalystSettings(double? Temperature, int? MaxTokens);

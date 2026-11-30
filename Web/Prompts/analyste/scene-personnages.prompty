@@ -1,6 +1,10 @@
 ---
 name: scene-personnages
 description: "Consigne de l'agent Scène et personnages (lots 3 et 7) : ce que la page change ; le code vérifie chaque proposition."
+model:
+  options:
+    temperature: 0.3
+    maxOutputTokens: 3000
 # Vu le 29/11/2026 : montré les quinze fiches de la partie, l'agent a lu 4 108 tokens et en a écrit 500 ;
 # il ne voit plus que les personnages de la page, et chaque changement doit citer la page.
 inputs:
