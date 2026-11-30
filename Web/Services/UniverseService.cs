@@ -91,7 +91,8 @@ public sealed class UniverseService
             SerializeList(universe.AppearanceFields),
             SerializeList(universe.PersonalityTraits),
             universe.Scene is null ? null : JsonSerializer.Serialize(universe.Scene),
-            universe.NarrationPerson is null ? null : Narration.Normalize(universe.NarrationPerson)), ct);
+            universe.NarrationPerson is null ? null : Narration.Normalize(universe.NarrationPerson),
+            universe.Dynamics?.Serialize()), ct);
 
     public Task DeleteAsync(string universeId, CancellationToken ct = default)
         => this._repository.DeleteAsync(universeId, ct);
@@ -140,7 +141,8 @@ public sealed class UniverseService
         NullIfEmpty(Deserialize<string>(u.SerializedAppearanceFields)),
         NullIfEmpty(Deserialize<string>(u.SerializedPersonalityTraits)),
         SceneSettingsOf(u.SerializedSceneSettings),
-        u.NarrationPerson);
+        u.NarrationPerson,
+        StoryDynamics.Read(u.SerializedDynamics));
 
     /// <summary>A universe's time settings; null when it has none or they no longer read.</summary>
     public static SceneSettings? SceneSettingsOf(string? json)

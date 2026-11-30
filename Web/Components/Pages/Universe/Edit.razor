@@ -91,6 +91,10 @@
             </div>
 
             <div style="margin-bottom:20px">
+                <DynamicsEditor Draft="_dynamicsDraft" />
+            </div>
+
+            <div style="margin-bottom:20px">
                 <label class="fld-label">Action d'ouverture</label>
                 <textarea class="field" @bind="_openingAction" style="min-height:90px"
                           placeholder="Ce par quoi chaque partie commence…"></textarea>
@@ -159,6 +163,7 @@
     private readonly List<Row> _locations = [];
     private CharacterSheetListsDraft _sheetLists = new();
     private SceneSettingsDraft _sceneDraft = new();
+    private StoryDynamicsDraft _dynamicsDraft = new();
     private string _narrationPerson = Narration.ThirdPerson;
 
     private IReadOnlyList<string> PlaceNames
@@ -189,6 +194,7 @@
         _characters.AddRange(_universe.Characters.Select(CharacterDraft.From));
         _sheetLists = CharacterSheetListsDraft.From(_universe.AppearanceFields, _universe.PersonalityTraits);
         _sceneDraft = SceneSettingsDraft.From(_universe.Scene);
+        _dynamicsDraft = StoryDynamicsDraft.From(_universe.Dynamics);
         _narrationPerson = Narration.Normalize(_universe.NarrationPerson);
 
         _locations.Clear();
@@ -218,6 +224,7 @@
                 AppearanceFields = _sheetLists.AppearanceFields,
                 PersonalityTraits = _sheetLists.PersonalityTraits,
                 Scene = _sceneDraft.ToSettings(),
+                Dynamics = _dynamicsDraft.ToDynamics(),
                 NarrationPerson = _narrationPerson,
                 Locations = [.. _locations.Where(Named).Select(l => new WorldPlace(l.Name.Trim(), l.Description))],
             });

@@ -190,7 +190,8 @@ public class GenerationService : IGenerationService
                 request.PersonalityTraits,
                 request.Scene,
                 request.NarrationPerson,
-                request.PlayedCharacter);
+                request.PlayedCharacter,
+                request.Dynamics);
 
             try
             {
@@ -450,6 +451,7 @@ public class GenerationService : IGenerationService
         {
             ["monde"] = storyState.WorldState.WorldName,
             ["bible"] = world?.ToPromptSection() ?? string.Empty,
+            ["rythme"] = StoryDynamics.PaceOf(world?.Dynamics),
             ["memoire"] = MemoryMarker,
             ["scene"] = sceneLine ?? string.Empty,
             ["sceneAuDebut"] = plan.Jumped,
@@ -1175,7 +1177,8 @@ public class GenerationService : IGenerationService
         Deserialize<string>(u.SerializedAppearanceFields) is { Count: > 0 } fields ? fields : null,
         Deserialize<string>(u.SerializedPersonalityTraits) is { Count: > 0 } traits ? traits : null,
         UniverseService.SceneSettingsOf(u.SerializedSceneSettings),
-        u.NarrationPerson);
+        u.NarrationPerson,
+        Dynamics: StoryDynamics.Read(u.SerializedDynamics));
 
     /// <summary>
     /// A run's page 0: its character register (the universe's sheets, nobody met yet) and its scene
@@ -1238,7 +1241,8 @@ public class GenerationService : IGenerationService
             world.PersonalityTraits,
             world.Scene,
             world.NarrationPerson,
-            played);
+            played,
+            world.Dynamics);
 
         var slotName = $"story-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
         var created = await CreateStoryAsync(slotName, request, ct);

@@ -21,7 +21,8 @@ public record StoryCreationRequest(
     IReadOnlyList<string>? PersonalityTraits = null,
     SceneSettings? Scene = null,
     string? NarrationPerson = null,
-    string? PlayedCharacter = null)
+    string? PlayedCharacter = null,
+    StoryDynamics? Dynamics = null)
 {
     /// <summary>
     /// Les fiches complètes quand elles sont connues (une partie d'univers), sinon celles tirées de
@@ -50,7 +51,8 @@ public record StoryWorld(
     IReadOnlyList<string>? PersonalityTraits = null,
     SceneSettings? Scene = null,
     string? NarrationPerson = null,
-    string? PlayedCharacter = null)
+    string? PlayedCharacter = null,
+    StoryDynamics? Dynamics = null)
 {
     /// <summary>Rendu lisible pour un prompt : rien n'est émis quand la bible est vide.</summary>
     /// <remarks>
@@ -130,14 +132,15 @@ public record UniverseInfo(
     IReadOnlyList<string>? AppearanceFields = null,
     IReadOnlyList<string>? PersonalityTraits = null,
     SceneSettings? Scene = null,
-    string? NarrationPerson = null)
+    string? NarrationPerson = null,
+    StoryDynamics? Dynamics = null)
 {
     /// <summary>La bible telle qu'elle est injectée dans les prompts.</summary>
     public StoryWorld ToWorld()
         => new(
             this.Name, this.GenreStyle, this.Description, this.NarrativeStyle, this.Characters, this.Locations,
             this.Prologue, this.Objective, this.NarratorRules, this.AppearanceFields, this.PersonalityTraits, this.Scene,
-            this.NarrationPerson);
+            this.NarrationPerson, Dynamics: this.Dynamics);
 
     /// <summary>The characters a run may be played as.</summary>
     public IReadOnlyList<WorldCharacter> Playable => [.. this.Characters.Where(c => c.Playable && !string.IsNullOrWhiteSpace(c.Name))];

@@ -49,4 +49,5 @@ public record Universe(
     string? SerializedAppearanceFields = null,
     string? SerializedPersonalityTraits = null,
     string? SerializedSceneSettings = null,
-    string? NarrationPerson = null);
+    string? NarrationPerson = null,
+    string? SerializedDynamics = null);

@@ -79,6 +79,7 @@ public sealed class UniverseRepository : IUniverseRepository
             SerializedPersonalityTraits = universe.SerializedPersonalityTraits,
             SerializedSceneSettings = universe.SerializedSceneSettings,
             NarrationPerson = universe.NarrationPerson,
+            SerializedDynamics = universe.SerializedDynamics,
         });
 
         await db.SaveChangesAsync(ct);
@@ -120,6 +121,7 @@ public sealed class UniverseRepository : IUniverseRepository
         SerializedPersonalityTraits = u.SerializedPersonalityTraits,
         SerializedSceneSettings = u.SerializedSceneSettings,
         NarrationPerson = u.NarrationPerson,
+        SerializedDynamics = u.SerializedDynamics,
     };
 
     private static Universe ToModel(UniverseEntity e) => new(
@@ -139,5 +141,6 @@ public sealed class UniverseRepository : IUniverseRepository
         e.SerializedAppearanceFields,
         e.SerializedPersonalityTraits,
         e.SerializedSceneSettings,
-        e.NarrationPerson);
+        e.NarrationPerson,
+        e.SerializedDynamics);
 }

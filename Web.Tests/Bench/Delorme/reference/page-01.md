@@ -59,13 +59,13 @@ CONSIGNES D'ÉCRITURE :
 - Des phrases de longueur et de construction variées
 - Les émotions montrées par les gestes et les réactions
 - Un ton et une atmosphère constants
-- Une tension et un intérêt qui montent
+- Un rythme mesuré : chaque page fait avancer la scène d'un pas, sans rebondissement forcé
 - La voix active de préférence
 - Un récit fluide et naturel
 - Ni titre ni numéro de page : uniquement le texte du récit
 - Une page de 300 à 450 mots, qui se termine sur une phrase complète
 
-Écris une narration prenante qui fait avancer l'histoire, en respectant les faits établis et la cohérence des personnages.
+Écris une narration prenante qui fait avancer l'histoire pas à pas, en respectant les faits établis et la cohérence des personnages.
 
 BIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :
 Monde : Le Cabinet Delorme (test) (Mystery)
