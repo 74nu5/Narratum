@@ -1,0 +1,576 @@
+# Page 05 · continuer
+Intention : Poursuis naturellement le récit, sans changer de direction.
+Consigne : Le soir même, à 20 h, Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste.
+
+## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+### système
+Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 1 à 3 notes, une par ligne, commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+### message
+Tu es un maître conteur qui écrit le récit de « Le Cabinet Delorme (test) ».
+
+CONTEXTE :
+- Genre : Fantasy
+- Ton : Atmosphérique et prenant
+
+
+
+CONSIGNES D'ÉCRITURE :
+- Des détails sensoriels précis (vue, sons, odeurs, toucher)
+- Des phrases de longueur et de construction variées
+- Les émotions montrées par les gestes et les réactions
+- Un ton et une atmosphère constants
+- Une tension et un intérêt qui montent
+- La voix active de préférence
+- Un récit fluide et naturel
+- Ni titre ni numéro de page : uniquement le texte du récit
+- Une page de 300 à 450 mots, qui se termine sur une phrase complète
+
+Écris une narration prenante qui fait avancer l'histoire, en respectant les faits établis et la cohérence des personnages.
+
+BIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :
+Monde : Le Cabinet Delorme (test) (Mystery)
+Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
+Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
+Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
+Règles du monde et consignes, à respecter impérativement :
+1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
+2. Hugo vouvoie toujours son père devant Claire.
+3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
+Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
+Prologue (ce qui précède la page 1, déjà connu du lecteur) :
+Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
+Personnages :
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+Lieux :
+- Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
+- Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
+- Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+
+CHAPITRE EN COURS, PAGE PAR PAGE :
+- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
+
+La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
+
+Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
+- Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
+
+**Soupçons : 0** — en secret : Maître Delorme a décidé de ne pas prévenir le greffe de la disparition du testament original, ce qui est inhabituel et pourrait être illégal
+- Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
+
+**Soupçons : 0** — en secret : Maître Delorme ment en prétendant vouloir protéger la mémoire d'Antoine : il a lui-même fait disparaître le testament pour masquer un arrangement secret avec Vasseur ; Le testament original contenait une clause supplémentaire que Delorme ne veut pas voir révélée : Vasseur léguait en réalité la moitié de ses biens à sa nièce et l'autre moitié à une personne non nommée dans la copie certifiée ; Inès a des soupçons sur ce qui s'est passé mais craint de parler ouvertement à Claire, une nouvelle associée
+- Page 3 : Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.
+
+**Soupçons : 1** — en secret : Delorme ment : il savait que le testament avait disparu bien avant octobre et a attendu pour agir ; La visiteuse inattendue est Émilie Vasseur, la nièce d'Antoine – elle a découvert des anomalies dans les documents de succession et vient poser des questions embarrassantes ; Hugo sait qui est la visiteuse et panique à son arrivée, confirmant qu'il est impliqué dans la dissimulation
+
+PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :
+--- Page 4 ---
+Je m'avance vers la porte capitonnée pour accueillir la visiteuse. Derrière moi, j'entends Delorme se lever de son fauteuil avec un craquement discret du cuir, et Hugo laisser tomber le sous-main qu'il était en train d'éponge.
+
+La porte s'ouvre avant que je l'atteigne.
+
+La femme qui entre a environ trente-cinq ans, des traits anguleux et une détermination visible dans ses yeux marron. Ses cheveux bruns coupés court gouttellent légèrement sur le parquet – il pleut toujours dehors. Elle tient un parapluie dans une main et un dossier sous son autre bras.
+
+« Bonjour », dit-elle d'une voix claire qui porte malgré l'épaisseur de la porte. Ses yeux balaient rapidement le bureau, s'arrêtant successivement sur Hugo – dont les mains se crispent sur les documents qu'il tient –, puis sur Delorme – qui s'est placé derrière son bureau avec une dignité de notaire –, avant de se fixer sur moi.
+
+« Je suis Émilie Vasseur. » Elle prononce son nom comme une accusation. « On m'a dit que je trouverais ici les notaires en charge de la succession de mon oncle Antoine. »
+
+Elle fait un pas en avant, ignorant délibérément Hugo pour s'adresser directement à Delorme. « Monsieur Delorme, j'ai reçu un courrier du greffe ce matin. Ils m'informent que le testament original n'est pas disponible pour l'apurement définitif de la succession. Que je dois me contenter d'une copie certifiée. »
+
+Sa mâchoire se serre. « Mon oncle m'avait promis qu'il me léguerait le mas familial. Or, d'après cette copie, je ne reçois que des bricoles – des livres anciens et un service en argent que je n'ai jamais vu de ma vie. L'essentiel de ses biens va à des œuvres dont il n'a jamais parlé, et à une "personne désignée dans le testament original". »
+
+Elle se tourne vers moi, son regard direct. « Vous êtes Claire Morel, c'est bien ça ? La nouvelle associée ? Je me suis renseignée. » Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. »
+
+Derrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur.
+
+**Soupçons : 1**
+=== NOTES CACHÉES ===
+- Émilie Vasseur a déjà des soupçons sur la disparition du testament et est venue confronter directement les notaires
+- Delorme doit improviser une réponse crédible sans révéler qu'il a lui-même fait disparaître le document
+- La mention d'une "personne désignée dans l'original" confirme que la copie certifiée cache un legs important qui n'y figure pas
+
+ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 12 h 10 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur.
+
+PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :
+- Claire Morel : porte haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
+- Paul Delorme : porte haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 80, méfiance 60, honnêteté 30, tendresse 35, colère 25, loyauté 70 | en secret, à ne pas révéler : Il a fait disparaître lui-même le testament Vasseur du coffre, pour protéger un secret de son ancien associé.
+- Hugo Delorme : porte haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 30, méfiance 45, honnêteté 70, tendresse 55, colère 15, loyauté 80
+- Hélène Morel (pas encore rencontré) : porte haut = manteau camel ; bas = robe en laine grise ; chaussures = bottines ; cheveux = gris, coupés court ; accessoires = un foulard de soie bleu | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 40, honnêteté 55, tendresse 85, colère 10, loyauté 70 | en secret, à ne pas révéler : Le père de Claire est Antoine Vasseur, l'ancien associé du cabinet Delorme, mort l'an dernier.
+- Émilie Vasseur : porte (rien de noté) | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
+
+AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.
+Reprends exactement là où s'arrête la page 4 — même lieu, même instant, mêmes personnages. Elle se termine ainsi :
+« Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. » Derrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur. **Soupçons : 1** »
+Écris ce qui se passe juste après et fais avancer cette scène. Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.
+
+CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :
+« Le soir même, à 20 h, Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste. »
+
+IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+
+Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 1 à 3 notes « - … » sur ce que tu prépares en secret.
+
+## 2 · Consistency → ConsistencyReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+température 0.1 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+### système
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+### message
+BIBLE DE L'UNIVERS (référence permanente) :
+Monde : Le Cabinet Delorme (test) (Mystery)
+Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
+Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
+Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
+Règles du monde et consignes, à respecter impérativement :
+1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
+2. Hugo vouvoie toujours son père devant Claire.
+3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
+Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
+Prologue (ce qui précède la page 1, déjà connu du lecteur) :
+Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
+Personnages :
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+Lieux :
+- Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
+- Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
+- Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+
+RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
+CHAPITRE EN COURS, PAGE PAR PAGE :
+- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
+
+La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
+
+Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
+- Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
+
+**Soupçons : 0**
+- Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
+
+**Soupçons : 0**
+- Page 3 : Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.
+
+**Soupçons : 1**
+- Page 4 : Émilie Vasseur entre dans le bureau de Maître Delorme et se présente comme la nièce d'Antoine Vasseur, exigeant des explications sur la disparition du testament original qui lui aurait légué le mas familial selon ses dires. Elle a reçu un courrier du greffe l'informant que seul un testament en copie certifiée est disponible, ce qui contredit les promesses de son oncle. Claire et Delorme échangent un regard tandis qu'Émilie demande des comptes sur la disparition du document et les intentions du cabinet pour le retrouver.
+
+**Soupçons : 1**
+
+FIN DE LA PAGE PRÉCÉDENTE :
+...cusation. « On m'a dit que je trouverais ici les notaires en charge de la succession de mon oncle Antoine. »
+
+Elle fait un pas en avant, ignorant délibérément Hugo pour s'adresser directement à Delorme. « Monsieur Delorme, j'ai reçu un courrier du greffe ce matin. Ils m'informent que le testament original n'est pas disponible pour l'apurement définitif de la succession. Que je dois me contenter d'une copie certifiée. »
+
+Sa mâchoire se serre. « Mon oncle m'avait promis qu'il me léguerait le mas familial. Or, d'après cette copie, je ne reçois que des bricoles – des livres anciens et un service en argent que je n'ai jamais vu de ma vie. L'essentiel de ses biens va à des œuvres dont il n'a jamais parlé, et à une "personne désignée dans le testament original". »
+
+Elle se tourne vers moi, son regard direct. « Vous êtes Claire Morel, c'est bien ça ? La nouvelle associée ? Je me suis renseignée. » Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. »
+
+Derrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur.
+
+**Soupçons : 1**
+
+INTENTION DU JOUEUR POUR CETTE PAGE :
+Poursuis naturellement le récit, sans changer de direction.
+
+DERNIÈRE PAGE :
+Je me compose un visage professionnel et tends la main vers Émilie Vasseur.
+
+« Maître Claire Morel, associée du cabinet », dis-je en serrant sa main – elle a une poigne ferme, sans excès. Derrière elle, j'entends Hugo s'affairer nerveusement avec les documents qu'il n'a toujours pas rangés.
+
+Émilie maintient mon regard un instant de plus que nécessaire, comme si elle cherchait à évaluer ma réaction. « Ravi de faire votre connaissance, » dit-elle, bien que son ton suggère le contraire. Elle se tourne ensuite vers Delorme avec une courbette ironique. « Monsieur Delorme. Je suppose que vous allez enfin m'expliquer ce qui s'est passé. »
+
+Delorme ajuste ses lunettes demi-lune avec un calme étudié. « Mademoiselle Vasseur, nous venons seulement d'être informés de votre arrivée. Si vous voulez bien vous donner la peine... » Il désigne les deux fauteuils devant son bureau.
+
+Émilie s'installe face à Delorme, posant son dossier sur ses genoux. Hugo et moi échangeons un regard – il a l'air d'un lapin pris dans les phares d'une voiture. Je décide de prendre les devants.
+
+« Mademoiselle Vasseur, je vais être franche avec vous : nous venons d'apprendre la disparition du testament original ce matin même. » Je marque une pause, observant sa réaction. « Maître Delorme m'a exposé la situation il y a quelques heures à peine. Nous n'avons pas encore eu le temps d'enquêter sur les circonstances de cette disparition. »
+
+Le regard d'Émilie passe de moi à Delorme et revient vers moi. « Vous n'avez pas eu le temps ? » Sa voix monte d'un ton. « Le testament a disparu depuis au moins huit mois, d'après ce que j'ai compris. Et vous ne faites rien ? »
+
+Delorme se penche en avant, joignant les mains sur son bureau – un geste qui semble calculé pour paraître rassurant. « Mademoiselle, nous agissons dans l'intérêt de la succession et des ayants droit. Une enquête hâtive pourrait... compliquer les choses. »
+
+« Complicer les choses ? » Émilie se lève d'un mouvement brusque, faisant tomber son dossier sur le parquet. Des documents s'éparpillent – je reconnais le certificat de décès d'Antoine Vasseur et des relevés de comptes bancaires. « Mon oncle est mort il y a plus d'un an, maître Delorme. Et vous me dites que vous "compliquez les choses" ? »
+
+Hugo se précipite pour ramasser les papiers, bousculant le fauteuil au passage. Je me baisse également, tendant la main vers les documents. Nos doigts se frôlent – les siens tremblent légèrement.
+
+« Mademoiselle Vasseur, » dis-je en me relevant, les documents à la main, « laissez-moi examiner ces relevés. Il se peut que nous ayons des éléments qui... »
+
+La sonnerie stridente de l'interphone m'interrompt. Delorme appuie sur un bouton, et la voix d'Inès résonne dans le bureau : « Maître, il y a une autre personne qui demande à vous voir. Elle dit que c'est urgent. »
+
+Delorme hésite une fraction de seconde avant de répondre : « Faites-la patienter, Inès. »
+
+« Elle dit que c'est important, maître. Elle insiste... » L'hésitation d'Inès est perceptible même à travers le système de sonorisation.
+
+Émilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? »
+
+**Soupçons : 1**
+
+=== CONSIGNE : COHÉRENCE ===
+CONSIGNE DE L'AUTEUR POUR CETTE PAGE (voulue : ce qu'elle demande n'est jamais une incohérence) :
+Le soir même, à 20 h, Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste.
+
+Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page précédente, ni les faits établis suivants :
+1. Au début de la page — moment : lundi 16 novembre 2026, 12 h 10 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur
+2. Au début de la page, Claire Morel porte : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier
+3. Au début de la page, Paul Delorme porte : haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune
+4. Au début de la page, Hugo Delorme porte : haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne
+5. Au début de la page, Hélène Morel porte : haut = manteau camel ; bas = robe en laine grise ; chaussures = bottines ; cheveux = gris, coupés court ; accessoires = un foulard de soie bleu
+
+Compare surtout les détails concrets, phrase par phrase : tenue et chaussures, objets portés ou tenus, blessures, lieux, moment de la journée, qui est présent, ce que chacun sait. Un détail qui change sans explication est une incohérence (ex. : pieds nus à une page, en bottes à la suivante).
+Un changement que la page explique n'en est pas un (elle retire ses gants : ses mains sont nues). N'invente pas d'incohérence : en cas de doute, n'en signale pas.
+
+Pour chaque incohérence (3 au plus), dans « Issues » :
+- « Sentence » : la phrase fautive de la DERNIÈRE PAGE, recopiée mot pour mot ;
+- « Contradicts » : le fait contredit, et d'où il vient ;
+- « Correction » : la même phrase corrigée, en changeant le moins de mots possible, même style, même personne ; remplace le détail fautif, n'en ajoute pas un à côté.
+« Issues » vide quand la page est cohérente.
+
+IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+
+## 3 · Summary · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+température 0.3 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+### système
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+### message
+BIBLE DE L'UNIVERS (référence permanente) :
+Monde : Le Cabinet Delorme (test) (Mystery)
+Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
+Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
+Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
+Règles du monde et consignes, à respecter impérativement :
+1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
+2. Hugo vouvoie toujours son père devant Claire.
+3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
+Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
+Prologue (ce qui précède la page 1, déjà connu du lecteur) :
+Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
+Personnages :
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+Lieux :
+- Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
+- Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
+- Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+
+RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
+CHAPITRE EN COURS, PAGE PAR PAGE :
+- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
+
+La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
+
+Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
+- Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
+
+**Soupçons : 0**
+- Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
+
+**Soupçons : 0**
+- Page 3 : Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.
+
+**Soupçons : 1**
+- Page 4 : Émilie Vasseur entre dans le bureau de Maître Delorme et se présente comme la nièce d'Antoine Vasseur, exigeant des explications sur la disparition du testament original qui lui aurait légué le mas familial selon ses dires. Elle a reçu un courrier du greffe l'informant que seul un testament en copie certifiée est disponible, ce qui contredit les promesses de son oncle. Claire et Delorme échangent un regard tandis qu'Émilie demande des comptes sur la disparition du document et les intentions du cabinet pour le retrouver.
+
+**Soupçons : 1**
+
+FIN DE LA PAGE PRÉCÉDENTE :
+...cusation. « On m'a dit que je trouverais ici les notaires en charge de la succession de mon oncle Antoine. »
+
+Elle fait un pas en avant, ignorant délibérément Hugo pour s'adresser directement à Delorme. « Monsieur Delorme, j'ai reçu un courrier du greffe ce matin. Ils m'informent que le testament original n'est pas disponible pour l'apurement définitif de la succession. Que je dois me contenter d'une copie certifiée. »
+
+Sa mâchoire se serre. « Mon oncle m'avait promis qu'il me léguerait le mas familial. Or, d'après cette copie, je ne reçois que des bricoles – des livres anciens et un service en argent que je n'ai jamais vu de ma vie. L'essentiel de ses biens va à des œuvres dont il n'a jamais parlé, et à une "personne désignée dans le testament original". »
+
+Elle se tourne vers moi, son regard direct. « Vous êtes Claire Morel, c'est bien ça ? La nouvelle associée ? Je me suis renseignée. » Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. »
+
+Derrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur.
+
+**Soupçons : 1**
+
+INTENTION DU JOUEUR POUR CETTE PAGE :
+Poursuis naturellement le récit, sans changer de direction.
+
+DERNIÈRE PAGE :
+Je me compose un visage professionnel et tends la main vers Émilie Vasseur.
+
+« Maître Claire Morel, associée du cabinet », dis-je en serrant sa main – elle a une poigne ferme, sans excès. Derrière elle, j'entends Hugo s'affairer nerveusement avec les documents qu'il n'a toujours pas rangés.
+
+Émilie maintient mon regard un instant de plus que nécessaire, comme si elle cherchait à évaluer ma réaction. « Ravi de faire votre connaissance, » dit-elle, bien que son ton suggère le contraire. Elle se tourne ensuite vers Delorme avec une courbette ironique. « Monsieur Delorme. Je suppose que vous allez enfin m'expliquer ce qui s'est passé. »
+
+Delorme ajuste ses lunettes demi-lune avec un calme étudié. « Mademoiselle Vasseur, nous venons seulement d'être informés de votre arrivée. Si vous voulez bien vous donner la peine... » Il désigne les deux fauteuils devant son bureau.
+
+Émilie s'installe face à Delorme, posant son dossier sur ses genoux. Hugo et moi échangeons un regard – il a l'air d'un lapin pris dans les phares d'une voiture. Je décide de prendre les devants.
+
+« Mademoiselle Vasseur, je vais être franche avec vous : nous venons d'apprendre la disparition du testament original ce matin même. » Je marque une pause, observant sa réaction. « Maître Delorme m'a exposé la situation il y a quelques heures à peine. Nous n'avons pas encore eu le temps d'enquêter sur les circonstances de cette disparition. »
+
+Le regard d'Émilie passe de moi à Delorme et revient vers moi. « Vous n'avez pas eu le temps ? » Sa voix monte d'un ton. « Le testament a disparu depuis au moins huit mois, d'après ce que j'ai compris. Et vous ne faites rien ? »
+
+Delorme se penche en avant, joignant les mains sur son bureau – un geste qui semble calculé pour paraître rassurant. « Mademoiselle, nous agissons dans l'intérêt de la succession et des ayants droit. Une enquête hâtive pourrait... compliquer les choses. »
+
+« Complicer les choses ? » Émilie se lève d'un mouvement brusque, faisant tomber son dossier sur le parquet. Des documents s'éparpillent – je reconnais le certificat de décès d'Antoine Vasseur et des relevés de comptes bancaires. « Mon oncle est mort il y a plus d'un an, maître Delorme. Et vous me dites que vous "compliquez les choses" ? »
+
+Hugo se précipite pour ramasser les papiers, bousculant le fauteuil au passage. Je me baisse également, tendant la main vers les documents. Nos doigts se frôlent – les siens tremblent légèrement.
+
+« Mademoiselle Vasseur, » dis-je en me relevant, les documents à la main, « laissez-moi examiner ces relevés. Il se peut que nous ayons des éléments qui... »
+
+La sonnerie stridente de l'interphone m'interrompt. Delorme appuie sur un bouton, et la voix d'Inès résonne dans le bureau : « Maître, il y a une autre personne qui demande à vous voir. Elle dit que c'est urgent. »
+
+Delorme hésite une fraction de seconde avant de répondre : « Faites-la patienter, Inès. »
+
+« Elle dit que c'est important, maître. Elle insiste... » L'hésitation d'Inès est perceptible même à travers le système de sonorisation.
+
+Émilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? »
+
+**Soupçons : 1**
+
+=== CONSIGNE : RÉSUMÉ DE PAGE ===
+Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personne : qui agit, ce qui se passe, où, et ce qui change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. Réponds uniquement avec le résumé, sans titre.
+
+IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+
+## 4 · Character → SceneReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+### système
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+### message
+BIBLE DE L'UNIVERS (référence permanente) :
+Monde : Le Cabinet Delorme (test) (Mystery)
+Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
+Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
+Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
+Règles du monde et consignes, à respecter impérativement :
+1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
+2. Hugo vouvoie toujours son père devant Claire.
+3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
+Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
+Prologue (ce qui précède la page 1, déjà connu du lecteur) :
+Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
+Personnages :
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+Lieux :
+- Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
+- Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
+- Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+
+RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
+CHAPITRE EN COURS, PAGE PAR PAGE :
+- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
+
+La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
+
+Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
+- Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
+
+**Soupçons : 0**
+- Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
+
+**Soupçons : 0**
+- Page 3 : Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.
+
+**Soupçons : 1**
+- Page 4 : Émilie Vasseur entre dans le bureau de Maître Delorme et se présente comme la nièce d'Antoine Vasseur, exigeant des explications sur la disparition du testament original qui lui aurait légué le mas familial selon ses dires. Elle a reçu un courrier du greffe l'informant que seul un testament en copie certifiée est disponible, ce qui contredit les promesses de son oncle. Claire et Delorme échangent un regard tandis qu'Émilie demande des comptes sur la disparition du document et les intentions du cabinet pour le retrouver.
+
+**Soupçons : 1**
+
+FIN DE LA PAGE PRÉCÉDENTE :
+...cusation. « On m'a dit que je trouverais ici les notaires en charge de la succession de mon oncle Antoine. »
+
+Elle fait un pas en avant, ignorant délibérément Hugo pour s'adresser directement à Delorme. « Monsieur Delorme, j'ai reçu un courrier du greffe ce matin. Ils m'informent que le testament original n'est pas disponible pour l'apurement définitif de la succession. Que je dois me contenter d'une copie certifiée. »
+
+Sa mâchoire se serre. « Mon oncle m'avait promis qu'il me léguerait le mas familial. Or, d'après cette copie, je ne reçois que des bricoles – des livres anciens et un service en argent que je n'ai jamais vu de ma vie. L'essentiel de ses biens va à des œuvres dont il n'a jamais parlé, et à une "personne désignée dans le testament original". »
+
+Elle se tourne vers moi, son regard direct. « Vous êtes Claire Morel, c'est bien ça ? La nouvelle associée ? Je me suis renseignée. » Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. »
+
+Derrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur.
+
+**Soupçons : 1**
+
+INTENTION DU JOUEUR POUR CETTE PAGE :
+Poursuis naturellement le récit, sans changer de direction.
+
+DERNIÈRE PAGE :
+Je me compose un visage professionnel et tends la main vers Émilie Vasseur.
+
+« Maître Claire Morel, associée du cabinet », dis-je en serrant sa main – elle a une poigne ferme, sans excès. Derrière elle, j'entends Hugo s'affairer nerveusement avec les documents qu'il n'a toujours pas rangés.
+
+Émilie maintient mon regard un instant de plus que nécessaire, comme si elle cherchait à évaluer ma réaction. « Ravi de faire votre connaissance, » dit-elle, bien que son ton suggère le contraire. Elle se tourne ensuite vers Delorme avec une courbette ironique. « Monsieur Delorme. Je suppose que vous allez enfin m'expliquer ce qui s'est passé. »
+
+Delorme ajuste ses lunettes demi-lune avec un calme étudié. « Mademoiselle Vasseur, nous venons seulement d'être informés de votre arrivée. Si vous voulez bien vous donner la peine... » Il désigne les deux fauteuils devant son bureau.
+
+Émilie s'installe face à Delorme, posant son dossier sur ses genoux. Hugo et moi échangeons un regard – il a l'air d'un lapin pris dans les phares d'une voiture. Je décide de prendre les devants.
+
+« Mademoiselle Vasseur, je vais être franche avec vous : nous venons d'apprendre la disparition du testament original ce matin même. » Je marque une pause, observant sa réaction. « Maître Delorme m'a exposé la situation il y a quelques heures à peine. Nous n'avons pas encore eu le temps d'enquêter sur les circonstances de cette disparition. »
+
+Le regard d'Émilie passe de moi à Delorme et revient vers moi. « Vous n'avez pas eu le temps ? » Sa voix monte d'un ton. « Le testament a disparu depuis au moins huit mois, d'après ce que j'ai compris. Et vous ne faites rien ? »
+
+Delorme se penche en avant, joignant les mains sur son bureau – un geste qui semble calculé pour paraître rassurant. « Mademoiselle, nous agissons dans l'intérêt de la succession et des ayants droit. Une enquête hâtive pourrait... compliquer les choses. »
+
+« Complicer les choses ? » Émilie se lève d'un mouvement brusque, faisant tomber son dossier sur le parquet. Des documents s'éparpillent – je reconnais le certificat de décès d'Antoine Vasseur et des relevés de comptes bancaires. « Mon oncle est mort il y a plus d'un an, maître Delorme. Et vous me dites que vous "compliquez les choses" ? »
+
+Hugo se précipite pour ramasser les papiers, bousculant le fauteuil au passage. Je me baisse également, tendant la main vers les documents. Nos doigts se frôlent – les siens tremblent légèrement.
+
+« Mademoiselle Vasseur, » dis-je en me relevant, les documents à la main, « laissez-moi examiner ces relevés. Il se peut que nous ayons des éléments qui... »
+
+La sonnerie stridente de l'interphone m'interrompt. Delorme appuie sur un bouton, et la voix d'Inès résonne dans le bureau : « Maître, il y a une autre personne qui demande à vous voir. Elle dit que c'est urgent. »
+
+Delorme hésite une fraction de seconde avant de répondre : « Faites-la patienter, Inès. »
+
+« Elle dit que c'est important, maître. Elle insiste... » L'hésitation d'Inès est perceptible même à travers le système de sonorisation.
+
+Émilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? »
+
+**Soupçons : 1**
+
+=== CONSIGNE : SCÈNE ET PERSONNAGES ===
+SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 10 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur (temps compté en dates et heures).
+
+PERSONNAGES CONNUS QUI APPARAISSENT DANS LA PAGE :
+- Claire Morel (aussi : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. | apparence : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
+- Paul Delorme (aussi : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. | apparence : haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune | personnalité : assurance 80, méfiance 60, honnêteté 30, tendresse 35, colère 25, loyauté 70
+- Hugo Delorme (aussi : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. | apparence : haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne | personnalité : assurance 30, méfiance 45, honnêteté 70, tendresse 55, colère 15, loyauté 80
+- Inès Barre (aussi : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. | apparence : haut = gilet en laine prune ; bas = jupe droite noire ; chaussures = ballerines ; cheveux = roux, coupés au carré ; accessoires = un casque d'interphone | personnalité : assurance 65, méfiance 55, honnêteté 60, tendresse 50, colère 20, loyauté 75
+- Antoine Vasseur — Ancien associé du cabinet Delorme, décédé l'an dernier | apparence : haut = ? ; bas = ? ; chaussures = ? ; cheveux = ? ; accessoires = ? | personnalité : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
+- Mademoiselle Vasseur — Nièce et héritière d'Antoine Vasseur | apparence : haut = ? ; bas = ? ; chaussures = ? ; cheveux = ? ; accessoires = ? | personnalité : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
+- Émilie Vasseur — nièce et héritière d'Antoine Vasseur | apparence : haut = ? ; bas = ? ; chaussures = ? ; cheveux = ? ; accessoires = ? | personnalité : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
+
+AUTRES PERSONNAGES CONNUS, ABSENTS DE LA PAGE : Hélène Morel.
+CHAMPS D'APPARENCE PERMIS : haut, bas, chaussures, cheveux, accessoires.
+TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : assurance, méfiance, honnêteté, tendresse, colère, loyauté.
+
+Rends ce que la DERNIÈRE PAGE montre ou change. Le code compare avec les fiches et vérifie tout : une proposition dont le passage cité ne figure pas mot pour mot dans la page est rejetée.
+« Scene » :
+- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page depuis la fin de la précédente : le temps que prennent ses actions (quelques échanges ou une exploration : de 5 minutes à une heure ; jamais 0) ; un saut annoncé (« trois semaines plus tard ») se compte en entier ;
+- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), d'après les indices de la page (soleil haut : midi ; lampes allumées, obscurité : soir ou nuit), même s'il ne change pas ;
+- « Place » : le lieu à la fin de la page ;
+- « Present » : les personnages présents à la fin de la page, sous leur nom de fiche.
+« Updates » : seulement les personnages connus qui apparaissent dans la page, sous leur nom de fiche exact :
+- « Evolution » : une phrase sur où il en est, vide si rien ne change ;
+- « NewFacts » : 0 à 3 faits nouveaux et marquants, jamais un fait déjà listé ;
+- « NewAliases » : un nom que la page lui donne pour la première fois ;
+- « Gestures » : chaque geste ou constat de la page sur ce qu'il PORTE ou sur son apparence qui est NOUVEAU ou DIFFÉRENT de la fiche ci-dessus, dans l'ordre de la page, même un détail (un objet déjà noté et toujours porté ne se répète pas ; un objet tenu, utilisé ou posé à côté de lui n'est pas porté) : « Field » (un champ permis ; gants, lunettes, sac, chapeau, ceinture vont dans « accessoires » s'il existe), « Item » (l'objet, court : « gants de laine »), « Action » : « met » (il le porte, l'enfile, ou la page le montre porté), « retire » (il l'enlève, le range, le perd) ou « change » (pour cheveux, maquillage, style… : la nouvelle valeur remplace l'ancienne) — UN seul de ces trois mots, jamais un autre verbe ; retirer puis remettre, ce sont deux gestes —, et « Proof » : le passage EXACT de la page qui le montre et qui nomme l'objet ;
+- « TraitShifts » : pour un trait déjà noté, un écart de -5 à +5, seulement si la page le montre vraiment, avec « Reason » et « Proof » (passage exact) ;
+- « InitialTraits » : pour un personnage pas encore rencontré ou un trait sans note, sa note de 0 à 100, seulement si la page la laisse deviner.
+« Newcomers » : les personnes ou créatures qui apparaissent pour la première fois (jamais un lieu, jamais un objet, jamais un personnage connu sous un autre nom) : « Name », « Role », « Summary » (une phrase), « Proof » (le passage exact où il apparaît), « Gestures » et « InitialTraits » d'après la page.
+Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne montre pas.
+
+IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+
+## 5 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+### système
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+### message
+BIBLE DE L'UNIVERS (référence permanente) :
+Monde : Le Cabinet Delorme (test) (Mystery)
+Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
+Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
+Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
+Règles du monde et consignes, à respecter impérativement :
+1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
+2. Hugo vouvoie toujours son père devant Claire.
+3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
+Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
+Prologue (ce qui précède la page 1, déjà connu du lecteur) :
+Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
+Personnages :
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+Lieux :
+- Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
+- Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
+- Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+
+RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
+CHAPITRE EN COURS, PAGE PAR PAGE :
+- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
+
+La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
+
+Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
+- Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
+
+**Soupçons : 0**
+- Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
+
+**Soupçons : 0**
+- Page 3 : Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.
+
+**Soupçons : 1**
+- Page 4 : Émilie Vasseur entre dans le bureau de Maître Delorme et se présente comme la nièce d'Antoine Vasseur, exigeant des explications sur la disparition du testament original qui lui aurait légué le mas familial selon ses dires. Elle a reçu un courrier du greffe l'informant que seul un testament en copie certifiée est disponible, ce qui contredit les promesses de son oncle. Claire et Delorme échangent un regard tandis qu'Émilie demande des comptes sur la disparition du document et les intentions du cabinet pour le retrouver.
+
+**Soupçons : 1**
+
+FIN DE LA PAGE PRÉCÉDENTE :
+...cusation. « On m'a dit que je trouverais ici les notaires en charge de la succession de mon oncle Antoine. »
+
+Elle fait un pas en avant, ignorant délibérément Hugo pour s'adresser directement à Delorme. « Monsieur Delorme, j'ai reçu un courrier du greffe ce matin. Ils m'informent que le testament original n'est pas disponible pour l'apurement définitif de la succession. Que je dois me contenter d'une copie certifiée. »
+
+Sa mâchoire se serre. « Mon oncle m'avait promis qu'il me léguerait le mas familial. Or, d'après cette copie, je ne reçois que des bricoles – des livres anciens et un service en argent que je n'ai jamais vu de ma vie. L'essentiel de ses biens va à des œuvres dont il n'a jamais parlé, et à une "personne désignée dans le testament original". »
+
+Elle se tourne vers moi, son regard direct. « Vous êtes Claire Morel, c'est bien ça ? La nouvelle associée ? Je me suis renseignée. » Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. »
+
+Derrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur.
+
+**Soupçons : 1**
+
+INTENTION DU JOUEUR POUR CETTE PAGE :
+Poursuis naturellement le récit, sans changer de direction.
+
+DERNIÈRE PAGE :
+Je me compose un visage professionnel et tends la main vers Émilie Vasseur.
+
+« Maître Claire Morel, associée du cabinet », dis-je en serrant sa main – elle a une poigne ferme, sans excès. Derrière elle, j'entends Hugo s'affairer nerveusement avec les documents qu'il n'a toujours pas rangés.
+
+Émilie maintient mon regard un instant de plus que nécessaire, comme si elle cherchait à évaluer ma réaction. « Ravi de faire votre connaissance, » dit-elle, bien que son ton suggère le contraire. Elle se tourne ensuite vers Delorme avec une courbette ironique. « Monsieur Delorme. Je suppose que vous allez enfin m'expliquer ce qui s'est passé. »
+
+Delorme ajuste ses lunettes demi-lune avec un calme étudié. « Mademoiselle Vasseur, nous venons seulement d'être informés de votre arrivée. Si vous voulez bien vous donner la peine... » Il désigne les deux fauteuils devant son bureau.
+
+Émilie s'installe face à Delorme, posant son dossier sur ses genoux. Hugo et moi échangeons un regard – il a l'air d'un lapin pris dans les phares d'une voiture. Je décide de prendre les devants.
+
+« Mademoiselle Vasseur, je vais être franche avec vous : nous venons d'apprendre la disparition du testament original ce matin même. » Je marque une pause, observant sa réaction. « Maître Delorme m'a exposé la situation il y a quelques heures à peine. Nous n'avons pas encore eu le temps d'enquêter sur les circonstances de cette disparition. »
+
+Le regard d'Émilie passe de moi à Delorme et revient vers moi. « Vous n'avez pas eu le temps ? » Sa voix monte d'un ton. « Le testament a disparu depuis au moins huit mois, d'après ce que j'ai compris. Et vous ne faites rien ? »
+
+Delorme se penche en avant, joignant les mains sur son bureau – un geste qui semble calculé pour paraître rassurant. « Mademoiselle, nous agissons dans l'intérêt de la succession et des ayants droit. Une enquête hâtive pourrait... compliquer les choses. »
+
+« Complicer les choses ? » Émilie se lève d'un mouvement brusque, faisant tomber son dossier sur le parquet. Des documents s'éparpillent – je reconnais le certificat de décès d'Antoine Vasseur et des relevés de comptes bancaires. « Mon oncle est mort il y a plus d'un an, maître Delorme. Et vous me dites que vous "compliquez les choses" ? »
+
+Hugo se précipite pour ramasser les papiers, bousculant le fauteuil au passage. Je me baisse également, tendant la main vers les documents. Nos doigts se frôlent – les siens tremblent légèrement.
+
+« Mademoiselle Vasseur, » dis-je en me relevant, les documents à la main, « laissez-moi examiner ces relevés. Il se peut que nous ayons des éléments qui... »
+
+La sonnerie stridente de l'interphone m'interrompt. Delorme appuie sur un bouton, et la voix d'Inès résonne dans le bureau : « Maître, il y a une autre personne qui demande à vous voir. Elle dit que c'est urgent. »
+
+Delorme hésite une fraction de seconde avant de répondre : « Faites-la patienter, Inès. »
+
+« Elle dit que c'est important, maître. Elle insiste... » L'hésitation d'Inès est perceptible même à travers le système de sonorisation.
+
+Émilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? »
+
+**Soupçons : 1**
+
+=== CONSIGNE : CHOIX ===
+Le joueur incarne Claire Morel : chaque suite est une action de Claire Morel.
+Écris les descriptions à la première personne, comme le récit (« je »), jamais « tu » ni « vous ».
+Propose EXACTEMENT 3 suites possibles à la dernière page, nettement différentes les unes des autres, sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :
+- « Text » : l'action, à l'infinitif, 8 à 15 mots ;
+- « Description » : la conséquence pressentie, intrigante, 15 à 25 mots.
+Si la bible fixe un objectif à l'histoire, au moins une des trois suites doit en rapprocher le récit.
+Adapte le ton à celui du récit.
+
+IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+

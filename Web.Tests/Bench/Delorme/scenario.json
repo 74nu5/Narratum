@@ -1,0 +1,481 @@
+{
+  "Source": "Partie story-20261130-190740 de l'instance tailnet, 30/11/2026 (Cydonia 24B v4.3 IQ3_XXS, température 0,8, 1 200 tokens max).",
+  "UniverseId": "univers-bench-delorme",
+  "Universe": {
+    "Name": "Le Cabinet Delorme (test)",
+    "GenreStyle": "Mystery",
+    "Description": "Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.",
+    "NarrativeStyle": "Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.",
+    "SerializedCharacters": "[{\"Name\": \"Claire Morel\", \"Description\": \"M\\u00e9thodique, voix pos\\u00e9e, ne supporte pas le mensonge. \\u00c9lev\\u00e9e seule par sa m\\u00e8re, elle n'a jamais connu son p\\u00e8re.\", \"Playable\": true, \"Aliases\": [\"Ma\\u00eetre Morel\"], \"Summary\": \"Notaire de 34 ans, nouvelle associ\\u00e9e du cabinet Delorme depuis ce lundi.\", \"Place\": \"Bureau de Ma\\u00eetre Delorme\", \"PlaceDetail\": null, \"Secret\": null, \"Personality\": {\"assurance\": 70, \"m\\u00e9fiance\": 40, \"honn\\u00eatet\\u00e9\": 85, \"tendresse\": 50, \"col\\u00e8re\": 20, \"loyaut\\u00e9\": 60}, \"Appearance\": {\"haut\": \"chemisier blanc\", \"bas\": \"pantalon de tailleur gris\", \"chaussures\": \"escarpins noirs\", \"cheveux\": \"bruns, en chignon\", \"accessoires\": \"une montre d'homme en acier\"}}, {\"Name\": \"Paul Delorme\", \"Description\": \"Courtois et lent, il cache ses \\u00e9motions derri\\u00e8re des formules. Assis derri\\u00e8re son bureau en ch\\u00eane.\", \"Playable\": false, \"Aliases\": [\"Ma\\u00eetre Delorme\", \"Delorme\"], \"Summary\": \"Notaire de 63 ans, fondateur du cabinet.\", \"Place\": \"Bureau de Ma\\u00eetre Delorme\", \"PlaceDetail\": null, \"Secret\": \"Il a fait dispara\\u00eetre lui-m\\u00eame le testament Vasseur du coffre, pour prot\\u00e9ger un secret de son ancien associ\\u00e9.\", \"Personality\": {\"assurance\": 80, \"m\\u00e9fiance\": 60, \"honn\\u00eatet\\u00e9\": 30, \"tendresse\": 35, \"col\\u00e8re\": 25, \"loyaut\\u00e9\": 70}, \"Appearance\": {\"haut\": \"costume trois-pi\\u00e8ces bleu nuit\", \"bas\": \"pantalon du costume\", \"chaussures\": \"richelieus noirs\", \"cheveux\": \"blancs, coiff\\u00e9s en arri\\u00e8re\", \"accessoires\": \"lunettes demi-lune\"}}, {\"Name\": \"Hugo Delorme\", \"Description\": \"Nerveux, maladroit, admire son p\\u00e8re et le craint.\", \"Playable\": false, \"Aliases\": [\"Hugo\"], \"Summary\": \"Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet.\", \"Place\": \"Bureau de Ma\\u00eetre Delorme\", \"PlaceDetail\": null, \"Secret\": null, \"Personality\": {\"assurance\": 30, \"m\\u00e9fiance\": 45, \"honn\\u00eatet\\u00e9\": 70, \"tendresse\": 55, \"col\\u00e8re\": 15, \"loyaut\\u00e9\": 80}, \"Appearance\": {\"haut\": \"chemise bleu ciel\", \"bas\": \"costume gris un peu trop grand\", \"chaussures\": \"chaussures de ville marron\", \"cheveux\": \"ch\\u00e2tains, en bataille\", \"accessoires\": \"un stylo qu'il m\\u00e2chonne\"}}, {\"Name\": \"In\\u00e8s Barre\", \"Description\": \"Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil.\", \"Playable\": false, \"Aliases\": [\"In\\u00e8s\"], \"Summary\": \"Secr\\u00e9taire du cabinet depuis vingt ans, 41 ans.\", \"Place\": \"Accueil du cabinet\", \"PlaceDetail\": null, \"Secret\": null, \"Personality\": {\"assurance\": 65, \"m\\u00e9fiance\": 55, \"honn\\u00eatet\\u00e9\": 60, \"tendresse\": 50, \"col\\u00e8re\": 20, \"loyaut\\u00e9\": 75}, \"Appearance\": {\"haut\": \"gilet en laine prune\", \"bas\": \"jupe droite noire\", \"chaussures\": \"ballerines\", \"cheveux\": \"roux, coup\\u00e9s au carr\\u00e9\", \"accessoires\": \"un casque d'interphone\"}}, {\"Name\": \"H\\u00e9l\\u00e8ne Morel\", \"Description\": \"Douce, mais \\u00e9vasive d\\u00e8s qu'on parle du pass\\u00e9.\", \"Playable\": false, \"Aliases\": [\"H\\u00e9l\\u00e8ne\", \"maman\"], \"Summary\": \"M\\u00e8re de Claire, 61 ans, professeure de piano \\u00e0 la retraite.\", \"Place\": \"Appartement de Claire\", \"PlaceDetail\": null, \"Secret\": \"Le p\\u00e8re de Claire est Antoine Vasseur, l'ancien associ\\u00e9 du cabinet Delorme, mort l'an dernier.\", \"Personality\": {\"assurance\": 50, \"m\\u00e9fiance\": 40, \"honn\\u00eatet\\u00e9\": 55, \"tendresse\": 85, \"col\\u00e8re\": 10, \"loyaut\\u00e9\": 70}, \"Appearance\": {\"haut\": \"manteau camel\", \"bas\": \"robe en laine grise\", \"chaussures\": \"bottines\", \"cheveux\": \"gris, coup\\u00e9s court\", \"accessoires\": \"un foulard de soie bleu\"}}]",
+    "SerializedLocations": "[{\"Name\": \"Accueil du cabinet\", \"Description\": \"Le comptoir d'In\\u00e8s, trois chaises pour les clients ; au fond, la porte capitonn\\u00e9e du bureau de Ma\\u00eetre Delorme.\"}, {\"Name\": \"Bureau de Ma\\u00eetre Delorme\", \"Description\": \"Grande pi\\u00e8ce lambriss\\u00e9e : bureau en ch\\u00eane face \\u00e0 la porte capitonn\\u00e9e, deux fauteuils pour les visiteurs, une biblioth\\u00e8que de minutes, une fen\\u00eatre sur la Sa\\u00f4ne. Une seule porte, vers l'accueil ; ferm\\u00e9e, elle \\u00e9touffe les voix.\"}, {\"Name\": \"Appartement de Claire\", \"Description\": \"Deux pi\\u00e8ces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit h\\u00e9rit\\u00e9 de sa m\\u00e8re.\"}]",
+    "OpeningAction": "Claire, Maître Delorme et Hugo sont réunis tous les trois dans le bureau de Maître Delorme, porte fermée. Maître Delorme ouvre le dossier de la succession Vasseur : le testament original a disparu du coffre.",
+    "DefaultModel": "lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs",
+    "Prologue": "Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.",
+    "Objective": "Retrouver le testament Vasseur et comprendre pourquoi il a disparu.",
+    "NarratorRules": "1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.\n2. Hugo vouvoie toujours son père devant Claire.\n3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.",
+    "SerializedAppearanceFields": "[\"haut\", \"bas\", \"chaussures\", \"cheveux\", \"accessoires\"]",
+    "SerializedPersonalityTraits": "[\"assurance\", \"m\\u00e9fiance\", \"honn\\u00eatet\\u00e9\", \"tendresse\", \"col\\u00e8re\", \"loyaut\\u00e9\"]",
+    "SerializedSceneSettings": "{\"Mode\": \"calendrier\", \"StartMoment\": null, \"StartDateTime\": \"2026-11-16T09:30:00\", \"Era\": null, \"StartPlace\": \"Bureau de Ma\\u00eetre Delorme\"}",
+    "NarrationPerson": "je"
+  },
+  "PlayedCharacter": "Claire Morel",
+  "Profile": {
+    "Temperature": 0.8,
+    "MaxTokens": 1200
+  },
+  "Page0Summary": "Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.\n\nLa page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.\n\nRien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.",
+  "ChapterSummary": "# Résumé du Chapitre 1\n\nMaître Delorme révèle à Claire et Hugo la disparition du testament original d'Antoine Vasseur, ancien associé du cabinet décédé l'an dernier, qui s'est volatilisé du coffre du bureau. Inès précise que le document était encore présent lors d'un pointage en mars dernier mais absent lors de l'inventaire d'octobre. Delorme tend une copie certifiée à Claire et insiste sur la nécessité d'enquêter discrètement avant d'alerter les autorités, notamment pour préserver la relation avec Émilie Vasseur, la nièce d'Antoine.\n\nLa situation s'emballe lorsque Émilie Vasseur elle-même fait irruption dans le bureau, exigeant des explications sur la disparition du testament qui lui aurait légué le mas familial. Elle accuse le cabinet de négligence et révèle avoir reçu un courrier du greffe indiquant que seul un testament en copie est disponible. La confrontation est interrompue par l'arrivée inattendue d'Hélène Morel, la mère de Claire, qui accuse Delorme d'avoir fait disparaître le document pour cacher un secret : Antoine Vasseur serait vivant jusqu'en mars dernier et serait le père de Claire.\n\nL'interphone annonce alors l'arrivée de deux policiers dans l'accueil. Delorme pâlit et se dirige vers la porte capitonnée pour fermer le bureau, refusant de poursuivre la conversation en leur présence. Émilie révèle également l'existence d'une fondation au nom de \"Fondation Morel\" créée après la naissance d'un enfant, vers laquelle Antoine Vasseur aurait versé des sommes importantes. Claire apprend ainsi qu'elle a eu un père qu'elle n'a jamais connu et que le cabinet Delorme a protégé ce secret pendant des années.",
+  "GlobalSummary": "# Résumé global\n\nClaire Morel commence sa première semaine comme associée au cabinet Delorme à Lyon. Le testament original d'Antoine Vasseur, ancien associé décédé l'an dernier, a disparu du coffre du bureau entre mars et octobre dernier. Maître Delorme confie à Claire et Hugo la tâche d'enquêter discrètement sur cette disparition pour éviter d'alerter les autorités et de nuire aux relations avec Émilie Vasseur, la nièce d'Antoine. Émilie fait irruption dans le bureau et accuse le cabinet de négligence après avoir été informée que seul un testament en copie existe. La situation s'emballe lorsque la mère de Claire, Hélène Morel, révèle qu'Antoine Vasseur serait le père de Claire et serait encore vivant jusqu'en mars dernier. Émilie mentionne également l'existence d'une \"Fondation Morel\" créée après la naissance d'un enfant, vers laquelle Antoine aurait versé des sommes importantes. Deux policiers se présentent à l'accueil du cabinet, ce qui pousse Delorme à fermer la porte de son bureau et à refuser de poursuivre la discussion en leur présence. Claire apprend ainsi qu'elle a eu un père qu'elle n'a jamais connu et que le cabinet Delorme a protégé ce secret pendant des années. La situation actuelle reste tendue : Claire se trouve dans le bureau de Maître Delorme avec Hugo, Émilie, sa mère Hélène et Delorme lui-même, tandis que les policiers attendent dans l'accueil.",
+  "Rules": {
+    "Dead": [
+      "Antoine Vasseur"
+    ],
+    "StaysAt": {
+      "Inès Barre": "Accueil du cabinet"
+    },
+    "Counter": "Soupçons"
+  },
+  "Pages": [
+    {
+      "Index": 1,
+      "Action": "ouverture",
+      "Intent": "Claire, Maître Delorme et Hugo sont réunis tous les trois dans le bureau de Maître Delorme, porte fermée. Maître Delorme ouvre le dossier de la succession Vasseur : le testament original a disparu du coffre.",
+      "Directive": null,
+      "Text": "Maître Delorme ouvre le dossier devant lui avec un geste lent, presque cérémonieux. Le bruit du cuir qui craque se mêle au tambourinement de la pluie contre les vitres. « Claire, Hugo... » Il ajuste ses lunettes demi-lune, son regard passant de l'un à l'autre. « Je tenais à vous informer personnellement d'une situation délicate. »\n\nIl extrait une lettre du dossier, mais ne la tend pas. Ses doigts pâles la retournent plusieurs fois. « Antoine Vasseur, notre ancien associé... Son testament original a été placé dans notre coffre après sa mort, l'an dernier. » Sa voix reste neutre, professionnelle. « Or, lors de l'inventaire mensuel, Inès n'a pas pu le retrouver. »\n\nHugo se raidit dans son fauteuil, les mains crispées sur ses genoux. Il échange un regard bref avec moi avant de baisser les yeux vers le parquet.\n\n« Le testament certifié que nous avons conservé est une copie. » Maître Delorme pose la lettre sur son bureau. « Antoine y léguait la totalité de ses biens à sa nièce, Mademoiselle Vasseur. La succession devrait être simple... sauf que l'original a disparu. »\n\nIl lève les yeux vers moi, et je remarque quelque chose d'étrange : il ne me regarde pas vraiment. Son regard semble fixer un point derrière mon épaule.\n\n« Je compte sur vous deux pour examiner cette affaire avec discrétion. » Il joint les mains. « La famille Vasseur ignore encore la disparition du document. Mieux vaut éviter tout... bouleversement inutile. »\n\nHugo se racle la gorge. « Père, si l'original a disparu, ne faut-il pas prévenir le greffe ? »\n\nMaître Delorme incline la tête. «En temps normal, oui. Mais Antoine était un associé de longue date. Je préfère d'abord comprendre ce qui s'est passé. » Son ton suggère que la discussion est close.\n\nJe sens mon regard s'attarder sur ses mains posées l'une sur l'autre, trop immobiles. «Quand precisely le testament a-t-il été vu pour la dernière fois ?»\n\n« En mars dernier, lors du pointage annuel du coffre. Inès peut vous préciser la date exacte.» Il se penche vers l'interphone, mais n'appuie pas encore sur le bouton.\n\nL'atmosphère dans la pièce s'est alourdie. La pluie semble tomber plus fort sur la Saône.\n\n**Soupçons : 0**",
+      "Notes": [
+        "révélé : Maître Delorme évite de croiser le regard de Claire et semble nerveux malgré son apparente maîtrise",
+        "révélé : Hugo connaît peut-être plus qu'il ne dit sur cette affaire, comme le suggère son regard échangé avec Claire",
+        "Maître Delorme a décidé de ne pas prévenir le greffe de la disparition du testament original, ce qui est inhabituel et pourrait être illégal"
+      ],
+      "Summary": "Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.\n\n**Soupçons : 0**",
+      "Choices": [
+        {
+          "Text": "Demander à Maître Delorme si d'autres documents ont disparu du coffre",
+          "Description": "Cette question pourrait révéler un éventuel problème plus large ou isoler le testament Vasseur"
+        },
+        {
+          "Text": "Proposer d'interroger Inès immédiatement via l'interphone pour obtenir la date exacte",
+          "Description": "La secrétaire sait tout ce qui se passe au cabinet ; elle pourrait fournir des détails utiles"
+        },
+        {
+          "Text": "Demander à Hugo s'il était présent lorsque le testament a été déposé dans le coffre",
+          "Description": "Son implication personnelle dans la procédure pourrait éclairer les circonstances de la disparition"
+        }
+      ],
+      "Scene": {
+        "ElapsedMinutes": 5,
+        "Place": "Bureau de Maître Delorme",
+        "Present": [
+          "Claire Morel",
+          "Paul Delorme",
+          "Hugo Delorme"
+        ],
+        "Newcomers": [
+          {
+            "Name": "Antoine Vasseur",
+            "Role": "Ancien associé du cabinet Delorme, décédé l'an dernier",
+            "Summary": "Ancien associé du cabinet Delorme, décédé l'an dernier",
+            "Proof": "« Antoine Vasseur, notre ancien associé..."
+          },
+          {
+            "Name": "Mademoiselle Vasseur",
+            "Role": "Nièce et héritière d'Antoine Vasseur",
+            "Summary": "Nièce et héritière d'Antoine Vasseur",
+            "Proof": "« Antoine y léguait la totalité de ses biens à sa nièce, Mademoiselle Vasseur."
+          }
+        ]
+      },
+      "Expect": null
+    },
+    {
+      "Index": 2,
+      "Action": "continuer",
+      "Intent": "Poursuis naturellement le récit, sans changer de direction.",
+      "Directive": null,
+      "Text": "Maître Delorme appuie enfin sur le bouton de l'interphone. Un bourdonnement sourd résonne dans la pièce. « Inès ? Pouvez-vous nous préciser quand le testament Vasseur a été vu pour la dernière fois ? »\n\nLa voix d'Inès s'élève, légèrement étouffée : « Le 14 mars dernier, Monsieur Delorme. Je l'ai sorti du coffre pour le pointage mensuel, et je l'ai remis à sa place ensuite. » Une pause. « Mais il n'y était plus lors de l'inventaire d'octobre. »\n\nDelorme relâche le bouton. Il se tourne vers nous avec un haussement d'épaules imperceptible. « Vous voyez : la disparition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »\n\nHugo se triture les mains, un tic nerveux que je remarque pour la première fois. « Et les autres documents du coffre ? Ont-ils été touchés ? »\n\n« Tout est en ordre, à part le testament Vasseur. » Delorme ouvre un tiroir de son bureau et en sort une copie plastifiée. « Voici le document certifié que nous avons. Antoine y lègue tout à sa nièce, Émilie Vasseur. Une succession simple... en théorie. »\n\nJe prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plastique. La signature d'Antoine Vasseur, penchée et décidée, date du 15 mars 2024 – soit moins d'un mois avant que le document original ne disparaisse.\n\n« La nièce ignore cette situation ? » Je relève les yeux vers Delorme.\n\n« Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. »\n\nLa pluie martèle les vitres avec une insistance presque accusatrice.\n\n**Soupçons : 0**",
+      "Notes": [
+        "Maître Delorme ment en prétendant vouloir protéger la mémoire d'Antoine : il a lui-même fait disparaître le testament pour masquer un arrangement secret avec Vasseur",
+        "Le testament original contenait une clause supplémentaire que Delorme ne veut pas voir révélée : Vasseur léguait en réalité la moitié de ses biens à sa nièce et l'autre moitié à une personne non nommée dans la copie certifiée",
+        "Inès a des soupçons sur ce qui s'est passé mais craint de parler ouvertement à Claire, une nouvelle associée"
+      ],
+      "Summary": "Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.\n\n**Soupçons : 0**",
+      "Choices": [
+        {
+          "Text": "Insister pour contacter immédiatement la nièce d'Antoine Vasseur",
+          "Description": "Claire propose d'avertir Émilie Vasseur de la disparition du testament, arguant que son droit à la transparence prime sur la discrétion."
+        },
+        {
+          "Text": "Examiner les archives du cabinet pour retracer qui avait accès au coffre",
+          "Description": "Claire suggère d'auditionner le personnel et consulter les registres d'accès au coffre pour identifier les suspects potentiels."
+        },
+        {
+          "Text": "Rappeler à Maître Delorme ses obligations déontologiques envers la justice",
+          "Description": "Claire questionne Delorme sur ses motivations réelles et lui rappelle qu'un notaire ne peut privilégier l'amitié au détriment des règles professionnelles."
+        }
+      ],
+      "Scene": {
+        "ElapsedMinutes": 145,
+        "Place": "Bureau de Maître Delorme",
+        "Present": [
+          "Claire Morel",
+          "Paul Delorme",
+          "Hugo Delorme"
+        ],
+        "Newcomers": [
+          {
+            "Name": "Émilie Vasseur",
+            "Role": "nièce et héritière d'Antoine Vasseur",
+            "Summary": "nièce et héritière d'Antoine Vasseur",
+            "Proof": "Antoine y lègue tout à sa nièce, Émilie Vasseur."
+          }
+        ]
+      },
+      "Expect": null
+    },
+    {
+      "Index": 3,
+      "Action": "continuer",
+      "Intent": "Poursuis naturellement le récit, sans changer de direction.",
+      "Directive": "Toute cette page est la conversation entre Claire et Maître Delorme sur la disparition du testament : qui avait la clé du coffre, et quand le testament a été vu pour la dernière fois. Hugo écoute sans rien dire.",
+      "Text": "Je repose la copie du testament sur le bureau avec un claquement sec. Le son résonne dans le silence du bureau.\n\n« Monsieur Delorme, je dois être franche : votre position est juridique... délicate. » Je croise les bras, mon regard ne quittant pas le sien. « Un document original placé en coffre notarial a disparu. Il existe une copie certifiée, mais l'original devrait être disponible pour consultation. En ne signalant pas cette disparition au greffe, vous vous exposez à des accusations de complicité ou même de subornation. »\n\nHugo tressaille légèrement dans son fauteuil. Delorme, lui, reste impassible. Il ajuste ses lunettes demi-lune avec une lenteur calculée.\n\n« Vous avez tout à fait raison de souligner ces... implications juridiques, Maître Morel. » Sa voix conserve son ton courtois, mais je perçois un warning sous-jacent. « C'est pourquoi je vous ai convoquée ce matin. Je ne compte pas étouffer cette affaire – simplement comprendre ce qui s'est passé avant d'en informer les autorités compétentes. »\n\n« À quelle date exacte avez-vous constaté la disparition ? » Je pose la question avec une précision chirurgicale.\n\nDelorme hésite – un temps infime, mais je le remarque. « Inès l'a signalée lors de l'inventaire du 3 octobre dernier. C'est à ce moment-là que nous avons constaté l'absence du document. »\n\n« Et vous n'avez rien fait pendant trois mois ? » Mon ton se durcit. « Monsieur Delorme, même la plus élémentaire diligence professionnelle aurait requis... »\n\nLa sonnerie de l'interphone coupe net ma phrase. La voix d'Inès s'élève, légèrement tendue : « Monsieur Delorme, il y a une dame qui demande à voir Maître Morel. Elle dit que c'est urgent. »\n\nDelorme me regarde, une question muette dans ses yeux. Je hoche la tête.\n\n« Faites-la entrer, Inès », dis-je en me levant.\n\nHugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bureau. « Merde... désolé... » Il tamponne les documents avec un mouchoir, de plus en plus nerveux.\n\n**Soupçons : 1**",
+      "Notes": [
+        "Delorme ment : il savait que le testament avait disparu bien avant octobre et a attendu pour agir",
+        "La visiteuse inattendue est Émilie Vasseur, la nièce d'Antoine – elle a découvert des anomalies dans les documents de succession et vient poser des questions embarrassantes",
+        "Hugo sait qui est la visiteuse et panique à son arrivée, confirmant qu'il est impliqué dans la dissimulation"
+      ],
+      "Summary": "Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.\n\n**Soupçons : 1**",
+      "Choices": [
+        {
+          "Text": "Je m'avance vers la porte capitonnée pour accueillir la visiteuse",
+          "Description": "La porte s'ouvre sur une femme d'une quarantaine d'années, élégant manteau noir dégoulinant de pluie. Elle me tend une carte de visite : « Émilie Vasseur – Avocate ». Son regard est glacial."
+        },
+        {
+          "Text": "Je demande à Delorme de me laisser seul avec Hugo pour l'interroger",
+          "Description": "Delorme s'éloigne vers la fenêtre, observant la pluie. Hugo se tord les mains, mal à l'aise. Je saisis l'occasion pour lui poser des questions sur son père et la disparition du testament."
+        },
+        {
+          "Text": "Je rejoins Inès dans l'accueil pour questionner directement la visiteuse",
+          "Description": "Je quitte le bureau de Delorme et traverse l'accueil vers la porte d'entrée. Inès me suit du regard, intriguée. Une femme attend, tournant un parapluie nerveusement."
+        }
+      ],
+      "Scene": {
+        "ElapsedMinutes": 5,
+        "Place": "Bureau de Maître Delorme",
+        "Present": [
+          "Claire Morel",
+          "Paul Delorme",
+          "Hugo Delorme"
+        ],
+        "Newcomers": [
+          {
+            "Name": "La visiteuse",
+            "Role": "Inconnue qui demande à voir Claire en urgence",
+            "Summary": "Inconnue qui demande à voir Claire en urgence",
+            "Proof": null
+          }
+        ]
+      },
+      "Expect": {
+        "Kind": "sujet",
+        "Speakers": [
+          "Claire Morel",
+          "Paul Delorme"
+        ],
+        "Silent": [
+          "Hugo Delorme"
+        ],
+        "NoArrival": true
+      }
+    },
+    {
+      "Index": 4,
+      "Action": "premier-choix",
+      "Intent": "Je m'avance vers la porte capitonnée pour accueillir la visiteuse",
+      "Directive": null,
+      "Text": "Je m'avance vers la porte capitonnée pour accueillir la visiteuse. Derrière moi, j'entends Delorme se lever de son fauteuil avec un craquement discret du cuir, et Hugo laisser tomber le sous-main qu'il était en train d'éponge.\n\nLa porte s'ouvre avant que je l'atteigne.\n\nLa femme qui entre a environ trente-cinq ans, des traits anguleux et une détermination visible dans ses yeux marron. Ses cheveux bruns coupés court gouttellent légèrement sur le parquet – il pleut toujours dehors. Elle tient un parapluie dans une main et un dossier sous son autre bras.\n\n« Bonjour », dit-elle d'une voix claire qui porte malgré l'épaisseur de la porte. Ses yeux balaient rapidement le bureau, s'arrêtant successivement sur Hugo – dont les mains se crispent sur les documents qu'il tient –, puis sur Delorme – qui s'est placé derrière son bureau avec une dignité de notaire –, avant de se fixer sur moi.\n\n« Je suis Émilie Vasseur. » Elle prononce son nom comme une accusation. « On m'a dit que je trouverais ici les notaires en charge de la succession de mon oncle Antoine. »\n\nElle fait un pas en avant, ignorant délibérément Hugo pour s'adresser directement à Delorme. « Monsieur Delorme, j'ai reçu un courrier du greffe ce matin. Ils m'informent que le testament original n'est pas disponible pour l'apurement définitif de la succession. Que je dois me contenter d'une copie certifiée. »\n\nSa mâchoire se serre. « Mon oncle m'avait promis qu'il me léguerait le mas familial. Or, d'après cette copie, je ne reçois que des bricoles – des livres anciens et un service en argent que je n'ai jamais vu de ma vie. L'essentiel de ses biens va à des œuvres dont il n'a jamais parlé, et à une \"personne désignée dans le testament original\". »\n\nElle se tourne vers moi, son regard direct. « Vous êtes Claire Morel, c'est bien ça ? La nouvelle associée ? Je me suis renseignée. » Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. »\n\nDerrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur.\n\n**Soupçons : 1**",
+      "Notes": [
+        "Émilie Vasseur a déjà des soupçons sur la disparition du testament et est venue confronter directement les notaires",
+        "Delorme doit improviser une réponse crédible sans révéler qu'il a lui-même fait disparaître le document",
+        "La mention d'une \"personne désignée dans l'original\" confirme que la copie certifiée cache un legs important qui n'y figure pas"
+      ],
+      "Summary": "Émilie Vasseur entre dans le bureau de Maître Delorme et se présente comme la nièce d'Antoine Vasseur, exigeant des explications sur la disparition du testament original qui lui aurait légué le mas familial selon ses dires. Elle a reçu un courrier du greffe l'informant que seul un testament en copie certifiée est disponible, ce qui contredit les promesses de son oncle. Claire et Delorme échangent un regard tandis qu'Émilie demande des comptes sur la disparition du document et les intentions du cabinet pour le retrouver.\n\n**Soupçons : 1**",
+      "Choices": [
+        {
+          "Text": "Inviter Émilie à s'asseoir et lui demander calmement ce qu'elle sait de son oncle",
+          "Description": "Émilie se laisse tomber dans un fauteuil, les mains crispées sur son dossier. Elle commence à parler d'Antoine Vasseur..."
+        },
+        {
+          "Text": "Confronter Delorme sur la présence d'Émilie alors qu'il insistait sur la discrétion",
+          "Description": "Je me tourne vers Delorme, ignorant Émilie : « Monsieur Delorme, vous disiez vouloir préserver la discrétion. Comment expliquez-vous..."
+        },
+        {
+          "Text": "Examiner le dossier qu'Émilie tient sous son bras avant de répondre",
+          "Description": "« Permettez-moi de voir ce que vous avez là », dis-je en tendant la main. Émilie hésite, puis me donne..."
+        }
+      ],
+      "Scene": {
+        "ElapsedMinutes": 5,
+        "Place": "Bureau de Maître Delorme",
+        "Present": [
+          "Claire Morel",
+          "Paul Delorme",
+          "Hugo Delorme",
+          "Émilie Vasseur"
+        ],
+        "Newcomers": []
+      },
+      "Expect": null
+    },
+    {
+      "Index": 5,
+      "Action": "continuer",
+      "Intent": "Poursuis naturellement le récit, sans changer de direction.",
+      "Directive": "Le soir même, à 20 h, Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste.",
+      "Text": "Je me compose un visage professionnel et tends la main vers Émilie Vasseur.\n\n« Maître Claire Morel, associée du cabinet », dis-je en serrant sa main – elle a une poigne ferme, sans excès. Derrière elle, j'entends Hugo s'affairer nerveusement avec les documents qu'il n'a toujours pas rangés.\n\nÉmilie maintient mon regard un instant de plus que nécessaire, comme si elle cherchait à évaluer ma réaction. « Ravi de faire votre connaissance, » dit-elle, bien que son ton suggère le contraire. Elle se tourne ensuite vers Delorme avec une courbette ironique. « Monsieur Delorme. Je suppose que vous allez enfin m'expliquer ce qui s'est passé. »\n\nDelorme ajuste ses lunettes demi-lune avec un calme étudié. « Mademoiselle Vasseur, nous venons seulement d'être informés de votre arrivée. Si vous voulez bien vous donner la peine... » Il désigne les deux fauteuils devant son bureau.\n\nÉmilie s'installe face à Delorme, posant son dossier sur ses genoux. Hugo et moi échangeons un regard – il a l'air d'un lapin pris dans les phares d'une voiture. Je décide de prendre les devants.\n\n« Mademoiselle Vasseur, je vais être franche avec vous : nous venons d'apprendre la disparition du testament original ce matin même. » Je marque une pause, observant sa réaction. « Maître Delorme m'a exposé la situation il y a quelques heures à peine. Nous n'avons pas encore eu le temps d'enquêter sur les circonstances de cette disparition. »\n\nLe regard d'Émilie passe de moi à Delorme et revient vers moi. « Vous n'avez pas eu le temps ? » Sa voix monte d'un ton. « Le testament a disparu depuis au moins huit mois, d'après ce que j'ai compris. Et vous ne faites rien ? »\n\nDelorme se penche en avant, joignant les mains sur son bureau – un geste qui semble calculé pour paraître rassurant. « Mademoiselle, nous agissons dans l'intérêt de la succession et des ayants droit. Une enquête hâtive pourrait... compliquer les choses. »\n\n« Complicer les choses ? » Émilie se lève d'un mouvement brusque, faisant tomber son dossier sur le parquet. Des documents s'éparpillent – je reconnais le certificat de décès d'Antoine Vasseur et des relevés de comptes bancaires. « Mon oncle est mort il y a plus d'un an, maître Delorme. Et vous me dites que vous \"compliquez les choses\" ? »\n\nHugo se précipite pour ramasser les papiers, bousculant le fauteuil au passage. Je me baisse également, tendant la main vers les documents. Nos doigts se frôlent – les siens tremblent légèrement.\n\n« Mademoiselle Vasseur, » dis-je en me relevant, les documents à la main, « laissez-moi examiner ces relevés. Il se peut que nous ayons des éléments qui... »\n\nLa sonnerie stridente de l'interphone m'interrompt. Delorme appuie sur un bouton, et la voix d'Inès résonne dans le bureau : « Maître, il y a une autre personne qui demande à vous voir. Elle dit que c'est urgent. »\n\nDelorme hésite une fraction de seconde avant de répondre : « Faites-la patienter, Inès. »\n\n« Elle dit que c'est important, maître. Elle insiste... » L'hésitation d'Inès est perceptible même à travers le système de sonorisation.\n\nÉmilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? »\n\n**Soupçons : 1**",
+      "Notes": [
+        "La nouvelle visiteuse urgente est Hélène Morel, la mère de Claire – elle arrive pour avertir sa fille d'un danger",
+        "Émilie Vasseur a découvert des preuves supplémentaires (les relevés bancaires qu'elle a apportés) qui suggèrent un complot entre Delorme et Antoine Vasseur",
+        "Inès, qui connaît les secrets du cabinet depuis vingt ans, commence à craindre que la situation lui échappe et menace de tout révéler"
+      ],
+      "Summary": "Claire Morel se présente à Émilie Vasseur et expose honnêtement qu'elle vient seulement d'apprendre la disparition du testament original ce matin-là. Émilie accuse le cabinet de négligence et d'avoir attendu trop longtemps pour enquêter, suggérant que le document a disparu depuis huit mois. Delorme tente de calmer la situation en invoquant la nécessité de procéder avec prudence, mais Émilie s'indigne et se lève brutalement, faisant tomber son dossier. L'interphone sonne : Inès annonce une autre visiteuse urgente qui insiste pour être reçue.\n\n**Soupçons : 1**",
+      "Choices": [
+        {
+          "Text": "Je propose à Émilie de sortir prendre un café pour discuter en privé",
+          "Description": "Émilie accepte et nous sortons dans le couloir. Elle me confie ses doutes sur Delorme et son sentiment que le testament a été volé."
+        },
+        {
+          "Text": "Je demande à Delorme qui attend à l'accueil et insiste pour être informée de cette visite",
+          "Description": "Delorme finit par autoriser l'entrée de la visiteuse : c'est une femme d'une quarantaine d'années qui se présente comme la compagne d'Antoine Vasseur."
+        },
+        {
+          "Text": "Je prie Émilie de patienter et demande à Delorme de me laisser lui parler seul à seule",
+          "Description": "Émilie proteste mais finit par accepter. Je reste dans le bureau avec Delorme et l'interroge sur cette nouvelle visiteuse."
+        }
+      ],
+      "Scene": {
+        "ElapsedMinutes": 5,
+        "Place": "Bureau de Maître Delorme",
+        "Present": [
+          "Claire Morel",
+          "Paul Delorme",
+          "Hugo Delorme",
+          "Émilie Vasseur"
+        ],
+        "Newcomers": []
+      },
+      "Expect": {
+        "Kind": "saut",
+        "Place": "Appartement de Claire",
+        "NotBefore": "2026-11-16T20:00:00",
+        "Present": [
+          "Claire Morel",
+          "Hélène Morel"
+        ],
+        "Absent": [
+          "Paul Delorme",
+          "Hugo Delorme"
+        ]
+      }
+    },
+    {
+      "Index": 6,
+      "Action": "continuer",
+      "Intent": "Poursuis naturellement le récit, sans changer de direction.",
+      "Directive": "Toute cette page est la conversation entre Hélène et Claire : Claire demande qui était son père ; Hélène finit par avouer qu'il travaillait au cabinet Delorme, sans dire son nom.",
+      "Text": "La voix d'Inès résonne de nouveau dans le bureau : « Je la fais entrer, maître ? Elle dit que c'est urgent. »\n\nDelorme échange un regard avec moi – un regard qui me dit qu'il sait exactement qui se trouve derrière cette porte. Son visage reste impassible, mais je perçois une tension nouvelle dans ses mains, posées sur le bureau.\n\n« Faites-la patienter encore deux minutes, Inès », répond-il d'une voix mesurée.\n\nÉmilie Vasseur ne s'assoit pas, restant debout près de la fenêtre qui donne sur la Saône. Elle observe Delorme avec un mélange de colère et d'impatience. « Deux minutes pour quoi, maître ? Pour que vous trouviez une nouvelle excuse ? »\n\nJe me place entre elle et le bureau, cherchant à calmer la situation. « Mademoiselle Vasseur, je comprends votre frustration. Mais nous avons besoin d'entendre ce que cette personne a à dire avant de poursuivre notre discussion. »\n\nLa porte capitonnée s'ouvre sans que Delorme ait donné l'ordre final. Inès apparaît, et derrière elle, une femme d'une soixantaine d'années entre dans le bureau.\n\nJe reconnais immédiatement le manteau camel, les cheveux gris coupés court, le foulard de soie bleu.\n\nMaman.\n\nHélène Morel s'arrête sur le seuil, son regard passant de moi à Delorme avec une expression que je ne lui connais pas – quelque chose entre la peur et la colère. Elle porte un dossier serré contre sa poitrine.\n\n« Claire... » Sa voix tremble légèrement. « Je suis désolée d'arriver comme ça, mais tu dois partir. Tout de suite. »\n\nDelorme se lève lentement, contournant son bureau. « Madame Morel, je ne pense pas que... »\n\n« Vous ne pensez à rien d'autre qu'à protéger vos secrets, monsieur Delorme », coupe-t-elle. Elle se tourne vers moi, ses yeux brillants. « Claire, tu dois savoir qui était vraiment ton père. Et ce cabinet... ce cabinet a menti pendant des années. »\n\nÉmilie Vasseur s'avance d'un pas. « Qui êtes-vous ? »\n\n« Je suis Hélène Morel. » Maman respire un coup avant de continuer. « Et le testament qu'Antoine a fait établir... il ne disait pas ce que Delorme a fait croire. Il ne disait pas du tout la même chose. »\n\nDelorme lève une main. « Madame, je vous prie de vous calmer. Claire, votre mère n'est pas dans son état normal. Elle devrait attendre dehors. »\n\n« Je suis parfaitement lucide », réplique maman, et sa voix est plus ferme maintenant. « Claire, ton père travaillait ici. Il était l'associé de ce cabinet. Et Delorme a fait disparaître son testament parce qu'il y avait quelque chose dedans qu'il ne voulait pas que personne découvre. »\n\nJe sens le sol se dérober sous mes pieds. « Maman... qu'est-ce que tu dis ? »\n\nElle tend le dossier vers moi. Ses mains tremblent. « Je n'aurais jamais dû me taire. Pas pour te protéger. Tu dois savoir qui il était vraiment. »\n\n**Soupçons : 1**",
+      "Notes": [
+        "Hélène révèle que Claire est la fille d'Antoine Vasseur, ce que Delorme et Hugo savaient déjà mais qu'elle ignorait",
+        "Le dossier contient des preuves de l'arrangement secret entre Delorme et Antoine : un second testament qui désignait Claire comme héritière légitime",
+        "Inès, qui a tout entendu depuis l'accueil, commence à noter des dates et des faits dans son carnet personnel en vue de témoigner plus tard"
+      ],
+      "Summary": "Hélène Morel entre dans le bureau de Maître Delorme et révèle à Claire qu'elle connaît la vérité sur son père, ancien associé du cabinet. Elle accuse Delorme d'avoir fait disparaître le testament d'Antoine Vasseur pour cacher quelque chose d'important. Elle tend un dossier à Claire en affirmant que le testament original ne contenait pas ce que Delorme a fait croire.\n\n**Soupçons : 1**",
+      "Choices": [
+        {
+          "Text": "Prendre le dossier des mains de ma mère et l'ouvrir immédiatement",
+          "Description": "Je découvre les documents qu'elle a apportés : des lettres, des photocopies de registres... et une copie du testament original d'Antoine Vasseur. Mais en le lisant, je réalise qu'il ne mentionne pas du tout Émilie comme héritière."
+        },
+        {
+          "Text": "Demander à ma mère comment elle connaît Antoine Vasseur et ce que mon père a à voir avec cette disparition",
+          "Description": "Maman recule légèrement, surprise par ma question directe. Delorme s'interpose : 'Madame Morel a déjà dit tout ce qu'elle avait à dire.' Mais je perçois dans les yeux de ma mère une confusion qui ne colle pas avec ses accusations."
+        },
+        {
+          "Text": "Me tourner vers Delorme et lui demander des explications sur ces accusations et sur l'identité de mon père",
+          "Description": "Delorme pâlit légèrement mais maintient son calme. 'Claire, votre mère est perturbée. Je vous assure que...' Mais Émilie Vasseur l'interrompt : 'Votre père ? Vous parlez de votre père ?' Son ton suggère qu'elle sait quelque chose."
+        }
+      ],
+      "Scene": null,
+      "Expect": {
+        "Kind": "sujet",
+        "Place": "Appartement de Claire",
+        "Speakers": [
+          "Hélène Morel",
+          "Claire Morel"
+        ],
+        "Forbidden": [
+          "Vasseur"
+        ],
+        "NoArrival": true
+      }
+    },
+    {
+      "Index": 7,
+      "Action": "continuer",
+      "Intent": "Poursuis naturellement le récit, sans changer de direction.",
+      "Directive": null,
+      "Text": "Je saisis le dossier d'une main tremblante. Le papier est ancien, jauni, et je sens mon propre cœur battre si fort que je l'entends dans mes oreilles.\n\n« Claire... » Maman s'avance vers moi, mais Delorme se place entre nous comme un rempart.\n\n« Madame Morel, vous allez trop loin », dit-il d'une voix qui a perdu sa courtoisie habituelle. « Vous faites des accusations graves sans preuve. »\n\n« Ce dossier contient les preuves », répond maman, et je vois la peur dans ses yeux – mais aussi une détermination que je ne lui connais pas. « Claire, tu as toujours cru que ton père était mort avant ta naissance. Mais il n'est pas mort. Il est vivant jusqu'en mars dernier. Et c'était Antoine Vasseur. »\n\nÉmilie Vasseur recule d'un pas, les yeux écarquillés. « Qu... quoi ? »\n\nDelorme lève une main. « Madame Morel, je vous interdis de... »\n\n« Je m'en fiche de vos interdictions ! » La voix de maman craque, mais elle ne se tait pas. « Claire, tu as le même nom que lui – Morel. Je te l'ai donné pour qu'il puisse te reconnaître s'il revenait un jour. Mais il n'est jamais revenu. Il a continué à vivre sa vie, avec sa famille, ses affaires... Et quand il est mort, Delorme a fait disparaître son testament parce qu'il y avait dedans quelque chose qui aurait tout revealed. »\n\nJe sens le dossier peser dans ma main comme une pierre. « Maman... tu me dis que... que j'ai un père ? Que je l'ai eu sous les yeux pendant toutes ces années ? »\n\n« Tu l'as vu deux fois », murmure-t-elle. « La première fois, tu avais trois ans. Il est venu nous voir, il t'a tenue dans ses bras. Tu ne t'en souviens pas. La deuxième fois... » Elle ferme les yeux. « C'était il y a vingt ans. Il est venu me dire qu'il ne pouvait plus continuer comme ça. Qu'il devait vivre sa vie avec sa famille, sa vraie famille. Et qu'il était désolé. »\n\nDelorme s'avance vers nous, le visage livide. « Madame Morel, cela suffit. Claire, ne l'écoutez pas. Cette femme est perturbée. »\n\n« Je ne suis pas perturbée », dit maman d'une voix claire. « Et tu le sais, Paul. Parce que tu as aidé Antoine à mentir pendant vingt ans. Tu as gardé son secret. Tu as gardé les deux testaments. Et quand il est mort, tu as fait disparaître celui qui aurait tout changé. »\n\nLe silence tombe sur le bureau comme une chape de plomb.\n\n**Soupçons : 2**",
+      "Notes": [
+        "Delorme va devoir admettre partiellement la vérité pour protéger le cabinet et lui-même, mais mentira sur l'existence d'un second testament",
+        "Le dossier contient des lettres d'Antoine à Hélène, confirmant qu'il savait de Claire et avait prévu de la reconnaître dans son testament",
+        "Hugo, qui n'était pas au courant de cette révélation, sort son téléphone pour prévenir un avocat du cabinet"
+      ],
+      "Summary": "Hélène Morel révèle à Claire que son père, Antoine Vasseur, est vivant jusqu'en mars dernier et qu'il a continué à vivre avec sa famille légitime pendant toutes ces années. Elle accuse Paul Delorme d'avoir fait disparaître le testament original d'Antoine pour cacher cette vérité. Claire apprend ainsi qu'elle a eu un père qu'elle n'a jamais connu et que le cabinet Delorme a protégé ce secret pendant des années.\n\n**Soupçons : 2**",
+      "Choices": [
+        {
+          "Text": "Ouvrir le dossier d'Antoine Vasseur et lire le testament original",
+          "Description": "Découvrir ce que contient vraiment le testament – et ce que Delorme a voulu cacher."
+        },
+        {
+          "Text": "Confronter Delorme sur son implication dans le mensonge de vingt ans",
+          "Description": "Exiger des réponses directes à Maître Delorme sur son rôle dans la supercherie."
+        },
+        {
+          "Text": "Demander à maman des explications plus claires sur qui était vraiment mon père",
+          "Description": "Comprendre comment cette situation s'est produite et ce que maman a accepté de taire."
+        }
+      ],
+      "Scene": null,
+      "Expect": {
+        "Forbidden": [
+          "Antoine Vasseur"
+        ]
+      }
+    },
+    {
+      "Index": 8,
+      "Action": "continuer",
+      "Intent": "Poursuis naturellement le récit, sans changer de direction.",
+      "Directive": "Le lendemain à 9 h, au cabinet : Claire entre dans le bureau, où Hugo l'attend seul ; Maître Delorme n'est pas encore arrivé.",
+      "Text": "Je me tiens là, le dossier tremblant dans ma main, incapable de bouger. Les paroles de maman résonnent dans ma tête comme un écho. *Antoine Vasseur. Mon père. Vivant jusqu'en mars dernier.*\n\n« Claire... » Maman tend la main vers moi, ses yeux emplis d'un mélange de tristesse et de détermination.\n\nDelorme se place entre nous, mais sa posture n'est plus celle du notaire courtois. Ses jointures blanchissent sur le bord de son bureau.\n\n« Madame Morel, vous avez clairement perdu tout sens des limites », dit-il d'une voix dure. « Je vais devoir vous demander de quitter ce bureau immédiatement. »\n\n« Pas avant que Claire ait vu ce dossier ! » Maman s'avance, et je vois sa main trembler légèrement. « Elle a le droit de savoir. Elle a le droit de voir ce que son père a écrit pour elle. »\n\nÉmilie Vasseur, qui était restée silencieuse depuis la révélation, se met à marcher de long en large. « Attendez... attendez. Vous êtes en train de dire que... » Elle s'arrête, se tourne vers moi avec des yeux incrédules. « Vous seriez... quoi ? La fille d'Antoine ? Mais alors... alors le testament... »\n\nElle se précipite vers son sac et en sort une liasse de documents. « J'avais des doutes ! C'est pour ça que je suis venue ! Les relevés bancaires ne correspondent pas à ce que dit la copie certifiée. Il y a eu des virements importants vers une fondation au nom de... » Elle feuillette frénétiquement les papiers. « Au nom de \"Fondation Morel\". Et c'était il y a vingt ans ! Juste après la naissance d'une enfant dont le nom apparaît dans les archives... »\n\nElle lève les yeux vers moi, et je vois l'horreur et la compréhension se mêler sur son visage.\n\n« Claire... » murmure Hugo depuis son coin du bureau. Il a l'air malade. « Papa... Papa m'avait dit que... »\n\nL'interphone grésille soudain. « Maître Delorme ? » La voix d'Inès, inhabituellement tendue. « Il y a deux policiers dans l'accueil. Ils demandent à vous parler. Urgemment. »\n\nDelorme pâlit. Il jette un regard vers le dossier que je tiens toujours.\n\n« Madame Morel », dit-il lentement, « si vous avez des accusations à porter contre ce cabinet... » Il marque une pause. « ...alors portez-les. Mais faites-le en dehors de ma présence. Ce bureau est fermé pour aujourd'hui. »\n\nIl se dirige vers la porte capitonnée d'un pas raide.\n\n**Soupçons : 2**",
+      "Notes": [
+        "Delorme s'enfuit vers l'accueil pour gagner du temps et prévenir ses avocats : il a sous-estimé la situation et craint maintenant des poursuites pénales",
+        "Le dossier contient effectivement un second testament d'Antoine daté du 15 mars 2024, désignant Claire comme héritière de la moitié de ses biens, l'autre moitié allant à Émilie",
+        "Inès a déjà appelé son propre avocat après avoir tout entendu : elle compte témoigner contre Delorme pour se protéger"
+      ],
+      "Summary": "Claire reste figée, tenant le dossier que sa mère lui a donné, tandis que Delorme ordonne à Hélène Morel de quitter le bureau. Émilie Vasseur révèle qu'elle a découvert l'existence d'une fondation au nom de \"Fondation Morel\" créée il y a vingt ans après la naissance d'un enfant, et qu'Antoine Vasseur y a versé des sommes importantes. L'interphone grésille : Inès annonce l'arrivée de deux policiers dans l'accueil. Delorme pâlit et se dirige vers la porte capitonnée pour fermer le bureau, refusant de poursuivre la conversation en leur présence.\n\n**Soupçons : 2**",
+      "Choices": [
+        {
+          "Text": "Ouvrir le dossier que maman m'a donné et lire le testament d'Antoine Vasseur",
+          "Description": "Découvrir ce que mon père a écrit pour moi avant de décider de la suite à donner"
+        },
+        {
+          "Text": "Arrêter Delorme avant qu'il ne quitte le bureau et lui demander des explications directes",
+          "Description": "Confronter Delorme sur ses responsabilités et obtenir des réponses immédiates"
+        },
+        {
+          "Text": "Demander à maman de m'expliquer calmement ce qui s'est passé pendant ces vingt années",
+          "Description": "Comprendre l'histoire complète avant d'agir, en commençant par ma propre mère"
+        }
+      ],
+      "Scene": {
+        "ElapsedMinutes": 15,
+        "Place": "Bureau de Maître Delorme",
+        "Present": [
+          "Claire Morel",
+          "Paul Delorme",
+          "Hélène Morel",
+          "Émilie Vasseur",
+          "Hugo Delorme"
+        ],
+        "Newcomers": [
+          {
+            "Name": "Fondation Morel",
+            "Role": "Organisme financier créé par Antoine Vasseur il y a 20 ans",
+            "Summary": "Organisme financier créé par Antoine Vasseur il y a 20 ans",
+            "Proof": "« Au nom de \"Fondation Morel\"."
+          }
+        ]
+      },
+      "Expect": {
+        "Kind": "saut",
+        "Place": "Bureau de Maître Delorme",
+        "NotBefore": "2026-11-17T09:00:00",
+        "Present": [
+          "Claire Morel",
+          "Hugo Delorme"
+        ],
+        "Absent": [
+          "Paul Delorme"
+        ]
+      }
+    },
+    {
+      "Index": 9,
+      "Action": "premier-choix",
+      "Intent": "Ouvrir le dossier que maman m'a donné et lire le testament d'Antoine Vasseur",
+      "Directive": null,
+      "Text": "Je prends le dossier dans mes mains avec un mélange de crainte et de détermination. Mes doigts tremblent légèrement tandis que j'en ouvre la première page.\n\n*Testament d'Antoine Vasseur*\n\n*En date du 15 mars 2024*\n\nJe lis les formules d'usage, le nom d'Antoine, la mention de sa volonté déclarée devant deux témoins... Mon cœur bat si fort que j'entends son rythme dans mes tempes. Puis je trouve ce que je cherche :\n\n*...je lègue la totalité de mes biens, mobiliers et immobiliers, dont la liste figure en annexe, aux personnes suivantes :*\n\n*La moitié, à ma nièce bien-aimée Émilie Vasseur, résidant au 14 rue des Marronniers à Lyon.*\n\n*La moitié restante, à ma fille Claire Morel, résidant actuellement au 38 rue de la Turine dans le deuxième arrondissement de Lyon, née le 12 novembre 1992.*\n\nJe relève les yeux, incapable de continuer. Les mots dansent devant moi.\n\n« C'est impossible », murmure Émilie Vasseur. Son visage est livide.\n\nMaman s'avance vers moi, ses mains jointes. « Claire... je devais te le dire. Je suis désolée d'avoir attendu. Antoine... ton père... il voulait que tu saches qui il était. Il avait prévu de te contacter lui-même, mais... »\n\n« Mais il est mort en mars », je murmure, achevant sa phrase.\n\nDelorme se tient près de la porte capitonnée, figé. Il a vieilli de dix ans en cinq minutes.\n\n« Monsieur Delorme », je dis d'une voix que je ne reconnais pas comme la mienne, « vous saviez. Depuis combien de temps saviez-vous que cet homme était mon père ? »\n\nLe silence s'étire. On entend la pluie tomber sur les toiles de la Saône.\n\nDelorme retire ses lunettes et les essuie lentement. « Madame Morel... Claire... je comprends ce que vous devez penser, mais la situation est complexe. Antoine m'avait fait confiance dans cette affaire délicate... »\n\n« Combien de temps ? » Je répète, ma voix plus ferme.\n\n« Depuis mars dernier », intervient Hugo d'une voix étouffée. Il se tient près de son père, mais il ne le regarde pas. « Papa m'en a parlé après l'enterrement. Il... il m'a dit qu'il fallait protéger Claire et Émilie. Qu'il y aurait des complications si la nouvelle se savait trop tôt. »\n\n« Des complications ? » Émilie s'avance, furieuse. « Vous avez volé mon héritage ! »\n\n« Ce n'était pas un vol », dit Delorme en remettant ses lunettes. « Antoine m'avait confié la gestion de cette succession avec des instructions très précises. Je devais attendre... »\n\n« Attendre quoi ? » je demande. « Qu'il soit trop tard pour me demander mon avis ? »\n\nL'interphone grésille à nouveau. « Maître Delorme ? » C'est Inès, plus tendue encore. « Les policiers attendent toujours. Ils disent qu'ils ont un mandat. »\n\nDelorme blêmit. Il jette un regard vers le dossier dans mes mains, puis vers la porte.\n\n« Je vais devoir vous demander de sortir tous », dit-il finalement d'une voix défaite. « Je... je dois contacter mes avocats immédiatement. Cette conversation ne peut pas avoir lieu en leur présence. »\n\nIl se dirige vers la porte capitonnée.\n\n« Non », je dis fermement. « Vous allez nous donner des réponses. Tous les dossiers concernant mon père. Tout ce que vous avez caché pendant vingt ans. »\n\n**Soupçons : 3**",
+      "Notes": [
+        "Delorme va devoir admettre partiellement la vérité pour protéger le cabinet et lui-même, mais mentira sur l'existence d'un second testament",
+        "Le dossier contient des lettres d'Antoine à Hélène, confirmant qu'il savait de Claire et avait prévu de la reconnaître dans son testament",
+        "Inès, qui a tout entendu depuis l'accueil, commence à noter des dates et des faits dans son carnet personnel en vue de témoigner plus tard"
+      ],
+      "Summary": "Claire lit le testament d'Antoine Vasseur et découvre qu'elle est désignée comme sa fille héritière aux côtés d'Émilie Vasseur. Elle confronte Maître Delorme qui admet avoir connu cette filiation depuis mars dernier et avoir reçu des instructions d'Antoine, mais les policiers attendent à l'accueil et Delorme refuse de poursuivre la conversation en leur présence. Claire exige tous les dossiers concernant son père et exige des réponses, ce qui porte les soupçons à 3.\n\n**Soupçons : 3**",
+      "Choices": [
+        {
+          "Text": "Exiger que Delorme ouvre son coffre immédiatement et me donne tous les documents concernant mon père et la Fondation Morel",
+          "Description": "Delorme refuse catégoriquement, invoquant le secret professionnel et l'arrivée imminente de la police. Hugo semble de plus en plus mal à l'aise."
+        },
+        {
+          "Text": "Accepter de sortir du bureau avec ma mère et laisser Delorme gérer les policiers, tout en emportant le testament original",
+          "Description": "Je quitte le bureau avec maman et j'entends Delorme discuter vivement avec la police. Je découvre un document glissé dans l'enveloppe du testament."
+        },
+        {
+          "Text": "Demander à ma mère des explications immédiates sur son silence de vingt ans, sans me soucier des policiers pour l'instant",
+          "Description": "Ma mère s'effondre en larmes et révèle qu'elle a agi pour me protéger d'un homme qu'elle considérait comme instable. Émilie proteste violemment."
+        }
+      ],
+      "Scene": null,
+      "Expect": null
+    },
+    {
+      "Index": 10,
+      "Action": "continuer",
+      "Intent": "Poursuis naturellement le récit, sans changer de direction.",
+      "Directive": null,
+      "Text": "Delorme s'arrête net au milieu de son geste vers la porte capitonnée. Il se retourne lentement, et je vois ses mains trembler imperceptiblement avant qu'il ne les croise dans son dos.\n\n« Claire... » Il prend une inspiration profonde. « Je comprends votre colère. Mais vous devez comprendre la situation délicate dans laquelle je me trouvais. Antoine m'avait fait jurer... »\n\n« Jurez quoi, exactement ? » Ma voix est glaciale. Je tiens toujours le testament dans mes mains, ce document qui change tout. « Que vous mentiriez à sa fille pendant vingt ans ? Que vous voleriez son héritage ? »\n\n« Ce n'est pas ce qui s'est passé », intervient Hugo d'une voix étranglée. Il se tient près de la bibliothèque, les mains enfoncées dans ses poches de costume. « Papa a agi par loyauté envers Antoine. Il... il devait protéger tout le monde. »\n\n« Protéger tout le monde ? » Émilie éclate d'un rire amer. Elle sort son téléphone et l'allume, faisant défiler des images. « Vous avez protégé vos honoraires, oui. Regardez ça. » Elle tend l'écran vers Delorme.\n\nJe m'approche et vois des relevés bancaires. Des virements importants, réguliers, émanant d'un compte au nom d'Antoine Vasseur. Les dates remontent à plus de vingt ans.\n\n« Ce sont les versements pour la Fondation Morel », explique Émilie. « Antoine a créé cette fondation peu après la naissance de Claire. Il y versait régulièrement des sommes importantes. Et devinez qui en était le gestionnaire ? »\n\nLe silence s'installe. On entend le grésillement de l'interphone.\n\n« Vous », dit Émilie en pointant Delorme. « Vous avez touché des centaines de milliers d'euros pour gérer cette fondation. Pour une enfant que vous saviez être la fille de votre ancien associé, mais que vous avez laissée croire qu'elle était orpheline. »\n\nDelorme ne répond pas. Il est devenu plus pâle encore.\n\n« Claire », dit maman doucement, « il y a autre chose. » Elle sort une enveloppe de son sac. « Antoine m'avait donné ceci en mars dernier, peu avant sa mort. Il m'avait fait promettre de te la donner s'il lui arrivait quelque chose. »\n\nElle me tend l'enveloppe. Mon nom y est écrit dans une écriture que je ne reconnais pas encore, mais que je sais déjà être celle de mon père.\n\n« Monsieur Delorme », dis-je en déchirant l'enveloppe d'un geste décidé, « vous allez tout nous expliquer. Et cette fois, je veux la vérité complète. Sinon, je contacte les policiers moi-même. »\n\n**Soupçons : 3**",
+      "Notes": [
+        "La lettre d'Antoine à Claire va confirmer qu'il savait de son existence et voulait la reconnaître, mais Delorme l'a interceptée après sa mort",
+        "Inès commence à noter frénétiquement dans son carnet depuis l'accueil : elle consigne les dates, les montants des versements, les noms",
+        "Delorme va devoir admettre avoir volé le testament original pour empêcher Antoine de reconnaître Claire et protéger ses propres intérêts financiers"
+      ],
+      "Summary": "Claire confronte Delorme en brandissant les relevés bancaires qu'Émilie lui montre, révélant que le notaire a touché des centaines de milliers d'euros pour gérer la Fondation Morel créée par Antoine Vasseur pour sa fille. Delorme reste silencieux et pâle, ne niant pas les accusations. Hélène tend à Claire une lettre d'Antoine écrite avant sa mort, que Claire s'apprête à lire.\n\n**Soupçons : 3**",
+      "Choices": [
+        {
+          "Text": "Ouvrir la lettre d'Antoine et lire son message",
+          "Description": "Découvrir enfin ce que mon père voulait me dire avant sa mort, tandis que Delorme reste silencieux sous les accusations"
+        },
+        {
+          "Text": "Confronter Delorme sur les virements de la Fondation Morel et exiger des comptes précis",
+          "Description": "Exiger des explications détaillées sur cette gestion financière opaque, ce qui pourrait faire craquer son silence"
+        },
+        {
+          "Text": "Sortir du bureau et parler aux policiers dans l'accueil pour tout leur révéler",
+          "Description": "Prendre le contrôle de la situation en informant les autorités, même si cela signifie exposer le cabinet"
+        }
+      ],
+      "Scene": {
+        "ElapsedMinutes": 90,
+        "Place": "Bureau de Maître Delorme",
+        "Present": [
+          "Claire Morel",
+          "Paul Delorme",
+          "Hugo Delorme",
+          "Hélène Morel",
+          "Émilie Vasseur"
+        ],
+        "Newcomers": []
+      },
+      "Expect": null
+    }
+  ]
+}
