@@ -15,7 +15,7 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129202837_AddPageCorrections";
+    public override string LastMigrationId => "20261130212034_AddPageDirectivePlan";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -127,6 +127,9 @@ partial class NarrativumDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SerializedCorrections")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SerializedDirective")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SerializedPipelineResult")

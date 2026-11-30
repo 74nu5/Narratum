@@ -1,0 +1,84 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Narratum.Web.Models;
+
+/// <summary>
+/// What kind of directive the author gives (étape 2 of « conception-prompts », points C1 and C2 of
+/// the prompt audit): each kind has its own wording, and none is sent with an order that contradicts
+/// it. Seen in the test of 30/11/2026: given as « an event to weave in » next to « same place, same
+/// instant », a jump to the evening and a page-long conversation were both ignored.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum DirectiveKind
+{
+    /// <summary>Something happens during the scene, without changing its place or moment (the old behaviour).</summary>
+    Evenement,
+
+    /// <summary>The whole page is this scene: nobody arrives, nothing interrupts.</summary>
+    Sujet,
+
+    /// <summary>The page starts elsewhere or later: the code moves the clock and the place first.</summary>
+    Saut,
+
+    /// <summary>A state of the world that holds until further notice (the only kind « Garder » keeps).</summary>
+    Contexte,
+}
+
+/// <summary>Where and when a jump lands; a null part stays as it was.</summary>
+/// <param name="ElapsedMinutes">The story's clock at the start of the page, in minutes since the run began.</param>
+/// <param name="Place">The place the page starts in.</param>
+public sealed record SceneJump(long? ElapsedMinutes, string? Place)
+{
+    /// <summary>Nothing to apply.</summary>
+    [JsonIgnore]
+    public bool IsEmpty => this.ElapsedMinutes is null && string.IsNullOrWhiteSpace(this.Place);
+}
+
+/// <summary>The author's hidden directive for a page: its text, its kind and, for a jump, where it lands.</summary>
+public sealed record AuthorDirective(string Text, DirectiveKind Kind = DirectiveKind.Evenement, SceneJump? Jump = null)
+{
+    private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    /// <summary>A directive, or null when the text is blank.</summary>
+    public static AuthorDirective? From(string? text, DirectiveKind kind = DirectiveKind.Evenement, SceneJump? jump = null)
+        => string.IsNullOrWhiteSpace(text)
+            ? null
+            : new AuthorDirective(text.Trim(), kind, kind == DirectiveKind.Saut && jump is { IsEmpty: false } ? jump : null);
+
+    /// <summary>The kind and the jump, as the page stores them next to the text (the text has its own column).</summary>
+    public string SerializePlan() => JsonSerializer.Serialize(new StoredPlan(this.Kind, this.Jump), Json);
+
+    /// <summary>A stored directive: the text of its page, and its kind and jump (an older page has none: an event).</summary>
+    public static AuthorDirective? Load(string? text, string? serializedPlan)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+
+        StoredPlan? plan = null;
+        if (!string.IsNullOrWhiteSpace(serializedPlan))
+        {
+            try
+            {
+                plan = JsonSerializer.Deserialize<StoredPlan>(serializedPlan, Json);
+            }
+            catch (JsonException)
+            {
+                // An unreadable plan: the directive stays an event, as before the kinds existed.
+            }
+        }
+
+        return From(text, plan?.Kind ?? DirectiveKind.Evenement, plan?.Jump);
+    }
+
+    /// <summary>« Événement », « Sujet de la page »… for the screen.</summary>
+    public static string Label(DirectiveKind kind) => kind switch
+    {
+        DirectiveKind.Sujet => "Sujet de la page",
+        DirectiveKind.Saut => "Saut de temps ou de lieu",
+        DirectiveKind.Contexte => "Contexte permanent",
+        _ => "Événement",
+    };
+
+    private sealed record StoredPlan(DirectiveKind Kind, SceneJump? Jump);
+}

@@ -108,6 +108,8 @@ CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :
 « Claire, Maître Delorme et Hugo sont réunis tous les trois dans le bureau de Maître Delorme, porte fermée. Maître Delorme ouvre le dossier de la succession Vasseur : le testament original a disparu du coffre. »
 Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le repousse pas et ne reviens pas sur ce qui précède.
 
+EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le choix du joueur, puis les règles du monde, puis la continuité avec la page précédente.
+
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
 Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 1 à 3 notes « - … » sur ce que tu prépares en secret.

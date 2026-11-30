@@ -126,6 +126,12 @@ public interface IStoryRepository
     Task SavePageDirectiveAsync(string slotName, int pageIndex, string? directive, CancellationToken ct = default);
 
     /// <summary>
+    /// Saves the kind of a page's hidden directive and, for a jump, where and when the page starts
+    /// (JSON), next to its text.
+    /// </summary>
+    Task SavePageDirectivePlanAsync(string slotName, int pageIndex, string? serializedDirective, CancellationToken ct = default);
+
+    /// <summary>
     /// Stores the serialized character roster for a saved page.
     /// </summary>
     Task SavePageCharactersAsync(string slotName, int pageIndex, string charactersJson, CancellationToken ct = default);
@@ -220,7 +226,8 @@ public record PageSnapshot(
     string ModelUsed,
     DateTime GeneratedAt,
     StoryState State,
-    string? AuthorDirective = null);
+    string? AuthorDirective = null,
+    string? SerializedDirective = null);
 
 /// <summary>
 /// Story entry for library listing.

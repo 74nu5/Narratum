@@ -107,7 +107,7 @@ Il se dirige vers la porte capitonnée d'un pas raide.
 - Le dossier contient effectivement un second testament d'Antoine daté du 15 mars 2024, désignant Claire comme héritière de la moitié de ses biens, l'autre moitié allant à Émilie
 - Inès a déjà appelé son propre avocat après avoir tout entendu : elle compte témoigner contre Delorme pour se protéger
 
-ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 12 h 30 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme.
+ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : mardi 17 novembre 2026, 9 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme.
 
 PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :
 - Claire Morel : porte haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
@@ -120,6 +120,8 @@ PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respe
 CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :
 « Ouvrir le dossier que maman m'a donné et lire le testament d'Antoine Vasseur »
 Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le repousse pas et ne reviens pas sur ce qui précède.
+
+EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le choix du joueur, puis les règles du monde, puis la continuité avec la page précédente.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
@@ -234,7 +236,7 @@ Il se dirige vers la porte capitonnée.
 
 === CONSIGNE : COHÉRENCE ===
 Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page précédente, ni les faits établis suivants :
-1. Au début de la page — moment : lundi 16 novembre 2026, 12 h 30 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme
+1. Au début de la page — moment : mardi 17 novembre 2026, 9 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme
 2. Au début de la page, Claire Morel porte : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier
 3. Au début de la page, Paul Delorme porte : haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune
 4. Au début de la page, Hugo Delorme porte : haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne
@@ -471,7 +473,7 @@ Il se dirige vers la porte capitonnée.
 **Soupçons : 3**
 
 === CONSIGNE : SCÈNE ET PERSONNAGES ===
-SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 30 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme (temps compté en dates et heures).
+SCÈNE AU DÉBUT DE LA PAGE : moment : mardi 17 novembre 2026, 9 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme (temps compté en dates et heures).
 
 PERSONNAGES CONNUS QUI APPARAISSENT DANS LA PAGE :
 - Claire Morel (aussi : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. | apparence : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60

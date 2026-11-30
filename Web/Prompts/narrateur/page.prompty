@@ -5,6 +5,9 @@ description: "Le prompt du narrateur pour une page : la prose affichée au joueu
 # Vu le 29/11/2026 : donné en une ligne « Intention » en haut, le choix du joueur était ignoré ; il clôt le message, comme un ordre.
 # Vu le 29/11/2026 : « Continuer seul » donné comme un choix (« Poursuis naturellement le récit ») renvoyait à la scène d'ouverture ;
 # il cite désormais la fin de la page précédente.
+# Étape 2 (30/11/2026) : la nature de la consigne choisit sa formulation. Le saut ne reçoit plus « même lieu, même
+# instant » (pages 5 et 8 du test), le sujet n'est plus « un événement à intégrer » (pages 3 et 6), et une ligne
+# de priorité termine les consignes.
 inputs:
   monde:
     kind: string
@@ -34,9 +37,29 @@ inputs:
   action:
     kind: string
     default: ""
+  joue:
+    kind: string
+    default: ""
+    description: "Le personnage incarné, pour ce que « Continuer seul » lui laisse faire."
   consigne:
     kind: string
     default: ""
+  typeConsigne:
+    kind: string
+    default: ""
+    enumValues: ["", evenement, sujet, saut, contexte]
+    description: "La nature de la consigne (étape 2) : chacune a sa formulation, sans ordre contraire à côté."
+  sceneAuDebut:
+    kind: boolean
+    default: false
+    description: "Un saut a déplacé la scène avant la page : l'état de la scène est celui du début de cette page."
+  arrivee:
+    kind: string
+    default: ""
+    description: "Pour un sujet de page : qui n'est pas encore là et arrive en premier."
+  nbArrivees:
+    kind: integer
+    default: 0
   consigneNotes:
     kind: string
     required: true
@@ -77,19 +100,35 @@ BIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :
 
 {{ memoire }}{% if scene %}
 
-ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : {{ scene }}.{% endif %}{% if personnages %}
+{% if sceneAuDebut %}ÉTAT DE LA SCÈNE AU DÉBUT DE CETTE PAGE (l'auteur a changé de moment ou de lieu) : {{ scene }}.{% else %}ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : {{ scene }}.{% endif %}{% endif %}{% if personnages %}
 
-PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :{{ personnages }}{% endif %}
+PERSONNAGES EN SCÈNE, TELS QU'ILS SONT {% if sceneAuDebut %}AU DÉBUT DE CETTE PAGE{% else %}À LA FIN DE LA PAGE PRÉCÉDENTE{% endif %} (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :{{ personnages }}{% endif %}
 
-{% if continuer %}AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.
-Reprends exactement là où s'arrête la page {{ pagePrecedente }} — même lieu, même instant, mêmes personnages. Elle se termine ainsi :
+{% if typeConsigne == "saut" %}CHANGEMENT DE SCÈNE VOULU PAR L'AUTEUR (ne le cite pas, ne l'annonce pas) :
+« {{ consigne }} »
+La page commence directement là et à ce moment-là, comme l'indique l'état de la scène ci-dessus : ne raconte ni le trajet ni ce qui s'est passé entre-temps, sauf en une phrase. Seuls les personnages en scène ci-dessus sont là ; un autre n'apparaît que si la consigne le fait venir.{% if ancrage %}
+Pour mémoire seulement (ne la continue pas), la page {{ pagePrecedente }} s'est terminée ainsi :
+« {{ ancrage }} »{% endif %}{% if not continuer %}
+Dans cette nouvelle scène, le joueur a choisi : « {{ action }} ». Ce choix se réalise dès qu'elle commence.{% endif %}{% elif continuer %}AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : le joueur laisse la scène se dérouler.
+Reprends exactement là où s'arrête la page {{ pagePrecedente }}{% if typeConsigne != "sujet" %} — même lieu, même instant, mêmes personnages{% endif %}. Elle se termine ainsi :
 « {{ ancrage }} »
-Écris ce qui se passe juste après et fais avancer cette scène. Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.{% else %}CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :
+Écris ce qui se passe juste après et fais avancer cette scène. {% if joue %}{{ joue }} agit et parle selon sa personnalité, sans prendre de décision importante à la place du joueur. {% endif %}Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.{% else %}CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :
 « {{ action }} »
-Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le repousse pas et ne reviens pas sur ce qui précède.{% endif %}{% if consigne %}
+Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le repousse pas et ne reviens pas sur ce qui précède.{% endif %}{% if typeConsigne == "evenement" %}
 
-CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :
-« {{ consigne }} »{% endif %}
+ÉVÉNEMENT À FAIRE ARRIVER DANS CETTE PAGE (voulu par l'auteur ; ne le cite pas, ne l'annonce pas, fais-le exister par ce qui arrive) :
+« {{ consigne }} »
+Il survient au cours de la scène, sans en changer le lieu ni le moment.{% elif typeConsigne == "sujet" %}
+
+SUJET IMPOSÉ DE CETTE PAGE (voulu par l'auteur, prioritaire sur tout le reste ; ne le cite pas, ne l'annonce pas) :
+« {{ consigne }} »
+{% if arrivee %}{{ arrivee }} {% if nbArrivees > 1 %}arrivent{% else %}arrive{% endif %} au tout début de la page ; ensuite, plus personne n'arrive. {% endif %}La page entière est cette scène, du premier au dernier paragraphe : rien ne l'interrompt, aucun nouveau personnage. Seuls ceux que la consigne nomme parlent ; les autres présents se taisent. La page s'arrête sur ce que la consigne demande d'atteindre, pas au-delà.{% elif typeConsigne == "contexte" %}
+
+CONTEXTE À RESPECTER JUSQU'À NOUVEL ORDRE (voulu par l'auteur ; ne le cite pas) :
+« {{ consigne }} »
+Ce n'est pas un événement : c'est un état du monde qui vaut pour cette page et les suivantes.{% endif %}
+
+EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le choix du joueur, puis les règles du monde, puis la continuité avec la page précédente.
 
 {{ francais }}
 

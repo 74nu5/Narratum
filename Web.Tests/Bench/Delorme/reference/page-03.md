@@ -1,6 +1,6 @@
 # Page 03 · continuer
 Intention : Poursuis naturellement le récit, sans changer de direction.
-Consigne : Toute cette page est la conversation entre Claire et Maître Delorme sur la disparition du testament : qui avait la clé du coffre, et quand le testament a été vu pour la dernière fois. Hugo écoute sans rien dire.
+Consigne : [Sujet] Toute cette page est la conversation entre Claire et Maître Delorme sur la disparition du testament : qui avait la clé du coffre, et quand le testament a été vu pour la dernière fois. Hugo écoute sans rien dire.
 
 ## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
@@ -94,13 +94,16 @@ PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respe
 - Paul Delorme : porte haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 80, méfiance 60, honnêteté 30, tendresse 35, colère 25, loyauté 70 | en secret, à ne pas révéler : Il a fait disparaître lui-même le testament Vasseur du coffre, pour protéger un secret de son ancien associé.
 - Hugo Delorme : porte haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 30, méfiance 45, honnêteté 70, tendresse 55, colère 15, loyauté 80
 
-AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.
-Reprends exactement là où s'arrête la page 2 — même lieu, même instant, mêmes personnages. Elle se termine ainsi :
+AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : le joueur laisse la scène se dérouler.
+Reprends exactement là où s'arrête la page 2. Elle se termine ainsi :
 « « Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. » La pluie martèle les vitres avec une insistance presque accusatrice. **Soupçons : 0** »
-Écris ce qui se passe juste après et fais avancer cette scène. Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.
+Écris ce qui se passe juste après et fais avancer cette scène. Claire Morel agit et parle selon sa personnalité, sans prendre de décision importante à la place du joueur. Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.
 
-CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :
+SUJET IMPOSÉ DE CETTE PAGE (voulu par l'auteur, prioritaire sur tout le reste ; ne le cite pas, ne l'annonce pas) :
 « Toute cette page est la conversation entre Claire et Maître Delorme sur la disparition du testament : qui avait la clé du coffre, et quand le testament a été vu pour la dernière fois. Hugo écoute sans rien dire. »
+La page entière est cette scène, du premier au dernier paragraphe : rien ne l'interrompt, aucun nouveau personnage. Seuls ceux que la consigne nomme parlent ; les autres présents se taisent. La page s'arrête sur ce que la consigne demande d'atteindre, pas au-delà.
+
+EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le choix du joueur, puis les règles du monde, puis la continuité avec la page précédente.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 

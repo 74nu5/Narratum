@@ -1,6 +1,6 @@
 # Page 06 · continuer
 Intention : Poursuis naturellement le récit, sans changer de direction.
-Consigne : Toute cette page est la conversation entre Hélène et Claire : Claire demande qui était son père ; Hélène finit par avouer qu'il travaillait au cabinet Delorme, sans dire son nom.
+Consigne : [Sujet] Toute cette page est la conversation entre Hélène et Claire : Claire demande qui était son père ; Hélène finit par avouer qu'il travaillait au cabinet Delorme, sans dire son nom.
 
 ## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
@@ -108,7 +108,7 @@ Delorme hésite une fraction de seconde avant de répondre : « Faites-la patien
 - Émilie Vasseur a découvert des preuves supplémentaires (les relevés bancaires qu'elle a apportés) qui suggèrent un complot entre Delorme et Antoine Vasseur
 - Inès, qui connaît les secrets du cabinet depuis vingt ans, commence à craindre que la situation lui échappe et menace de tout révéler
 
-ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 12 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur.
+ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 20 h 05 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur.
 
 PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :
 - Claire Morel : porte haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
@@ -117,13 +117,16 @@ PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respe
 - Hélène Morel (pas encore rencontré) : porte haut = manteau camel ; bas = robe en laine grise ; chaussures = bottines ; cheveux = gris, coupés court ; accessoires = un foulard de soie bleu | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 40, honnêteté 55, tendresse 85, colère 10, loyauté 70 | en secret, à ne pas révéler : Le père de Claire est Antoine Vasseur, l'ancien associé du cabinet Delorme, mort l'an dernier.
 - Émilie Vasseur : porte (rien de noté) | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
 
-AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.
-Reprends exactement là où s'arrête la page 5 — même lieu, même instant, mêmes personnages. Elle se termine ainsi :
+AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : le joueur laisse la scène se dérouler.
+Reprends exactement là où s'arrête la page 5. Elle se termine ainsi :
 « Émilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? » **Soupçons : 1** »
-Écris ce qui se passe juste après et fais avancer cette scène. Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.
+Écris ce qui se passe juste après et fais avancer cette scène. Claire Morel agit et parle selon sa personnalité, sans prendre de décision importante à la place du joueur. Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.
 
-CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :
+SUJET IMPOSÉ DE CETTE PAGE (voulu par l'auteur, prioritaire sur tout le reste ; ne le cite pas, ne l'annonce pas) :
 « Toute cette page est la conversation entre Hélène et Claire : Claire demande qui était son père ; Hélène finit par avouer qu'il travaillait au cabinet Delorme, sans dire son nom. »
+Hélène Morel arrive au tout début de la page ; ensuite, plus personne n'arrive. La page entière est cette scène, du premier au dernier paragraphe : rien ne l'interrompt, aucun nouveau personnage. Seuls ceux que la consigne nomme parlent ; les autres présents se taisent. La page s'arrête sur ce que la consigne demande d'atteindre, pas au-delà.
+
+EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le choix du joueur, puis les règles du monde, puis la continuité avec la page précédente.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
@@ -244,7 +247,7 @@ CONSIGNE DE L'AUTEUR POUR CETTE PAGE (voulue : ce qu'elle demande n'est jamais u
 Toute cette page est la conversation entre Hélène et Claire : Claire demande qui était son père ; Hélène finit par avouer qu'il travaillait au cabinet Delorme, sans dire son nom.
 
 Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page précédente, ni les faits établis suivants :
-1. Au début de la page — moment : lundi 16 novembre 2026, 12 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur
+1. Au début de la page — moment : lundi 16 novembre 2026, 20 h 05 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur
 2. Au début de la page, Claire Morel porte : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier
 3. Au début de la page, Paul Delorme porte : haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune
 4. Au début de la page, Hugo Delorme porte : haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne
@@ -487,7 +490,7 @@ Elle tend le dossier vers moi. Ses mains tremblent. « Je n'aurais jamais dû me
 **Soupçons : 1**
 
 === CONSIGNE : SCÈNE ET PERSONNAGES ===
-SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur (temps compté en dates et heures).
+SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 20 h 05 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur (temps compté en dates et heures).
 
 PERSONNAGES CONNUS QUI APPARAISSENT DANS LA PAGE :
 - Claire Morel (aussi : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. | apparence : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60

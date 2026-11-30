@@ -109,6 +109,31 @@ public static class StoryClock
         return $"Jour {day}, {moment}";
     }
 
+    /// <summary>The clock's reading at a date (calendar mode), never before the run's start.</summary>
+    public static long ElapsedAt(SceneSettings settings, DateTime at)
+        => settings.StartDateTime is { } start ? Math.Max(0, (long)(at - start).TotalMinutes) : 0;
+
+    /// <summary>The clock's reading at the start of a moment of a day (day mode: « Jour 2, soir »), never before the start.</summary>
+    public static long ElapsedAt(SceneSettings settings, int day, string moment)
+    {
+        // « nuit » starts twice a day (0 h and 22 h): a night asked for is the evening's.
+        var hour = moment == "nuit" ? 22 : Moments.FirstOrDefault(m => string.Equals(m.Name, moment, StringComparison.OrdinalIgnoreCase)).StartHour;
+        var absolute = ((long)Math.Max(1, day) - 1) * 1440 + hour * 60;
+        return Math.Max(0, absolute - StartMinuteOfDay(settings));
+    }
+
+    /// <summary>The date of a reading (calendar mode), or null.</summary>
+    public static DateTime? DateAt(SceneSettings settings, long? elapsedMinutes)
+        => settings.IsCalendar && elapsedMinutes is { } elapsed ? settings.StartDateTime!.Value.AddMinutes(elapsed) : null;
+
+    /// <summary>The day and the moment of a reading (day mode).</summary>
+    public static (int Day, string Moment) DayAndMoment(SceneSettings settings, long? elapsedMinutes)
+    {
+        var absolute = StartMinuteOfDay(settings) + (elapsedMinutes ?? 0);
+        var hourOfDay = (int)(absolute % 1440 / 60);
+        return ((int)(1 + (absolute / 1440)), Moments.Last(m => m.StartHour <= hourOfDay).Name);
+    }
+
     /// <summary>
     /// Moves the clock on to the moment of the day the page ends at, when it is not there yet: to
     /// the next start of that moment, never backwards. Seen live on 29/11/2026: the analyst said no

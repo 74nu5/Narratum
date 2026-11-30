@@ -327,6 +327,8 @@ public class GenerationService : IGenerationService
         string? analystModel = null,
         Action<GenerationProgress>? onProgress = null,
         string? authorDirective = null,
+        DirectiveKind directiveKind = DirectiveKind.Evenement,
+        SceneJump? sceneJump = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         void Started(string step) => onProgress?.Invoke(new GenerationProgress(step));
@@ -381,7 +383,18 @@ public class GenerationService : IGenerationService
         var register = CharacterRegister.Reconcile(previousRoster, world?.Characters);
         var sceneBefore = await GetPageSceneAsync(slotName, latestPage.PageIndex, ct)
             ?? (latestPage.PageIndex == 0 ? SceneState.Start(sceneSettings) : new SceneState());
+
+        // The page's plan (étape 2 of « conception-prompts »): what this page must be, decided before
+        // a word is written. A jump moves the scene first, so the narrator reads where and when the
+        // page starts and the agents measure from there.
+        var directive = AuthorDirective.From(authorDirective, directiveKind, sceneJump);
+        var plan = PagePlanner.Build(intentDescription, latestPage.NarrativeText, directive, sceneBefore, register, world?.PlayedCharacter);
+        if (plan.Jumped)
+            sceneBefore = plan.Scene;
         var sceneLine = CharacterRegister.DescribeScene(sceneSettings, sceneBefore);
+        traces.Add(new AgentTraceInfo("Plan de page", "Décidé par le code avant la page", plan.Describe(sceneSettings), 0));
+        foreach (var warning in plan.Warnings)
+            _logger.LogInformation("Page plan for slot {SlotName}: {Warning}", slotName, warning);
 
         // 1. The story's memory (step 3): no agent rereads the whole story any more. A story begun
         // before step 3, or a page whose summary failed, catches up here — usually nothing to do.
@@ -426,20 +439,28 @@ public class GenerationService : IGenerationService
         var sceneCharacters = CharacterRegister.ForNarrator(register, sceneBefore, $"{intentDescription} {authorDirective}", played);
         // « Continuer seul »: no choice to carry out, so the page is anchored on the last lines of the
         // previous one (given as a choice, « Poursuis naturellement le récit », the narrator fell back
-        // on the opening scene told in the global summary).
-        var continues = intentDescription.Trim() == AutoContinueIntent && !string.IsNullOrWhiteSpace(latestPage.NarrativeText);
+        // on the opening scene told in the global summary). A jump keeps those lines « pour mémoire ».
+        var continues = plan.Continues;
+        var anchored = continues || plan.Jumped;
         var narratorMessages = PromptTemplates.Messages("narrateur/page", new()
         {
             ["monde"] = storyState.WorldState.WorldName,
             ["bible"] = world?.ToPromptSection() ?? string.Empty,
             ["memoire"] = MemoryMarker,
             ["scene"] = sceneLine ?? string.Empty,
+            ["sceneAuDebut"] = plan.Jumped,
             ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters) ?? string.Empty,
             ["continuer"] = continues,
             ["pagePrecedente"] = latestPage.PageIndex,
-            ["ancrage"] = continues ? NarrativeCleanup.Ending(latestPage.NarrativeText, ContinueAnchorChars) : string.Empty,
+            ["ancrage"] = anchored && !string.IsNullOrWhiteSpace(latestPage.NarrativeText)
+                ? NarrativeCleanup.Ending(latestPage.NarrativeText, ContinueAnchorChars)
+                : string.Empty,
             ["action"] = intentDescription.Trim(),
-            ["consigne"] = PromptTemplates.Trimmed(authorDirective),
+            ["joue"] = PromptTemplates.Trimmed(played),
+            ["consigne"] = directive?.Text ?? string.Empty,
+            ["typeConsigne"] = directive?.Kind.ToString().ToLowerInvariant() ?? string.Empty,
+            ["arrivee"] = string.Join(" et ", plan.ArrivingAtStart),
+            ["nbArrivees"] = plan.ArrivingAtStart.Count,
             ["consigneNotes"] = NarratorNotes.Instruction,
             ["rappelNotes"] = NarratorNotes.Reminder,
             ["francais"] = FrenchOnly,
@@ -589,6 +610,8 @@ public class GenerationService : IGenerationService
         if (!string.IsNullOrWhiteSpace(authorDirective))
         {
             await _storyRepository.SavePageDirectiveAsync(slotName, newPageIndex, authorDirective, ct);
+            if (directive is not null)
+                await _storyRepository.SavePageDirectivePlanAsync(slotName, newPageIndex, directive.SerializePlan(), ct);
             traces.Add(new AgentTraceInfo(
                 GenerationTimeline.DirectiveAgent, "Donnée au narrateur, hors de l'action du joueur", authorDirective.Trim(), 0));
         }
@@ -1754,7 +1777,8 @@ public class GenerationService : IGenerationService
                 page.GeneratedAt,
                 page.ModelUsed,
                 page.IntentDescription,
-                page.AuthorDirective)),
+                page.AuthorDirective,
+                Models.AuthorDirective.Load(page.AuthorDirective, page.SerializedDirective))),
             onFailure: error => Result<PageInfo>.Fail(error));
     }
 
@@ -1798,4 +1822,5 @@ public record PageInfo(
     DateTime GeneratedAt,
     string ModelUsed = "",
     string IntentDescription = "",
-    string? AuthorDirective = null);
+    string? AuthorDirective = null,
+    AuthorDirective? Directive = null);

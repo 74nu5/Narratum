@@ -1039,13 +1039,14 @@ public class GenerationServiceTests
         var narrator = fakeClient.Requests.First(r => Equals(r.Metadata["llm.agentType"], AgentType.Narrator)).UserPrompt;
         if (directive is null)
         {
-            narrator.Should().NotContain("CONSIGNE CACHÉE", "an ordinary page keeps the same prompt");
+            narrator.Should().NotContain("ÉVÉNEMENT À FAIRE ARRIVER", "an ordinary page keeps the same prompt");
             _mockRepository.Verify(r => r.SavePageDirectiveAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
             return;
         }
 
         var action = narrator.IndexOf("« Traverser le pont »", StringComparison.Ordinal);
-        var hidden = narrator.IndexOf("CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE", StringComparison.Ordinal);
+        // A directive without a kind is an event (étape 2): its own wording, after the action.
+            var hidden = narrator.IndexOf("ÉVÉNEMENT À FAIRE ARRIVER DANS CETTE PAGE", StringComparison.Ordinal);
         action.Should().BeGreaterThan(0);
         hidden.Should().BeGreaterThan(action, "the directive follows the player's action, at the end of the prompt");
         narrator.Should().Contain("« Un orage éclate pendant la scène. »");

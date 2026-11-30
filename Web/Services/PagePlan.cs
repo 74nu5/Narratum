@@ -1,0 +1,105 @@
+using Narratum.Orchestration.Models;
+using Narratum.Web.Models;
+
+namespace Narratum.Web.Services;
+
+/// <summary>
+/// What this page must be, decided before a word is written (étape 2 of « conception-prompts »):
+/// the player's move, the author's directive and its kind, the scene the page starts in, and what
+/// the author should know. The narrator's template is chosen from it, so two orders that contradict
+/// each other are never sent together (audit points C1, C2, C3, C13, C21).
+/// </summary>
+/// <param name="Continues">« Continuer seul »: no choice from the player, the page goes on from the previous one.</param>
+/// <param name="Directive">The author's directive, or null.</param>
+/// <param name="Scene">The scene the page starts in: the previous page's, or where a jump lands.</param>
+/// <param name="Jumped">A jump moved the clock, the place or who is present before the page.</param>
+/// <param name="Warnings">What the author should know about this page (shown in the backstage).</param>
+/// <param name="ArrivingAtStart">For a page-long scene, those it names who are not there yet: they arrive first thing.</param>
+public sealed record PagePlan(
+    bool Continues,
+    AuthorDirective? Directive,
+    SceneState Scene,
+    bool Jumped,
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<string> ArrivingAtStart)
+{
+    /// <summary>The directive's kind, or null without a directive.</summary>
+    public DirectiveKind? Kind => this.Directive?.Kind;
+
+    /// <summary>For the backstage: what the plan decided.</summary>
+    public string Describe(SceneSettings settings)
+    {
+        var lines = new List<string>
+        {
+            this.Continues ? "Mode : le récit continue seul" : "Mode : choix du joueur",
+            this.Directive is { } d ? $"Consigne : {AuthorDirective.Label(d.Kind)}" : "Consigne : aucune",
+        };
+        if (this.Jumped)
+            lines.Add("Saut appliqué par le code avant la page : " + (CharacterRegister.DescribeScene(settings, this.Scene) ?? "?"));
+        lines.AddRange(this.Warnings.Select(w => "⚠ " + w));
+        return string.Join("\n", lines);
+    }
+}
+
+/// <summary>Builds the plan of a page from the request and the scene the previous page left.</summary>
+public static class PagePlanner
+{
+    /// <summary>The plan of the next page.</summary>
+    /// <param name="intentDescription">The player's action, or <see cref="GenerationService.AutoContinueIntent"/>.</param>
+    /// <param name="previousPageText">The previous page (« Continuer seul » needs one to go on from).</param>
+    /// <param name="directive">The author's directive, or null.</param>
+    /// <param name="sceneBefore">The scene at the end of the previous page.</param>
+    /// <param name="register">The run's characters.</param>
+    /// <param name="played">The character the player plays, or null.</param>
+    public static PagePlan Build(
+        string intentDescription,
+        string? previousPageText,
+        AuthorDirective? directive,
+        SceneState sceneBefore,
+        IReadOnlyList<CharacterProfile> register,
+        string? played)
+    {
+        var continues = intentDescription.Trim() == GenerationService.AutoContinueIntent && !string.IsNullOrWhiteSpace(previousPageText);
+        var warnings = new List<string>();
+        var scene = sceneBefore;
+        var jumped = false;
+        IReadOnlyList<string> arriving = [];
+
+        if (directive is { Kind: DirectiveKind.Saut } jump)
+        {
+            // The code moves the scene before the page (« le code porte l'état »): the narrator then
+            // reads where and when the page starts, and the agents measure from there. Only the played
+            // character and those the directive names are still there.
+            var named = CharacterRegister.InScene(register, jump.Text).Select(c => c.Name);
+            var present = register.Where(c => CharacterRegister.IsPlayed(c, played)).Select(c => c.Name)
+                .Concat(named).Distinct(StringComparer.Ordinal).ToList();
+            scene = new SceneState(
+                Math.Max(jump.Jump?.ElapsedMinutes ?? sceneBefore.ElapsedMinutes ?? 0, sceneBefore.ElapsedMinutes ?? 0),
+                string.IsNullOrWhiteSpace(jump.Jump?.Place) ? sceneBefore.Place : jump.Jump!.Place!.Trim(),
+                present);
+            jumped = true;
+            if (jump.Jump is null)
+                warnings.Add("Saut sans moment ni lieu : seule la consigne dit où et quand la page commence.");
+            else if (jump.Jump.ElapsedMinutes < sceneBefore.ElapsedMinutes)
+                warnings.Add("Le moment demandé est avant la fin de la page précédente : l'horloge ne recule pas.");
+        }
+        else if (directive is { Kind: DirectiveKind.Sujet } subject)
+        {
+            var absent = CharacterRegister.InScene(register, subject.Text)
+                .Where(c => !CharacterRegister.IsPlayed(c, played) && sceneBefore.Present?.Contains(c.Name) != true)
+                .Select(c => c.Name)
+                .ToList();
+            if (absent.Count > 0)
+            {
+                // Rather than leave the narrator to invent a visit mid-page (seen on 30/11/2026), the
+                // plan says it: they arrive first thing, then the scene runs to the end.
+                arriving = absent;
+                warnings.Add(absent.Count > 1
+                    ? $"{string.Join(" et ", absent)} ne sont pas dans la scène : leur arrivée ouvrira la page. Pour un autre lieu ou un autre moment, choisir « Saut »."
+                    : $"{absent[0]} n'est pas dans la scène : son arrivée ouvrira la page. Pour un autre lieu ou un autre moment, choisir « Saut ».");
+            }
+        }
+
+        return new PagePlan(continues, directive, scene, jumped, warnings, arriving);
+    }
+}

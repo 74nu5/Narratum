@@ -31,7 +31,9 @@ public static partial class BenchReport
         var sb = new StringBuilder();
         sb.Append("# Page ").Append(page.Page.Index.ToString("00", French)).Append(" · ").Append(page.Page.Action).Append('\n');
         sb.Append("Intention : ").Append(page.Intent).Append('\n');
-        sb.Append("Consigne : ").Append(page.Page.Directive ?? "(aucune)").Append("\n\n");
+        sb.Append("Consigne : ")
+          .Append(page.Page.Directive is null ? "(aucune)" : $"[{page.Page.DirectiveKind ?? DirectiveKind.Evenement}] {page.Page.Directive}")
+          .Append("\n\n");
         foreach (var call in page.Calls)
         {
             var p = call.Request.Parameters;

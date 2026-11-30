@@ -75,7 +75,12 @@ public sealed record BenchPage(
     string? Summary,
     IReadOnlyList<BenchChoice> Choices,
     BenchScene? Scene,
-    BenchExpect? Expect);
+    BenchExpect? Expect,
+    Narratum.Web.Models.DirectiveKind? DirectiveKind = null,
+    BenchJump? Jump = null);
+
+/// <summary>Where and when a jump lands (étape 2): a date (calendar universes) and a place.</summary>
+public sealed record BenchJump(DateTime? At, string? Place);
 
 public sealed record BenchChoice(string Text, string Description);
 

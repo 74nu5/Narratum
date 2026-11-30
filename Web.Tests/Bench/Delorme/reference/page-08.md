@@ -1,6 +1,6 @@
 # Page 08 · continuer
 Intention : Poursuis naturellement le récit, sans changer de direction.
-Consigne : Le lendemain à 9 h, au cabinet : Claire entre dans le bureau, où Hugo l'attend seul ; Maître Delorme n'est pas encore arrivé.
+Consigne : [Saut] Le lendemain à 9 h, au cabinet : Claire entre dans le bureau, où Hugo l'attend seul ; Maître Delorme n'est pas encore arrivé.
 
 ## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
@@ -108,23 +108,20 @@ Le silence tombe sur le bureau comme une chape de plomb.
 - Le dossier contient des lettres d'Antoine à Hélène, confirmant qu'il savait de Claire et avait prévu de la reconnaître dans son testament
 - Hugo, qui n'était pas au courant de cette révélation, sort son téléphone pour prévenir un avocat du cabinet
 
-ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 12 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Antoine Vasseur, Émilie Vasseur.
+ÉTAT DE LA SCÈNE AU DÉBUT DE CETTE PAGE (l'auteur a changé de moment ou de lieu) : moment : mardi 17 novembre 2026, 9 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme.
 
-PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :
+PERSONNAGES EN SCÈNE, TELS QU'ILS SONT AU DÉBUT DE CETTE PAGE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :
 - Claire Morel : porte haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
 - Paul Delorme : porte haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 80, méfiance 60, honnêteté 30, tendresse 35, colère 25, loyauté 70 | en secret, à ne pas révéler : Il a fait disparaître lui-même le testament Vasseur du coffre, pour protéger un secret de son ancien associé.
 - Hugo Delorme : porte haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 30, méfiance 45, honnêteté 70, tendresse 55, colère 15, loyauté 80
-- Hélène Morel : porte haut = manteau camel ; bas = robe en laine grise ; chaussures = bottines ; cheveux = gris, coupés court ; accessoires = un foulard de soie bleu | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 40, honnêteté 55, tendresse 85, colère 10, loyauté 70 | en secret, à ne pas révéler : Le père de Claire est Antoine Vasseur, l'ancien associé du cabinet Delorme, mort l'an dernier.
-- Antoine Vasseur : porte (rien de noté) | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
-- Émilie Vasseur : porte (rien de noté) | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
 
-AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.
-Reprends exactement là où s'arrête la page 7 — même lieu, même instant, mêmes personnages. Elle se termine ainsi :
-« « Et tu le sais, Paul. Parce que tu as aidé Antoine à mentir pendant vingt ans. Tu as gardé son secret. Tu as gardé les deux testaments. Et quand il est mort, tu as fait disparaître celui qui aurait tout changé. » Le silence tombe sur le bureau comme une chape de plomb. **Soupçons : 2** »
-Écris ce qui se passe juste après et fais avancer cette scène. Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.
-
-CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :
+CHANGEMENT DE SCÈNE VOULU PAR L'AUTEUR (ne le cite pas, ne l'annonce pas) :
 « Le lendemain à 9 h, au cabinet : Claire entre dans le bureau, où Hugo l'attend seul ; Maître Delorme n'est pas encore arrivé. »
+La page commence directement là et à ce moment-là, comme l'indique l'état de la scène ci-dessus : ne raconte ni le trajet ni ce qui s'est passé entre-temps, sauf en une phrase. Seuls les personnages en scène ci-dessus sont là ; un autre n'apparaît que si la consigne le fait venir.
+Pour mémoire seulement (ne la continue pas), la page 7 s'est terminée ainsi :
+« « Et tu le sais, Paul. Parce que tu as aidé Antoine à mentir pendant vingt ans. Tu as gardé son secret. Tu as gardé les deux testaments. Et quand il est mort, tu as fait disparaître celui qui aurait tout changé. » Le silence tombe sur le bureau comme une chape de plomb. **Soupçons : 2** »
+
+EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le choix du joueur, puis les règles du monde, puis la continuité avec la page précédente.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
@@ -239,11 +236,10 @@ CONSIGNE DE L'AUTEUR POUR CETTE PAGE (voulue : ce qu'elle demande n'est jamais u
 Le lendemain à 9 h, au cabinet : Claire entre dans le bureau, où Hugo l'attend seul ; Maître Delorme n'est pas encore arrivé.
 
 Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page précédente, ni les faits établis suivants :
-1. Au début de la page — moment : lundi 16 novembre 2026, 12 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Antoine Vasseur, Émilie Vasseur
+1. Au début de la page — moment : mardi 17 novembre 2026, 9 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme
 2. Au début de la page, Claire Morel porte : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier
 3. Au début de la page, Paul Delorme porte : haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune
 4. Au début de la page, Hugo Delorme porte : haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne
-5. Au début de la page, Hélène Morel porte : haut = manteau camel ; bas = robe en laine grise ; chaussures = bottines ; cheveux = gris, coupés court ; accessoires = un foulard de soie bleu
 
 Compare surtout les détails concrets, phrase par phrase : tenue et chaussures, objets portés ou tenus, blessures, lieux, moment de la journée, qui est présent, ce que chacun sait. Un détail qui change sans explication est une incohérence (ex. : pieds nus à une page, en bottes à la suivante).
 Un changement que la page explique n'en est pas un (elle retire ses gants : ses mains sont nues). N'invente pas d'incohérence : en cas de doute, n'en signale pas.
@@ -470,7 +466,7 @@ Il se dirige vers la porte capitonnée d'un pas raide.
 **Soupçons : 2**
 
 === CONSIGNE : SCÈNE ET PERSONNAGES ===
-SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Antoine Vasseur, Émilie Vasseur (temps compté en dates et heures).
+SCÈNE AU DÉBUT DE LA PAGE : moment : mardi 17 novembre 2026, 9 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme (temps compté en dates et heures).
 
 PERSONNAGES CONNUS QUI APPARAISSENT DANS LA PAGE :
 - Claire Morel (aussi : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. | apparence : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60

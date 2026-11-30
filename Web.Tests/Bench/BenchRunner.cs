@@ -65,6 +65,7 @@ public static class BenchRunner
             var started = await generation.StartRunAsync(scenario.UniverseId, scenario.PlayedCharacter, ct);
             var slot = started is Result<StoryRun>.Success ok ? ok.Value.SlotName : throw new InvalidOperationException("Bench: the run did not start.");
 
+            var settings = System.Text.Json.JsonSerializer.Deserialize<SceneSettings>(scenario.Universe.SerializedSceneSettings ?? "{}") ?? SceneSettings.Default;
             var pages = new List<BenchPageResult>();
             IReadOnlyList<StoryChoice> lastChoices = [];
             foreach (var page in scenario.Pages)
@@ -74,7 +75,8 @@ public static class BenchRunner
 
                 var streamed = new StringBuilder();
                 await foreach (var chunk in generation.GenerateNextPageStreamingAsync(
-                    slot, intent, model, authorDirective: page.Directive, ct: ct))
+                    slot, intent, model, authorDirective: page.Directive,
+                    directiveKind: page.DirectiveKind ?? DirectiveKind.Evenement, sceneJump: Jump(page, settings), ct: ct))
                     streamed.Append(chunk);
 
                 var loaded = await generation.LoadPageAsync(slot, page.Index, ct);
@@ -111,6 +113,12 @@ public static class BenchRunner
             new ModelProfile(model, Temperature: scenario.Profile.Temperature, MaxTokens: scenario.Profile.MaxTokens,
                 UpdatedAt: new DateTime(2026, 11, 30, 17, 30, 0, DateTimeKind.Utc)), ct);
     }
+
+    /// <summary>A page's jump, as the composer's fields would give it.</summary>
+    private static SceneJump? Jump(BenchPage page, SceneSettings settings)
+        => page.Jump is { } j
+            ? new SceneJump(j.At is { } at ? StoryClock.ElapsedAt(settings, at) : null, j.Place)
+            : null;
 
     /// <summary>What a live run sends: the same buttons as the scenario, on the run's own choices.</summary>
     private static string LiveIntent(BenchPage page, BenchScenario scenario, IReadOnlyList<StoryChoice> lastChoices)

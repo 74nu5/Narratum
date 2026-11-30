@@ -185,7 +185,8 @@
           "Hugo Delorme"
         ],
         "NoArrival": true
-      }
+      },
+      "DirectiveKind": "Sujet"
     },
     {
       "Index": 4,
@@ -275,6 +276,11 @@
           "Paul Delorme",
           "Hugo Delorme"
         ]
+      },
+      "DirectiveKind": "Saut",
+      "Jump": {
+        "At": "2026-11-16T20:00:00",
+        "Place": "Appartement de Claire"
       }
     },
     {
@@ -315,7 +321,8 @@
           "Vasseur"
         ],
         "NoArrival": true
-      }
+      },
+      "DirectiveKind": "Sujet"
     },
     {
       "Index": 7,
@@ -406,6 +413,11 @@
         "Absent": [
           "Paul Delorme"
         ]
+      },
+      "DirectiveKind": "Saut",
+      "Jump": {
+        "At": "2026-11-17T09:00:00",
+        "Place": "Bureau de Maître Delorme"
       }
     },
     {
