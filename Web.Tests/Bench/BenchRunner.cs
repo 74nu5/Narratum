@@ -25,7 +25,8 @@ namespace Narratum.Web.Tests.Bench;
 public static class BenchRunner
 {
     /// <summary>Runs the scenario; <paramref name="live"/> sends the requests to the real models.</summary>
-    public static async Task<BenchRun> RunAsync(BenchScenario scenario, bool live = false, CancellationToken ct = default)
+    /// <param name="keepDatabaseAs">Where to keep the run's database (its pages and every agent's trace), or null to delete it.</param>
+    public static async Task<BenchRun> RunAsync(BenchScenario scenario, bool live = false, string? keepDatabaseAs = null, CancellationToken ct = default)
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"narratum-bench-{Guid.NewGuid():N}.db");
         var connection = $"Data Source={dbPath};Pooling=False";
@@ -93,6 +94,20 @@ public static class BenchRunner
         finally
         {
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (keepDatabaseAs is not null && File.Exists(dbPath))
+            {
+                // One file, the write-ahead log folded in.
+                await using (var source = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath};Pooling=False"))
+                await using (var target = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={keepDatabaseAs};Pooling=False"))
+                {
+                    await source.OpenAsync(CancellationToken.None);
+                    await target.OpenAsync(CancellationToken.None);
+                    source.BackupDatabase(target);
+                }
+
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            }
+
             foreach (var file in new[] { dbPath, dbPath + "-wal", dbPath + "-shm" })
             {
                 try { File.Delete(file); } catch (IOException) { }

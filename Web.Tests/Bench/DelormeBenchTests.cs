@@ -58,10 +58,10 @@ public sealed class DelormeBenchTests
             return;
         }
 
-        var run = await BenchRunner.RunAsync(BenchScenario.Load(Scenario), live: true);
-
         var folder = Path.Combine(BenchPaths.RepositoryRoot(), "Docs", "test-coherence", "bench-runs", $"{DateTime.Now:yyyyMMdd-HHmm}-{Scenario}");
         Directory.CreateDirectory(folder);
+        var run = await BenchRunner.RunAsync(BenchScenario.Load(Scenario), live: true, keepDatabaseAs: Path.Combine(folder, "run.db"));
+
         var pages = new StringBuilder();
         foreach (var page in run.Pages)
             pages.Append("## Page ").Append(page.Page.Index).Append("\n\nIntention : ").Append(page.Intent)
