@@ -20,4 +20,13 @@
     <ProjectReference Include="..\Llm\Narratum.Llm.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Prompty.Core" Version="2.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Prompty spike: the .prompty files are read from disk, next to the application (and the tests). -->
+    <None Include="Prompts\**\*.prompty" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
