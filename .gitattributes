@@ -2,6 +2,8 @@
 # carriage return on every line to the model (seen in the Prompty spike, 30/11/2026).
 *.prompty text eol=lf
 
-# The bench compares prompts byte for byte with its references.
-Web.Tests/Bench/**/*.md text eol=lf
+# The bench compares prompts byte for byte with its references: no conversion at all. The narrator's
+# header is a verbatim C# string, so it reaches the model with the line endings of its source file
+# (CRLF on a Windows checkout): the references keep exactly what was sent.
+Web.Tests/Bench/**/reference/*.md -text
 Web.Tests/Bench/**/*.json text eol=lf
