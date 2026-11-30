@@ -1105,7 +1105,7 @@ public class GenerationServiceTests
         characters.Should().BeGreaterThan(narrator.IndexOf("ÉTAT DE LA SCÈNE", StringComparison.Ordinal))
             .And.BeLessThan(narrator.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal));
         narrator.Should().Contain("- Ilse Varn : porte accessoires = gants de laine")
-            .And.Contain("en secret, à ne pas révéler : Elle dessine en dormant.");
+            .And.Contain("jamais d'aveu, jamais le nom) : Elle dessine en dormant.");
         fakeClient.Requests.First(r => r.UserPrompt.Contains("=== CONSIGNE : COHÉRENCE")).UserPrompt
             .Should().Contain("Au début de la page, Ilse Varn porte : accessoires = gants de laine");
 

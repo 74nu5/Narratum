@@ -157,6 +157,7 @@ public record UniverseInfo(
 /// <param name="Secret">Ce que le narrateur sait et le joueur non.</param>
 /// <param name="Personality">La personnalité de départ : trait → score de 0 à 100.</param>
 /// <param name="Appearance">L'apparence de départ : champ → texte.</param>
+/// <param name="SecretPolicy">Jusqu'où le narrateur peut aller avec le secret (P3).</param>
 public record WorldCharacter(
     string Name,
     string? Description = null,
@@ -167,7 +168,8 @@ public record WorldCharacter(
     string? PlaceDetail = null,
     string? Secret = null,
     IReadOnlyDictionary<string, int>? Personality = null,
-    IReadOnlyDictionary<string, string>? Appearance = null)
+    IReadOnlyDictionary<string, string>? Appearance = null,
+    Narratum.Orchestration.Models.SecretPolicy SecretPolicy = Narratum.Orchestration.Models.SecretPolicy.ParIndices)
 {
     /// <summary>Le résumé puis la description, pour la bible : « Apprentie. Myope, gants de laine. ».</summary>
     public string Portrait()

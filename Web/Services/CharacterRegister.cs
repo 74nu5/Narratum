@@ -63,6 +63,7 @@ public static class CharacterRegister
                 Aliases = MergeNames(entry.Aliases, sheet.Aliases),
                 Summary = entry.Summary ?? sheet.Summary,
                 Secret = entry.Secret ?? sheet.Secret,
+                SecretPolicy = entry.Secret is null ? sheet.SecretPolicy : entry.SecretPolicy,
                 Playable = sheet.Playable,
                 FromUniverse = true,
                 Appearance = entry.Appearance ?? sheet.Appearance,
@@ -408,7 +409,9 @@ public static class CharacterRegister
                 ["personnalite"] = PromptTemplates.List(c.Personality, t => new Dictionary<string, object?> { ["trait"] = t.Key, ["score"] = t.Value }),
                 ["evolution"] = PromptTemplates.Trimmed(c.Evolution),
                 ["faits"] = PromptTemplates.List(c.KeyFacts.TakeLast(NarratorFacts), f => f),
-                ["secret"] = PromptTemplates.Trimmed(c.Secret),
+                // A locked secret is never sent: nothing of it can leak (P3, C10).
+                ["secret"] = c.SecretPolicy == SecretPolicy.Verrouille ? string.Empty : PromptTemplates.Trimmed(c.Secret),
+                ["politique"] = c.SecretPolicy.ToString(),
             }),
         });
     }
@@ -610,6 +613,7 @@ public static class CharacterRegister
             Aliases = aliases.Count > 0 ? aliases : null,
             Summary = kept.Summary ?? other.Summary,
             Secret = kept.Secret ?? other.Secret,
+            SecretPolicy = kept.Secret is null ? other.SecretPolicy : kept.SecretPolicy,
             Playable = kept.Playable || other.Playable,
             FromUniverse = kept.FromUniverse || other.FromUniverse,
             Met = kept.Met || other.Met,
@@ -650,7 +654,8 @@ public static class CharacterRegister
         null,
         Blank(c.Secret),
         c.Personality is { Count: > 0 } ? c.Personality : null,
-        c.Appearance is { Count: > 0 } ? c.Appearance : null);
+        c.Appearance is { Count: > 0 } ? c.Appearance : null,
+        c.SecretPolicy);
 
     private static IReadOnlyDictionary<string, T>? Combine<T>(IReadOnlyDictionary<string, T>? under, IReadOnlyDictionary<string, T>? over)
     {
@@ -680,7 +685,7 @@ public static class CharacterRegister
 
     private static CharacterProfile FromSheet(WorldCharacter c) => new(
         c.Name.Trim(), string.Empty, c.Description ?? string.Empty, string.Empty, [],
-        Aliases: c.Aliases, Summary: c.Summary, Secret: c.Secret, Playable: c.Playable, FromUniverse: true,
+        Aliases: c.Aliases, Summary: c.Summary, Secret: c.Secret, Playable: c.Playable, FromUniverse: true, SecretPolicy: c.SecretPolicy,
         Place: string.IsNullOrWhiteSpace(c.Place) ? null : c.Place.Trim(),
         Appearance: c.Appearance, Personality: c.Personality, History: []);
 

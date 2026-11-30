@@ -22,7 +22,8 @@ public sealed record CharacterProfile(
     string? Place = null,
     IReadOnlyDictionary<string, string>? Appearance = null,
     IReadOnlyDictionary<string, int>? Personality = null,
-    IReadOnlyList<RegisterChange>? History = null);
+    IReadOnlyList<RegisterChange>? History = null,
+    SecretPolicy SecretPolicy = SecretPolicy.ParIndices);
 
 /// <summary>
 /// Un changement appliqué au registre : de quoi l'annuler et le vérifier.

@@ -98,6 +98,9 @@ public sealed class CharacterDraft
     /// <summary>Gets or sets what only the narrator knows.</summary>
     public string Secret { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets how far the narrator may go with the secret.</summary>
+    public Narratum.Orchestration.Models.SecretPolicy SecretPolicy { get; set; }
+
     /// <summary>Gets the starting personality as typed, trait → score text (empty: to be inferred).</summary>
     public Dictionary<string, string> Personality { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -135,6 +138,7 @@ public sealed class CharacterDraft
             Place = character.Place ?? string.Empty,
             PlaceDetail = character.PlaceDetail ?? string.Empty,
             Secret = character.Secret ?? string.Empty,
+            SecretPolicy = character.SecretPolicy,
         };
         foreach (var (trait, score) in character.Personality ?? new Dictionary<string, int>())
             draft.Personality[trait] = score.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -178,7 +182,8 @@ public sealed class CharacterDraft
             Blank(this.PlaceDetail),
             Blank(this.Secret),
             personality.Count > 0 ? personality : null,
-            appearance.Count > 0 ? appearance : null);
+            appearance.Count > 0 ? appearance : null,
+            this.SecretPolicy);
     }
 
     /// <summary>A typed score, clamped to 0–100; null when it is not a number.</summary>

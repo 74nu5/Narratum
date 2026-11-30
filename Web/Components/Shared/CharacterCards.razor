@@ -1,3 +1,4 @@
+@using Narratum.Orchestration.Models
 @* The character sheets of a universe (lot 2), shared by the wizard and the universe editor:
    one card per character, then the universe's two lists (appearance fields, personality traits). *@
 
@@ -51,6 +52,16 @@
 
             <label class="fld-label" style="margin-top:12px">Secret <span class="char-hint">— connu du narrateur seul ; visible ici et en mode Expert</span></label>
             <textarea class="field" style="min-height:48px" @bind="c.Secret" placeholder="Ce que le joueur ne sait pas encore…"></textarea>
+            @if (!string.IsNullOrWhiteSpace(c.Secret))
+            {
+                <label class="fld-label" style="margin-top:8px">Le narrateur peut le révéler… <span class="char-hint">— une consigne cachée peut toujours dire jusqu'où aller</span></label>
+                <select class="field" @bind="c.SecretPolicy">
+                    <option value="@SecretPolicy.ParIndices">Par indices seulement (jamais d'aveu ni de nom)</option>
+                    <option value="@SecretPolicy.SurConsigne">Quand une consigne le demande</option>
+                    <option value="@SecretPolicy.Verrouille">Jamais : verrouillé, le narrateur ne le reçoit pas</option>
+                    <option value="@SecretPolicy.Revele">Déjà révélé : le lecteur le sait</option>
+                </select>
+            }
 
             <details class="char-more">
                 <summary>Personnalité de départ <span class="char-hint">(@c.ScoredTraits / @Lists.PersonalityTraits.Count notés)</span></summary>
