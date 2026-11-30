@@ -16,13 +16,16 @@ public static partial class BenchReport
 {
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
-    // English words seen in Cydonia's French (« precisely », « warning », « revealed »), and others of
-    // the same kind. Words French also uses (email, job, cool…) are left out.
+    // English words seen in Cydonia's French (« precisely », « warning », « revealed »; on the live run
+    // of 30/11/2026 « il ne wanted pas », « pendant thirty ans »), and others of the same kind. Words
+    // French also uses (email, job, cool…) are left out.
     private static readonly string[] EnglishWords =
     [
         "precisely", "warning", "revealed", "however", "actually", "anyway", "indeed", "maybe", "whatever",
         "really", "already", "because", "something", "nothing", "everything", "suddenly", "though", "although",
         "while", "until", "without", "would", "could", "should", "the", "and", "with", "but", "then", "still",
+        "wanted", "needed", "said", "asked", "told", "knew", "felt", "looked", "seemed", "thought", "didn't", "don't",
+        "wasn't", "isn't", "can't", "won't", "thirty", "twenty", "forty", "fifty", "hundred", "thousand",
     ];
 
     /// <summary>Every request of a page, as the server received it.</summary>
@@ -135,7 +138,8 @@ public static partial class BenchReport
         return sb.ToString();
     }
 
-    [GeneratedRegex(@"\b[a-z]{3,}ly\b")]
+    // « precisely », and an English adjective given a French ending (« genuinelement », live run of 30/11/2026).
+    [GeneratedRegex(@"\b[a-z]{3,}ly\b|\b[a-z]{3,}inelement\b")]
     private static partial Regex EnglishAdverb();
 
     [GeneratedRegex(@"interphone|sonnerie|on frappe|frappe à la porte|une dame qui|une autre personne|demande à (vous |te )?voir|porte (capitonnée )?s'ouvre|fait entrer|entre dans (le|la|l')|apparaît", RegexOptions.IgnoreCase)]

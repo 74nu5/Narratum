@@ -321,6 +321,7 @@ textarea.field { resize: vertical; line-height: 1.5; }
 /* Expert: the hidden directive a page was written with. */
 .page-directive { margin-top: 18px; padding: 8px 12px; border: 1px dashed var(--border-strong); border-radius: 8px; font-size: 13px; color: var(--text-2); }
 .page-directive .eyebrow { margin-right: 6px; }
+.page-directive .directive-check { margin-top: 4px; font-style: italic; }
 .choice-num { font-family: var(--serif); font-size: 26px; font-weight: 500; font-style: italic; color: var(--accent); line-height: 1; flex: none; width: 26px; text-align: center; }
 .choice-body { flex: 1; }
 .choice-title { display: block; font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--text); margin-bottom: 4px; }

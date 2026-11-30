@@ -645,6 +645,13 @@ public class GenerationService : IGenerationService
                 authorDirective)),
             analyst, consistencyUsage, ct);
         var corrected = PageCorrector.Apply(fullText, consistency?.Issues, authorDirective);
+
+        // Did the page do what the directive asked (audit C15)? Kept with the directive, shown under the page.
+        if (directive is not null && DirectiveCheck.Read(consistency?.DirectiveFollowed, consistency?.DirectiveNote) is { } check)
+        {
+            directive = directive with { Check = check };
+            await _storyRepository.SavePageDirectivePlanAsync(slotName, newPageIndex, directive.SerializePlan(), ct);
+        }
         if (corrected.Applied.Count > 0)
         {
             try
@@ -1581,16 +1588,21 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>The consistency trace: what was found, corrected and refused.</summary>
-    internal static string DescribeConsistency(ConsistencyReport? report, CorrectionOutcome outcome)
+    public static string DescribeConsistency(ConsistencyReport? report, CorrectionOutcome outcome)
     {
         if (report is null)
             return "Réponse de l'agent illisible : la page reste telle qu'écrite.";
+
+        string[] check = DirectiveCheck.Read(report.DirectiveFollowed, report.DirectiveNote) is { } c
+            ? [$"Consigne {c.Label}{(c.Note is null ? string.Empty : " : " + c.Note)}"]
+            : [];
         if (report.Issues is not { Count: > 0 })
-            return "Aucune incohérence.";
+            return string.Join("\n", check.Prepend("Aucune incohérence."));
 
         var lines = outcome.Applied
             .Select(c => $"✓ corrigé : « {c.Original} » → « {c.Corrected} » ({c.Reason})")
-            .Concat(outcome.Rejected.Select(r => $"✗ écarté : {r}"));
+            .Concat(outcome.Rejected.Select(r => $"✗ écarté : {r}"))
+            .Concat(check);
         return string.Join("\n", lines);
     }
 

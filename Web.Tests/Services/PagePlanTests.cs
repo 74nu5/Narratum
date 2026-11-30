@@ -101,6 +101,48 @@ public sealed class PagePlanTests
         AuthorDirective.Load(" ", directive.SerializePlan()).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("oui", DirectiveVerdict.Suivie, null)]
+    [InlineData(" En partie. ", DirectiveVerdict.EnPartie, "Hélène arrive, mais la page finit au bureau.")]
+    [InlineData("non", DirectiveVerdict.NonSuivie, "Hélène arrive, mais la page finit au bureau.")]
+    public void TheDirectiveCheck_ReadsTheAgentsAnswer(string answer, DirectiveVerdict verdict, string? note)
+        => DirectiveCheck.Read(answer, "Hélène arrive, mais la page finit au bureau.").Should().Be(new DirectiveCheck(verdict, note));
+
+    [Fact]
+    public void TheDirectiveCheck_IgnoresWhatItCannotRead_AndTravelsWithTheStoredPlan()
+    {
+        DirectiveCheck.Read("peut-être", "…").Should().BeNull();
+        DirectiveCheck.Read(null, null).Should().BeNull();
+
+        var checkedDirective = new AuthorDirective("Le soir même.", DirectiveKind.Saut, new SceneJump(630, null), new DirectiveCheck(DirectiveVerdict.NonSuivie, "La page reste au bureau."));
+        AuthorDirective.Load(checkedDirective.Text, checkedDirective.SerializePlan()).Should().Be(checkedDirective);
+    }
+
+    [Fact]
+    public void TheConsistencyTrace_SaysWhetherTheDirectiveWasFollowed()
+    {
+        var report = new ConsistencyReport([], "en partie", "La conversation est interrompue par Hugo.");
+
+        GenerationService.DescribeConsistency(report, PageCorrector.Apply("Page.", [], null)).Should().Be(
+            "Aucune incohérence.\nConsigne suivie en partie ≈ : La conversation est interrompue par Hugo.");
+    }
+
+    [Fact]
+    public void TheConsistencyAgent_IsAskedAboutTheDirective_OnlyWhenThereIsOne()
+    {
+        AnalystPrompts.Consistency([], "Toute cette page est la conversation.").Should().Contain("« DirectiveFollowed »");
+        AnalystPrompts.Consistency([], null).Should().NotContain("DirectiveFollowed");
+    }
+
+    [Fact]
+    public void ContinuingAlone_IsNoOrderOfThePlayer_ForTheAnalysts()
+    {
+        // Audit C16: the analysts read « Poursuis naturellement… » as what the player asked.
+        AnalystPrompts.PageContext(null, null, GenerationService.AutoContinueIntent, "Page.").Should()
+            .Contain("(aucun choix : le joueur laisse l'histoire continuer d'elle-même)")
+            .And.NotContain(GenerationService.AutoContinueIntent);
+    }
+
     [Fact]
     public void Clock_ReadsDatesAndMoments()
     {

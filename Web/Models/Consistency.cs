@@ -5,7 +5,12 @@ namespace Narratum.Web.Models;
 /// established, each with its correction. The code checks each one before touching the page.
 /// </summary>
 /// <param name="Issues">The inconsistencies found; empty when there are none.</param>
-public sealed record ConsistencyReport(IReadOnlyList<Inconsistency>? Issues);
+/// <param name="DirectiveFollowed">When the author gave a directive: « oui », « en partie » or « non » (audit C15).</param>
+/// <param name="DirectiveNote">What the page misses of the directive, in one sentence.</param>
+public sealed record ConsistencyReport(
+    IReadOnlyList<Inconsistency>? Issues,
+    string? DirectiveFollowed = null,
+    string? DirectiveNote = null);
 
 /// <summary>An inconsistency in the page.</summary>
 /// <param name="Sentence">The faulty sentence, copied word for word from the page.</param>

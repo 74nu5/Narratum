@@ -55,7 +55,10 @@ public static class AnalystPrompts
             ["bible"] = world?.ToPromptSection() ?? string.Empty,
             ["resume"] = Trimmed(summary),
             ["fin"] = end,
-            ["intention"] = Trimmed(intent),
+            // « Poursuis naturellement… » is the narrator's order, not the player's (audit C16).
+            ["intention"] = intent?.Trim() == GenerationService.AutoContinueIntent
+                ? "(aucun choix : le joueur laisse l'histoire continuer d'elle-même)"
+                : Trimmed(intent),
             ["page"] = Trimmed(page),
         });
     }

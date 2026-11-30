@@ -21,7 +21,7 @@ inputs:
 {% elif personne == "tu" %}Écris les descriptions à la deuxième personne, comme le récit (« tu »).
 {% else %}Écris les descriptions à la troisième personne, comme le récit (« {{ joue }} », « elle », « il »).
 {% endif %}{% endif %}Propose EXACTEMENT 3 suites possibles à la dernière page, nettement différentes les unes des autres, sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :
-- « Text » : l'action, à l'infinitif, 8 à 15 mots ;
+- « Text » : l'action, à l'infinitif (« Fouiller le bureau d'Hugo »), jamais conjuguée (ni « je », ni « tu »), 8 à 15 mots ;
 - « Description » : la conséquence pressentie, intrigante, 15 à 25 mots.
 Si la bible fixe un objectif à l'histoire, au moins une des trois suites doit en rapprocher le récit.
 Adapte le ton à celui du récit.

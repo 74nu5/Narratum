@@ -169,7 +169,7 @@ La pluie martèle les vitres avec une insistance presque accusatrice.
 **Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Je repose la copie du testament sur le bureau avec un claquement sec. Le son résonne dans le silence du bureau.
@@ -214,6 +214,7 @@ Pour chaque incohérence (3 au plus), dans « Issues » :
 - « Contradicts » : le fait contredit, et d'où il vient ;
 - « Correction » : la même phrase corrigée, en changeant le moins de mots possible, même style, même personne ; remplace le détail fautif, n'en ajoute pas un à côté.
 « Issues » vide quand la page est cohérente.
+Dis enfin si la DERNIÈRE PAGE fait ce que demande la consigne de l'auteur : « DirectiveFollowed » : « oui », « en partie » ou « non » ; « DirectiveNote » : en une phrase, ce qui manque ou ce qui la contredit (vide si « oui »).
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
@@ -277,7 +278,7 @@ La pluie martèle les vitres avec une insistance presque accusatrice.
 **Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Je repose la copie du testament sur le bureau avec un claquement sec. Le son résonne dans le silence du bureau.
@@ -369,7 +370,7 @@ La pluie martèle les vitres avec une insistance presque accusatrice.
 **Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Je repose la copie du testament sur le bureau avec un claquement sec. Le son résonne dans le silence du bureau.
@@ -471,7 +472,7 @@ La pluie martèle les vitres avec une insistance presque accusatrice.
 **Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Je repose la copie du testament sur le bureau avec un claquement sec. Le son résonne dans le silence du bureau.
@@ -584,7 +585,7 @@ La pluie martèle les vitres avec une insistance presque accusatrice.
 **Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Je repose la copie du testament sur le bureau avec un claquement sec. Le son résonne dans le silence du bureau.
@@ -615,7 +616,7 @@ Hugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bu
 Le joueur incarne Claire Morel : chaque suite est une action de Claire Morel.
 Écris les descriptions à la première personne, comme le récit (« je »), jamais « tu » ni « vous ».
 Propose EXACTEMENT 3 suites possibles à la dernière page, nettement différentes les unes des autres, sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :
-- « Text » : l'action, à l'infinitif, 8 à 15 mots ;
+- « Text » : l'action, à l'infinitif (« Fouiller le bureau d'Hugo »), jamais conjuguée (ni « je », ni « tu »), 8 à 15 mots ;
 - « Description » : la conséquence pressentie, intrigante, 15 à 25 mots.
 Si la bible fixe un objectif à l'histoire, au moins une des trois suites doit en rapprocher le récit.
 Adapte le ton à celui du récit.

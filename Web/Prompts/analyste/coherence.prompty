@@ -34,4 +34,5 @@ Pour chaque incohérence ({{ maxCorrections }} au plus), dans « Issues » :
 - « Sentence » : la phrase fautive de la DERNIÈRE PAGE, recopiée mot pour mot ;
 - « Contradicts » : le fait contredit, et d'où il vient ;
 - « Correction » : la même phrase corrigée, en changeant le moins de mots possible, même style, même personne ; remplace le détail fautif, n'en ajoute pas un à côté.
-« Issues » vide quand la page est cohérente.
+« Issues » vide quand la page est cohérente.{% if consigne %}
+Dis enfin si la DERNIÈRE PAGE fait ce que demande la consigne de l'auteur : « DirectiveFollowed » : « oui », « en partie » ou « non » ; « DirectiveNote » : en une phrase, ce qui manque ou ce qui la contredit (vide si « oui »).{% endif %}

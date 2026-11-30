@@ -149,7 +149,11 @@
                                 @if (ExpertMode.IsExpertModeEnabled && !_isGenerating && !string.IsNullOrWhiteSpace(_currentPageDirective))
                                 {
                                     <div class="page-directive" title="Donnée au narrateur pour cette page, hors de l'action du joueur">
-                                        <span class="eyebrow">🔒 Consigne cachée@(_currentPageDirectiveInfo is { Kind: not DirectiveKind.Evenement } shown ? $" · {AuthorDirective.Label(shown.Kind)}" : string.Empty)</span> @_currentPageDirective
+                                        <span class="eyebrow">🔒 Consigne cachée@(_currentPageDirectiveInfo is { Kind: not DirectiveKind.Evenement } shown ? $" · {AuthorDirective.Label(shown.Kind)}" : string.Empty)@(_currentPageDirectiveInfo?.Check is { } check ? $" · {check.Label}" : string.Empty)</span> @_currentPageDirective
+                                        @if (_currentPageDirectiveInfo?.Check?.Note is { } missing)
+                                        {
+                                            <div class="directive-check">@missing</div>
+                                        }
                                     </div>
                                 }
                             }

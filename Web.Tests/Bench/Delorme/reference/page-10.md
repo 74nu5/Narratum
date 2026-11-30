@@ -212,7 +212,7 @@ Il se dirige vers la porte capitonnée.
 **Soupçons : 3**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Delorme s'arrête net au milieu de son geste vers la porte capitonnée. Il se retourne lentement, et je vois ses mains trembler imperceptiblement avant qu'il ne les croise dans son dos.
@@ -323,7 +323,7 @@ Il se dirige vers la porte capitonnée.
 **Soupçons : 3**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Delorme s'arrête net au milieu de son geste vers la porte capitonnée. Il se retourne lentement, et je vois ses mains trembler imperceptiblement avant qu'il ne les croise dans son dos.
@@ -420,7 +420,7 @@ Il se dirige vers la porte capitonnée.
 **Soupçons : 3**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Delorme s'arrête net au milieu de son geste vers la porte capitonnée. Il se retourne lentement, et je vois ses mains trembler imperceptiblement avant qu'il ne les croise dans son dos.
@@ -527,7 +527,7 @@ Il se dirige vers la porte capitonnée.
 **Soupçons : 3**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Delorme s'arrête net au milieu de son geste vers la porte capitonnée. Il se retourne lentement, et je vois ses mains trembler imperceptiblement avant qu'il ne les croise dans son dos.
@@ -648,7 +648,7 @@ Il se dirige vers la porte capitonnée.
 **Soupçons : 3**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
-Poursuis naturellement le récit, sans changer de direction.
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
 
 DERNIÈRE PAGE :
 Delorme s'arrête net au milieu de son geste vers la porte capitonnée. Il se retourne lentement, et je vois ses mains trembler imperceptiblement avant qu'il ne les croise dans son dos.
@@ -683,7 +683,7 @@ Elle me tend l'enveloppe. Mon nom y est écrit dans une écriture que je ne reco
 Le joueur incarne Claire Morel : chaque suite est une action de Claire Morel.
 Écris les descriptions à la première personne, comme le récit (« je »), jamais « tu » ni « vous ».
 Propose EXACTEMENT 3 suites possibles à la dernière page, nettement différentes les unes des autres, sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :
-- « Text » : l'action, à l'infinitif, 8 à 15 mots ;
+- « Text » : l'action, à l'infinitif (« Fouiller le bureau d'Hugo »), jamais conjuguée (ni « je », ni « tu »), 8 à 15 mots ;
 - « Description » : la conséquence pressentie, intrigante, 15 à 25 mots.
 Si la bible fixe un objectif à l'histoire, au moins une des trois suites doit en rapprocher le récit.
 Adapte le ton à celui du récit.

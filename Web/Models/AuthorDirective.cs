@@ -35,8 +35,57 @@ public sealed record SceneJump(long? ElapsedMinutes, string? Place)
     public bool IsEmpty => this.ElapsedMinutes is null && string.IsNullOrWhiteSpace(this.Place);
 }
 
+/// <summary>Whether the page did what the directive asked, as the consistency agent read it.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum DirectiveVerdict
+{
+    /// <summary>The page does what the directive asks.</summary>
+    Suivie,
+
+    /// <summary>Part of it.</summary>
+    EnPartie,
+
+    /// <summary>The page ignores or contradicts it.</summary>
+    NonSuivie,
+}
+
+/// <summary>
+/// The check of a page against its directive (audit C15): seen in the test of 30/11/2026, nobody
+/// said that four directives out of four had been ignored.
+/// </summary>
+/// <param name="Verdict">Followed, partly, or not.</param>
+/// <param name="Note">What the page misses, in one sentence.</param>
+public sealed record DirectiveCheck(DirectiveVerdict Verdict, string? Note = null)
+{
+    /// <summary>The agent's « oui », « en partie » or « non », or null when it gave none it could read.</summary>
+    public static DirectiveCheck? Read(string? followed, string? note)
+    {
+        var answer = followed?.Trim().TrimEnd('.').ToLowerInvariant();
+        DirectiveVerdict? verdict = answer switch
+        {
+            "oui" or "yes" or "suivie" => DirectiveVerdict.Suivie,
+            "en partie" or "partiellement" or "partie" => DirectiveVerdict.EnPartie,
+            "non" or "no" or "pas suivie" => DirectiveVerdict.NonSuivie,
+            _ => null,
+        };
+        return verdict is { } v
+            ? new DirectiveCheck(v, v == DirectiveVerdict.Suivie || string.IsNullOrWhiteSpace(note) ? null : note.Trim())
+            : null;
+    }
+
+    /// <summary>« suivie ✓ », « suivie en partie ≈ », « pas suivie ✗ », for the screen and the trace.</summary>
+    [JsonIgnore]
+    public string Label => this.Verdict switch
+    {
+        DirectiveVerdict.Suivie => "suivie ✓",
+        DirectiveVerdict.EnPartie => "suivie en partie ≈",
+        _ => "pas suivie ✗",
+    };
+}
+
 /// <summary>The author's hidden directive for a page: its text, its kind and, for a jump, where it lands.</summary>
-public sealed record AuthorDirective(string Text, DirectiveKind Kind = DirectiveKind.Evenement, SceneJump? Jump = null)
+/// <param name="Check">Once the page is written, whether it did what the directive asked.</param>
+public sealed record AuthorDirective(string Text, DirectiveKind Kind = DirectiveKind.Evenement, SceneJump? Jump = null, DirectiveCheck? Check = null)
 {
     private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
@@ -47,7 +96,7 @@ public sealed record AuthorDirective(string Text, DirectiveKind Kind = Directive
             : new AuthorDirective(text.Trim(), kind, kind == DirectiveKind.Saut && jump is { IsEmpty: false } ? jump : null);
 
     /// <summary>The kind and the jump, as the page stores them next to the text (the text has its own column).</summary>
-    public string SerializePlan() => JsonSerializer.Serialize(new StoredPlan(this.Kind, this.Jump), Json);
+    public string SerializePlan() => JsonSerializer.Serialize(new StoredPlan(this.Kind, this.Jump, this.Check), Json);
 
     /// <summary>A stored directive: the text of its page, and its kind and jump (an older page has none: an event).</summary>
     public static AuthorDirective? Load(string? text, string? serializedPlan)
@@ -68,7 +117,9 @@ public sealed record AuthorDirective(string Text, DirectiveKind Kind = Directive
             }
         }
 
-        return From(text, plan?.Kind ?? DirectiveKind.Evenement, plan?.Jump);
+        return From(text, plan?.Kind ?? DirectiveKind.Evenement, plan?.Jump) is { } directive
+            ? directive with { Check = plan?.Check }
+            : null;
     }
 
     /// <summary>« Événement », « Sujet de la page »… for the screen.</summary>
@@ -80,5 +131,5 @@ public sealed record AuthorDirective(string Text, DirectiveKind Kind = Directive
         _ => "Événement",
     };
 
-    private sealed record StoredPlan(DirectiveKind Kind, SceneJump? Jump);
+    private sealed record StoredPlan(DirectiveKind Kind, SceneJump? Jump, DirectiveCheck? Check = null);
 }
