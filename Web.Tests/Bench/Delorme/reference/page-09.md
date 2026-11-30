@@ -5,7 +5,7 @@ Consigne : (aucune)
 ## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 1 à 3 notes, une par ligne, commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 0 à 2 notes, une par ligne, commençant par « - » : seulement si ta page prépare vraiment quelque chose pour la suite (une intention cachée d'un personnage, un indice à faire mûrir). Ce sont des idées, pas des faits : elles ne se réalisent pas dans cette page-ci, et aucune note quand rien ne se prépare. Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message
 Tu es un maître conteur qui écrit le récit de « Le Cabinet Delorme (test) ».
 
@@ -56,23 +56,6 @@ RÉSUMÉ DE L'HISTOIRE (chapitres clos) :
 
 Claire Morel commence sa première semaine comme associée au cabinet Delorme à Lyon. Le testament original d'Antoine Vasseur, ancien associé décédé l'an dernier, a disparu du coffre du bureau entre mars et octobre dernier. Maître Delorme confie à Claire et Hugo la tâche d'enquêter discrètement sur cette disparition pour éviter d'alerter les autorités et de nuire aux relations avec Émilie Vasseur, la nièce d'Antoine. Émilie fait irruption dans le bureau et accuse le cabinet de négligence après avoir été informée que seul un testament en copie existe. La situation s'emballe lorsque la mère de Claire, Hélène Morel, révèle qu'Antoine Vasseur serait le père de Claire et serait encore vivant jusqu'en mars dernier. Émilie mentionne également l'existence d'une "Fondation Morel" créée après la naissance d'un enfant, vers laquelle Antoine aurait versé des sommes importantes. Deux policiers se présentent à l'accueil du cabinet, ce qui pousse Delorme à fermer la porte de son bureau et à refuser de poursuivre la discussion en leur présence. Claire apprend ainsi qu'elle a eu un père qu'elle n'a jamais connu et que le cabinet Delorme a protégé ce secret pendant des années. La situation actuelle reste tendue : Claire se trouve dans le bureau de Maître Delorme avec Hugo, Émilie, sa mère Hélène et Delorme lui-même, tandis que les policiers attendent dans l'accueil.
 
-FILS CACHÉS À FAIRE VIVRE (contexte secret : fais-les affleurer subtilement, ne les révèle PAS explicitement) :
-- Émilie Vasseur a déjà des soupçons sur la disparition du testament et est venue confronter directement les notaires
-- Delorme doit improviser une réponse crédible sans révéler qu'il a lui-même fait disparaître le document
-- La mention d'une "personne désignée dans l'original" confirme que la copie certifiée cache un legs important qui n'y figure pas
-- La nouvelle visiteuse urgente est Hélène Morel, la mère de Claire – elle arrive pour avertir sa fille d'un danger
-- Émilie Vasseur a découvert des preuves supplémentaires (les relevés bancaires qu'elle a apportés) qui suggèrent un complot entre Delorme et Antoine Vasseur
-- Inès, qui connaît les secrets du cabinet depuis vingt ans, commence à craindre que la situation lui échappe et menace de tout révéler
-- Hélène révèle que Claire est la fille d'Antoine Vasseur, ce que Delorme et Hugo savaient déjà mais qu'elle ignorait
-- Le dossier contient des preuves de l'arrangement secret entre Delorme et Antoine : un second testament qui désignait Claire comme héritière légitime
-- Inès, qui a tout entendu depuis l'accueil, commence à noter des dates et des faits dans son carnet personnel en vue de témoigner plus tard
-- Delorme va devoir admettre partiellement la vérité pour protéger le cabinet et lui-même, mais mentira sur l'existence d'un second testament
-- Le dossier contient des lettres d'Antoine à Hélène, confirmant qu'il savait de Claire et avait prévu de la reconnaître dans son testament
-- Hugo, qui n'était pas au courant de cette révélation, sort son téléphone pour prévenir un avocat du cabinet
-- Delorme s'enfuit vers l'accueil pour gagner du temps et prévenir ses avocats : il a sous-estimé la situation et craint maintenant des poursuites pénales
-- Le dossier contient effectivement un second testament d'Antoine daté du 15 mars 2024, désignant Claire comme héritière de la moitié de ses biens, l'autre moitié allant à Émilie
-- Inès a déjà appelé son propre avocat après avoir tout entendu : elle compte témoigner contre Delorme pour se protéger
-
 PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :
 --- Page 8 ---
 Je me tiens là, le dossier tremblant dans ma main, incapable de bouger. Les paroles de maman résonnent dans ma tête comme un écho. *Antoine Vasseur. Mon père. Vivant jusqu'en mars dernier.*
@@ -102,10 +85,6 @@ Delorme pâlit. Il jette un regard vers le dossier que je tiens toujours.
 Il se dirige vers la porte capitonnée d'un pas raide.
 
 **Soupçons : 2**
-=== NOTES CACHÉES ===
-- Delorme s'enfuit vers l'accueil pour gagner du temps et prévenir ses avocats : il a sous-estimé la situation et craint maintenant des poursuites pénales
-- Le dossier contient effectivement un second testament d'Antoine daté du 15 mars 2024, désignant Claire comme héritière de la moitié de ses biens, l'autre moitié allant à Émilie
-- Inès a déjà appelé son propre avocat après avoir tout entendu : elle compte témoigner contre Delorme pour se protéger
 
 ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : mardi 17 novembre 2026, 9 h 15 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme.
 
@@ -117,6 +96,12 @@ PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respe
 - Antoine Vasseur : porte (rien de noté) | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
 - Émilie Vasseur : porte (rien de noté) | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
 
+TES IDÉES NOTÉES EN COURS DE ROUTE (des pistes possibles, jamais des faits établis : ce qui est écrit dans les pages fait foi ; reprends-en une seulement si elle sert la scène, laisse les autres) :
+- Delorme va devoir admettre partiellement la vérité pour protéger le cabinet et lui-même, mais mentira sur l'existence d'un second testament
+- Le dossier contient des lettres d'Antoine à Hélène, confirmant qu'il savait de Claire et avait prévu de la reconnaître dans son testament
+- Delorme s'enfuit vers l'accueil pour gagner du temps et prévenir ses avocats : il a sous-estimé la situation et craint maintenant des poursuites pénales
+- Le dossier contient effectivement un second testament d'Antoine daté du 15 mars 2024, désignant Claire comme héritière de la moitié de ses biens, l'autre moitié allant à Émilie
+
 CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :
 « Ouvrir le dossier que maman m'a donné et lire le testament d'Antoine Vasseur »
 Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le repousse pas et ne reviens pas sur ce qui précède.
@@ -125,7 +110,7 @@ EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 1 à 3 notes « - … » sur ce que tu prépares en secret.
+Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 0 à 2 notes « - … », seulement sur ce que tu prépares vraiment.
 
 ## 2 · Consistency → ConsistencyReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.1 · tokens max 1000 · top-p 0.9 · top-k - · min-p - · répétition 1.05

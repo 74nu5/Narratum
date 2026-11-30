@@ -5,7 +5,7 @@ Consigne : [Sujet] Toute cette page est la conversation entre Hélène et Claire
 ## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 1 à 3 notes, une par ligne, commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 0 à 2 notes, une par ligne, commençant par « - » : seulement si ta page prépare vraiment quelque chose pour la suite (une intention cachée d'un personnage, un indice à faire mûrir). Ce sont des idées, pas des faits : elles ne se réalisent pas dans cette page-ci, et aucune note quand rien ne se prépare. Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message
 Tu es un maître conteur qui écrit le récit de « Le Cabinet Delorme (test) ».
 
@@ -59,16 +59,16 @@ La page 0 expose également l'objectif de l'histoire : retrouver le testament Va
 Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
 - Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
 
-**Soupçons : 0** — en secret : Maître Delorme a décidé de ne pas prévenir le greffe de la disparition du testament original, ce qui est inhabituel et pourrait être illégal
+**Soupçons : 0**
 - Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
 
-**Soupçons : 0** — en secret : Maître Delorme ment en prétendant vouloir protéger la mémoire d'Antoine : il a lui-même fait disparaître le testament pour masquer un arrangement secret avec Vasseur ; Le testament original contenait une clause supplémentaire que Delorme ne veut pas voir révélée : Vasseur léguait en réalité la moitié de ses biens à sa nièce et l'autre moitié à une personne non nommée dans la copie certifiée ; Inès a des soupçons sur ce qui s'est passé mais craint de parler ouvertement à Claire, une nouvelle associée
+**Soupçons : 0**
 - Page 3 : Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.
 
-**Soupçons : 1** — en secret : Delorme ment : il savait que le testament avait disparu bien avant octobre et a attendu pour agir ; La visiteuse inattendue est Émilie Vasseur, la nièce d'Antoine – elle a découvert des anomalies dans les documents de succession et vient poser des questions embarrassantes ; Hugo sait qui est la visiteuse et panique à son arrivée, confirmant qu'il est impliqué dans la dissimulation
+**Soupçons : 1**
 - Page 4 : Émilie Vasseur entre dans le bureau de Maître Delorme et se présente comme la nièce d'Antoine Vasseur, exigeant des explications sur la disparition du testament original qui lui aurait légué le mas familial selon ses dires. Elle a reçu un courrier du greffe l'informant que seul un testament en copie certifiée est disponible, ce qui contredit les promesses de son oncle. Claire et Delorme échangent un regard tandis qu'Émilie demande des comptes sur la disparition du document et les intentions du cabinet pour le retrouver.
 
-**Soupçons : 1** — en secret : Émilie Vasseur a déjà des soupçons sur la disparition du testament et est venue confronter directement les notaires ; Delorme doit improviser une réponse crédible sans révéler qu'il a lui-même fait disparaître le document ; La mention d'une "personne désignée dans l'original" confirme que la copie certifiée cache un legs important qui n'y figure pas
+**Soupçons : 1**
 
 PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :
 --- Page 5 ---
@@ -103,10 +103,6 @@ Delorme hésite une fraction de seconde avant de répondre : « Faites-la patien
 Émilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? »
 
 **Soupçons : 1**
-=== NOTES CACHÉES ===
-- La nouvelle visiteuse urgente est Hélène Morel, la mère de Claire – elle arrive pour avertir sa fille d'un danger
-- Émilie Vasseur a découvert des preuves supplémentaires (les relevés bancaires qu'elle a apportés) qui suggèrent un complot entre Delorme et Antoine Vasseur
-- Inès, qui connaît les secrets du cabinet depuis vingt ans, commence à craindre que la situation lui échappe et menace de tout révéler
 
 ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 20 h 05 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme, Émilie Vasseur.
 
@@ -116,6 +112,12 @@ PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respe
 - Hugo Delorme : porte haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 30, méfiance 45, honnêteté 70, tendresse 55, colère 15, loyauté 80
 - Hélène Morel (pas encore rencontré) : porte haut = manteau camel ; bas = robe en laine grise ; chaussures = bottines ; cheveux = gris, coupés court ; accessoires = un foulard de soie bleu | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 40, honnêteté 55, tendresse 85, colère 10, loyauté 70 | son secret (à révéler seulement si la consigne de l'auteur pour cette page le demande, et jusqu'où elle le dit ; sinon, ni aveu ni nom) : Le père de Claire est Antoine Vasseur, l'ancien associé du cabinet Delorme, mort l'an dernier.
 - Émilie Vasseur : porte (rien de noté) | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 50, honnêteté 50, tendresse 50, colère 50, loyauté 50
+
+TES IDÉES NOTÉES EN COURS DE ROUTE (des pistes possibles, jamais des faits établis : ce qui est écrit dans les pages fait foi ; reprends-en une seulement si elle sert la scène, laisse les autres) :
+- Émilie Vasseur a déjà des soupçons sur la disparition du testament et est venue confronter directement les notaires
+- Delorme doit improviser une réponse crédible sans révéler qu'il a lui-même fait disparaître le document
+- La nouvelle visiteuse urgente est Hélène Morel, la mère de Claire – elle arrive pour avertir sa fille d'un danger
+- Émilie Vasseur a découvert des preuves supplémentaires (les relevés bancaires qu'elle a apportés) qui suggèrent un complot entre Delorme et Antoine Vasseur
 
 AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : le joueur laisse la scène se dérouler.
 Reprends exactement là où s'arrête la page 5. Elle se termine ainsi :
@@ -130,7 +132,7 @@ EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 1 à 3 notes « - … » sur ce que tu prépares en secret.
+Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 0 à 2 notes « - … », seulement sur ce que tu prépares vraiment.
 
 ## 2 · Consistency → ConsistencyReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.1 · tokens max 1000 · top-p 0.9 · top-k - · min-p - · répétition 1.05

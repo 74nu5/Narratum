@@ -10,4 +10,4 @@ inputs:
     kind: integer
     required: true
 ---
-Une fois la page finie, écris la ligne « {{ separateur }} » puis 1 à {{ max }} notes « - … » sur ce que tu prépares en secret.
+Une fois la page finie, écris la ligne « {{ separateur }} » puis 0 à {{ max }} notes « - … », seulement sur ce que tu prépares vraiment.

@@ -5,7 +5,7 @@ Consigne : (aucune)
 ## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 1 à 3 notes, une par ligne, commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 0 à 2 notes, une par ligne, commençant par « - » : seulement si ta page prépare vraiment quelque chose pour la suite (une intention cachée d'un personnage, un indice à faire mûrir). Ce sont des idées, pas des faits : elles ne se réalisent pas dans cette page-ci, et aucune note quand rien ne se prépare. Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message
 Tu es un maître conteur qui écrit le récit de « Le Cabinet Delorme (test) ».
 
@@ -83,8 +83,6 @@ Je sens mon regard s'attarder sur ses mains posées l'une sur l'autre, trop immo
 L'atmosphère dans la pièce s'est alourdie. La pluie semble tomber plus fort sur la Saône.
 
 **Soupçons : 0**
-=== NOTES CACHÉES ===
-- Maître Delorme a décidé de ne pas prévenir le greffe de la disparition du testament original, ce qui est inhabituel et pourrait être illégal
 
 ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 9 h 35 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme.
 
@@ -102,7 +100,7 @@ EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 1 à 3 notes « - … » sur ce que tu prépares en secret.
+Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 0 à 2 notes « - … », seulement sur ce que tu prépares vraiment.
 
 ## 2 · Consistency → ConsistencyReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.1 · tokens max 1000 · top-p 0.9 · top-k - · min-p - · répétition 1.05

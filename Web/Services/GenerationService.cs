@@ -72,6 +72,9 @@ public class GenerationService : IGenerationService
     /// <summary>Hidden secrets the narrator is reminded of: the most recent ones.</summary>
     internal const int MaxHiddenSecrets = 15;
 
+    /// <summary>The narrator's notes it is reminded of (P3, audit C6: a few ideas, not a growing pile).</summary>
+    internal const int MaxActiveIdeas = 4;
+
     public GenerationService(
         FullOrchestrationService orchestrator,
         IStoryRepository storyRepository,
@@ -414,19 +417,16 @@ public class GenerationService : IGenerationService
             : await _memory.LoadAsync(slotName, ct);
         var summaryText = memory.SummaryTextBefore(latestPage.PageIndex + 1);
 
-        // Hidden secrets planted in earlier pages, fed back so the narrator can make them
-        // subtly present without revealing them — the real hidden-state continuity that
-        // story-maker generated but never re-consumed. With a memory, those of the closed chapters
-        // come here (they change only when a chapter closes); the open chapter's ride on their
-        // page's line, so the prompt stays one that only grows.
-        var hiddenSecrets = _memory is null
-            ? await GetHiddenSecretsAsync(slotName, ct)
-            : ClosedChapterSecrets(memory, latestPage.PageIndex + 1);
-        if (hiddenSecrets.Count > 0)
-            _logger.LogInformation("Feeding {Count} hidden secret(s) into the narrator for continuity", hiddenSecrets.Count);
-        var hiddenSecretsSection = hiddenSecrets.Count > 0
-            ? PromptTemplates.Text("narrateur/fils-caches", new() { ["secrets"] = PromptTemplates.List(hiddenSecrets, s => s) })
-            : null;
+        // The narrator's latest hidden notes (P3, audit C6): ideas it may take up, never facts. They
+        // used to come back on every summary line (« — en secret : … ») and with every recent page,
+        // where the narrator read them as what had happened; now only the most recent few, apart,
+        // under a heading that says what they are.
+        var ideas = _memory is null
+            ? [.. (await GetHiddenSecretsAsync(slotName, ct)).TakeLast(MaxActiveIdeas)]
+            : LatestIdeas(memory, latestPage.PageIndex + 1);
+        var ideasSection = ideas.Count > 0
+            ? PromptTemplates.Text("narrateur/idees", new() { ["idees"] = PromptTemplates.List(ideas, s => s) })
+            : string.Empty;
 
         // 2. Narrator agent — the user-visible prose, streamed live, on the writer. Its story context
         // is assembled under the budget of the model's loaded context (design 3.C). The whole prompt
@@ -454,6 +454,7 @@ public class GenerationService : IGenerationService
             ["scene"] = sceneLine ?? string.Empty,
             ["sceneAuDebut"] = plan.Jumped,
             ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters) ?? string.Empty,
+            ["idees"] = ideasSection,
             ["continuer"] = continues,
             ["pagePrecedente"] = latestPage.PageIndex,
             ["ancrage"] = anchored && !string.IsNullOrWhiteSpace(latestPage.NarrativeText)
@@ -482,9 +483,7 @@ public class GenerationService : IGenerationService
             budget,
             _estimator.Estimate(chosenModel, narratorSystem + narratorHead[..^2] + narratorTail),
             text => _estimator.Estimate(chosenModel, text),
-            _memory is null ? StoryContextAssembler.MaxFullPages : await _memory.GetFullPagesAsync(ct),
-            afterGlobal: hiddenSecretsSection,
-            withSecrets: _memory is not null);
+            _memory is null ? StoryContextAssembler.MaxFullPages : await _memory.GetFullPagesAsync(ct));
         var narratorPrompt = narratorHead + assembled.Section + narratorTail;
 
         // Expert mode: what the narrator was given (decision D9) and the context gauge.
@@ -541,8 +540,12 @@ public class GenerationService : IGenerationService
 
         var pageText = loopGuard.LoopDetected ? loopGuard.KeptText() : splitter.Page;
         var notesText = splitter.Notes;
+        var notesWritten = splitter.Found;
         if (!splitter.Found && !loopGuard.LoopDetected && NarratorNotes.SplitInline(pageText) is { } inline)
+        {
             (pageText, notesText) = inline; // the separator was written inside a line: the stream showed it
+            notesWritten = true;
+        }
         var narratorNotes = NarratorNotes.Parse(notesText);
         var fullText = NarrativeCleanup.StripDirectiveEcho(NarrativeCleanup.StripLeadingHeadings(pageText), authorDirective).TrimEnd();
 
@@ -819,7 +822,9 @@ public class GenerationService : IGenerationService
         Started(GenerationTimeline.Secrets);
         var secretTimer = Stopwatch.StartNew();
         var secretUsage = new LlmUsage();
-        var fromNarrator = narratorNotes.Count > 0;
+        // The narrator wrote its separator, even with no note under it (P3: notes only when something
+        // is prepared): nothing for the agent to guess.
+        var fromNarrator = narratorNotes.Count > 0 || notesWritten;
         var secrets = fromNarrator ? narratorNotes : await GenerateSecretsAsync(pageContext, analyst, secretUsage, ct);
         secretTimer.Stop();
         try
@@ -1458,18 +1463,15 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
-    /// The hidden secrets of the chapters closed before <paramref name="nextPage"/>, the most recent
-    /// <see cref="MaxHiddenSecrets"/>: a list that only changes when a chapter closes.
+    /// The narrator's most recent hidden notes before <paramref name="nextPage"/>, at most
+    /// <see cref="MaxActiveIdeas"/>: the ideas it may still take up.
     /// </summary>
-    private static IReadOnlyList<string> ClosedChapterSecrets(StoryMemoryView memory, int nextPage)
-    {
-        var closedUpTo = memory.Chapters.LastOrDefault(c => c.LastPage < nextPage)?.LastPage ?? -1;
-        return [.. memory.Pages
-            .Where(p => p.PageIndex <= closedUpTo)
+    private static IReadOnlyList<string> LatestIdeas(StoryMemoryView memory, int nextPage)
+        => [.. memory.Pages
+            .Where(p => p.PageIndex < nextPage)
             .SelectMany(StoryContextAssembler.HiddenSecretsOf)
             .Distinct()
-            .TakeLast(MaxHiddenSecrets)];
-    }
+            .TakeLast(MaxActiveIdeas)];
 
     /// <summary>
     /// Accumulates the hidden secrets (IsRevealed = false) from every prior page, so they can be

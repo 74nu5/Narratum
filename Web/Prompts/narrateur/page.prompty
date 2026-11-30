@@ -25,6 +25,10 @@ inputs:
   personnages:
     kind: string
     default: ""
+  idees:
+    kind: string
+    default: ""
+    description: "Les dernières notes du narrateur, rendues par idees.prompty : des pistes, jamais des faits (P3)."
   continuer:
     kind: boolean
     default: false
@@ -102,7 +106,9 @@ BIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :
 
 {% if sceneAuDebut %}ÉTAT DE LA SCÈNE AU DÉBUT DE CETTE PAGE (l'auteur a changé de moment ou de lieu) : {{ scene }}.{% else %}ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : {{ scene }}.{% endif %}{% endif %}{% if personnages %}
 
-PERSONNAGES EN SCÈNE, TELS QU'ILS SONT {% if sceneAuDebut %}AU DÉBUT DE CETTE PAGE{% else %}À LA FIN DE LA PAGE PRÉCÉDENTE{% endif %} (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :{{ personnages }}{% endif %}
+PERSONNAGES EN SCÈNE, TELS QU'ILS SONT {% if sceneAuDebut %}AU DÉBUT DE CETTE PAGE{% else %}À LA FIN DE LA PAGE PRÉCÉDENTE{% endif %} (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :{{ personnages }}{% endif %}{% if idees %}
+
+{{ idees }}{% endif %}
 
 {% if typeConsigne == "saut" %}CHANGEMENT DE SCÈNE VOULU PAR L'AUTEUR (ne le cite pas, ne l'annonce pas, ne le recopie pas en tête de page) :
 « {{ consigne }} »

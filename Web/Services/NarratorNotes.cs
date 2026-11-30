@@ -15,8 +15,8 @@ public static class NarratorNotes
     /// <summary>The separator line the narrator writes after its page.</summary>
     public const string Separator = "=== NOTES CACHÉES ===";
 
-    /// <summary>The most notes kept from one page.</summary>
-    public const int MaxNotes = 3;
+    /// <summary>The most notes kept from one page (P3: 28 notes in 10 pages pushed every page to escalate).</summary>
+    public const int MaxNotes = 2;
 
     /// <summary>Beyond this, what follows the separator is no longer read (a looping narrator).</summary>
     public const int MaxNotesLength = 1500;

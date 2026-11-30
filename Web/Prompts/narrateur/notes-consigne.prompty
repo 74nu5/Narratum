@@ -12,4 +12,4 @@ inputs:
     kind: string
     required: true
 ---
-Après ta page, écris une ligne seule « {{ separateur }} », puis 1 à {{ max }} notes, une par ligne, commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - {{ prefixe }} : … ». Rien d'autre après les notes.
+Après ta page, écris une ligne seule « {{ separateur }} », puis 0 à {{ max }} notes, une par ligne, commençant par « - » : seulement si ta page prépare vraiment quelque chose pour la suite (une intention cachée d'un personnage, un indice à faire mûrir). Ce sont des idées, pas des faits : elles ne se réalisent pas dans cette page-ci, et aucune note quand rien ne se prépare. Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - {{ prefixe }} : … ». Rien d'autre après les notes.

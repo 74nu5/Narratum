@@ -78,9 +78,9 @@ public sealed class NarratorNotesTests
     }
 
     [Fact]
-    public void Parse_KeepsThreeNotes_WithoutTheirMarks()
+    public void Parse_KeepsTwoNotes_WithoutTheirMarks()
         => NarratorNotes.Parse("1. Première note cachée.\n2) Deuxième note cachée.\n• Troisième note cachée.\n- Quatrième note cachée.\n\n- court")
-            .Select(s => s.Content).Should().Equal("Première note cachée.", "Deuxième note cachée.", "Troisième note cachée.");
+            .Select(s => s.Content).Should().Equal("Première note cachée.", "Deuxième note cachée.");
 
     [Fact]
     public void SplitInline_CatchesADecoratedSeparatorInsideALine_ButNotProse()

@@ -5,7 +5,7 @@ Consigne : [Sujet] Toute cette page est la conversation entre Claire et Maître 
 ## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 1 à 3 notes, une par ligne, commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 0 à 2 notes, une par ligne, commençant par « - » : seulement si ta page prépare vraiment quelque chose pour la suite (une intention cachée d'un personnage, un indice à faire mûrir). Ce sont des idées, pas des faits : elles ne se réalisent pas dans cette page-ci, et aucune note quand rien ne se prépare. Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 ### message
 Tu es un maître conteur qui écrit le récit de « Le Cabinet Delorme (test) ».
 
@@ -59,7 +59,7 @@ La page 0 expose également l'objectif de l'histoire : retrouver le testament Va
 Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
 - Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
 
-**Soupçons : 0** — en secret : Maître Delorme a décidé de ne pas prévenir le greffe de la disparition du testament original, ce qui est inhabituel et pourrait être illégal
+**Soupçons : 0**
 
 PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :
 --- Page 2 ---
@@ -82,10 +82,6 @@ Je prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plas
 La pluie martèle les vitres avec une insistance presque accusatrice.
 
 **Soupçons : 0**
-=== NOTES CACHÉES ===
-- Maître Delorme ment en prétendant vouloir protéger la mémoire d'Antoine : il a lui-même fait disparaître le testament pour masquer un arrangement secret avec Vasseur
-- Le testament original contenait une clause supplémentaire que Delorme ne veut pas voir révélée : Vasseur léguait en réalité la moitié de ses biens à sa nièce et l'autre moitié à une personne non nommée dans la copie certifiée
-- Inès a des soupçons sur ce qui s'est passé mais craint de parler ouvertement à Claire, une nouvelle associée
 
 ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme.
 
@@ -93,6 +89,10 @@ PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respe
 - Claire Morel : porte haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
 - Paul Delorme : porte haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 80, méfiance 60, honnêteté 30, tendresse 35, colère 25, loyauté 70 | son secret (à faire sentir par des indices seulement — un silence, un geste, un détail ; jamais d'aveu, jamais le nom) : Il a fait disparaître lui-même le testament Vasseur du coffre, pour protéger un secret de son ancien associé.
 - Hugo Delorme : porte haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 30, méfiance 45, honnêteté 70, tendresse 55, colère 15, loyauté 80
+
+TES IDÉES NOTÉES EN COURS DE ROUTE (des pistes possibles, jamais des faits établis : ce qui est écrit dans les pages fait foi ; reprends-en une seulement si elle sert la scène, laisse les autres) :
+- Maître Delorme ment en prétendant vouloir protéger la mémoire d'Antoine : il a lui-même fait disparaître le testament pour masquer un arrangement secret avec Vasseur
+- Le testament original contenait une clause supplémentaire que Delorme ne veut pas voir révélée : Vasseur léguait en réalité la moitié de ses biens à sa nièce et l'autre moitié à une personne non nommée dans la copie certifiée
 
 AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : le joueur laisse la scène se dérouler.
 Reprends exactement là où s'arrête la page 2. Elle se termine ainsi :
@@ -107,7 +107,7 @@ EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 1 à 3 notes « - … » sur ce que tu prépares en secret.
+Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 0 à 2 notes « - … », seulement sur ce que tu prépares vraiment.
 
 ## 2 · Consistency → ConsistencyReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.1 · tokens max 1000 · top-p 0.9 · top-k - · min-p - · répétition 1.05
