@@ -72,7 +72,10 @@ CONSIGNES D'ÉCRITURE :
 
 Écris une narration prenante qui fait avancer l'histoire, en respectant les faits établis et la cohérence des personnages.";
 
-        return prompt;
+        // A verbatim string takes the line endings of its source file: on a Windows checkout the
+        // header reached the model in CRLF while the rest of the prompt was LF (found by the bench,
+        // 30/11/2026).
+        return prompt.ReplaceLineEndings("\n");
     }
 
     /// <summary>
