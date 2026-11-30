@@ -79,6 +79,38 @@ public sealed class PromptySpikeTests
         AssertSame(messages, AnalystPrompts.System, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices(played, person)));
     }
 
+    /// <summary>
+    /// Prompty keeps the template's line endings: rendered from a CRLF file, the prompt carried a
+    /// « \r » on every line (seen in the spike). Such a file is refused, loudly; .gitattributes keeps
+    /// the files in LF whatever core.autocrlf says.
+    /// </summary>
+    [Fact]
+    public async Task CrlfFile_IsRefused()
+    {
+        var folder = Directory.CreateTempSubdirectory("prompty-crlf-").FullName;
+        try
+        {
+            var source = Path.Combine(AppContext.BaseDirectory, PromptyPromptRenderer.PromptsFolder, "resume-de-page.prompty");
+            var lf = (await File.ReadAllTextAsync(source)).Replace("\r\n", "\n");
+            await File.WriteAllTextAsync(Path.Combine(folder, "resume-de-page.prompty"), lf.Replace("\n", "\r\n"));
+
+            var act = () => new PromptyPromptRenderer(folder).RenderAsync("resume-de-page", new Dictionary<string, object?> { ["contexte"] = "x" });
+
+            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*CRLF*");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ShippedFiles_AreLf()
+    {
+        foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, PromptyPromptRenderer.PromptsFolder), "*.prompty"))
+            File.ReadAllText(file).Should().NotContain("\r", $"{Path.GetFileName(file)} must stay in LF");
+    }
+
     [Fact]
     public void Options_AreReadFromTheFrontmatter()
     {

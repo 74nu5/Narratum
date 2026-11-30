@@ -32,7 +32,15 @@ public sealed partial class PromptyPromptRenderer
 
     /// <summary>The prompt definition (frontmatter and template), loaded once per name.</summary>
     public Agent Load(string name)
-        => this._loaded.GetOrAdd(name, n => PromptyLoader.Load(Path.Combine(this._folder, n + ".prompty")));
+        => this._loaded.GetOrAdd(name, n =>
+        {
+            var path = Path.Combine(this._folder, n + ".prompty");
+            // Prompty keeps the template's line endings: a CRLF file would put a « \r » in every line
+            // sent to the model (seen in the spike). .gitattributes pins the files to LF.
+            if (File.Exists(path) && File.ReadAllText(path).Contains('\r'))
+                throw new InvalidOperationException($"« {n}.prompty » a des fins de ligne CRLF : il doit être en LF (voir .gitattributes).");
+            return PromptyLoader.Load(path);
+        });
 
     /// <summary>The model options the file declares (temperature, tokens max…), or null.</summary>
     public ModelOptions? Options(string name) => this.Load(name).Model?.Options;
