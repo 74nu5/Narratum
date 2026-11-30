@@ -14,6 +14,19 @@ Tout ce que Narratum envoie à un modèle est écrit ici, en fichiers [Prompty](
 - **Un fragment** n'a pas de marqueur de rôle : son texte est rendu tel quel, sans le dernier saut de ligne du fichier (`PromptTemplates.Text`).
 - **Un prompt complet** a des marqueurs `system:` et `user:` (`PromptTemplates.Messages`). Seul `narrateur/page.prompty` est de cette sorte pour l'instant.
 
+## Les réglages d'un analyste
+
+Chaque consigne d'analyste (`analyste/*.prompty`) déclare sa température et son plafond de tokens dans son en-tête :
+
+```yaml
+model:
+  options:
+    temperature: 0.2
+    maxOutputTokens: 400
+```
+
+Ils remplacent ceux du profil du modèle, pensés pour la page du narrateur. Le plafond est ramené à ce que le contexte laisse une fois le prompt envoyé. Les résumés de la mémoire gardent pour l'instant les réglages du profil.
+
 ## Règles à garder
 
 - **Fins de ligne LF.** Prompty garde celles du fichier ; `.gitattributes` les fixe, et un fichier en CRLF est refusé au chargement.
