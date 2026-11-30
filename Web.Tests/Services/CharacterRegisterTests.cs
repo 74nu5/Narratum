@@ -354,6 +354,12 @@ public sealed class CharacterRegisterTests
         var proven = CharacterRegister.Apply(Input(Ilse), Report(
             scene: new SceneUpdate(10, "minute", "La Halle aux Cendres", ["Ilse Varn"], PlaceProof: "Dans l'escalier, un Homme aux bandages attend")));
 
+        // The second live run of 30/11/2026: the quote was a paraphrase, but the page ends at the reception.
+        var namedAtTheEnd = CharacterRegister.Apply(
+            Input(Ilse) with { PageText = "Ilse range ses cartes dans la tour. Elle descend l'escalier. Elle traverse enfin la halle aux cendres, déserte." },
+            Report(scene: new SceneUpdate(10, "minute", "La Halle aux Cendres", ["Ilse Varn"], PlaceProof: "Ilse arrive à la halle.")));
+        namedAtTheEnd.Scene.Place.Should().Be("La Halle aux Cendres");
+
         unproven.Scene.Place.Should().Be("La Tour");
         unproven.Rejected.Should().ContainSingle(l => l.StartsWith("lieu « La Halle aux Cendres » rejeté"));
         proven.Scene.Place.Should().Be("La Halle aux Cendres");

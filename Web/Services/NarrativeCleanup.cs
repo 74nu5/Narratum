@@ -26,6 +26,25 @@ public static class NarrativeCleanup
     }
 
     /// <summary>
+    /// The text without a first paragraph that only repeats the author's hidden directive. Seen on
+    /// the live bench of 30/11/2026, twice on the jump page: « Le lendemain à 9 h, au cabinet : Claire
+    /// entre dans le bureau… », in the third person, opened a page told in the first.
+    /// </summary>
+    public static string StripDirectiveEcho(string text, string? directive)
+    {
+        if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(directive))
+            return text;
+
+        var normalized = text.Replace("\r\n", "\n").TrimStart();
+        var end = normalized.IndexOf("\n\n", StringComparison.Ordinal);
+        if (end < 0)
+            return text;
+
+        static string Key(string s) => string.Join(' ', s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Trim(' ', '«', '»', '"', '.').ToLowerInvariant();
+        return Key(normalized[..end]) == Key(directive) ? normalized[(end + 2)..].TrimStart('\n') : text;
+    }
+
+    /// <summary>
     /// The text up to its last complete sentence, or null when it has none: what is left of a page
     /// cut by the token limit.
     /// </summary>

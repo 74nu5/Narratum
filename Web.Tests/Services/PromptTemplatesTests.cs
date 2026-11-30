@@ -120,6 +120,22 @@ public sealed class PromptTemplatesTests
         => PromptTemplates.Settings("commun/francais").Should().Be(new AnalystSettings(null, null));
 
     [Fact]
+    public void AWholePrompt_AlwaysRenders_DespitePromptysNonceMisreading()
+    {
+        // Prompty.Core 2.1.0 reads a role line's random nonce back as a number when it looks like one
+        // (« 4512e98765432101 »): one render in about 700 failed « nonce mismatch for 'system:' ».
+        var inputs = NarratorInputs("Une action.");
+
+        var act = () =>
+        {
+            for (var i = 0; i < 5000; i++)
+                PromptTemplates.Messages("narrateur/page", inputs);
+        };
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
     public void RenderTime_IsNegligible()
     {
         var inputs = NarratorInputs("Une action.");

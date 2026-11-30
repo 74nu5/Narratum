@@ -104,7 +104,7 @@ BIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :
 
 PERSONNAGES EN SCÈNE, TELS QU'ILS SONT {% if sceneAuDebut %}AU DÉBUT DE CETTE PAGE{% else %}À LA FIN DE LA PAGE PRÉCÉDENTE{% endif %} (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :{{ personnages }}{% endif %}
 
-{% if typeConsigne == "saut" %}CHANGEMENT DE SCÈNE VOULU PAR L'AUTEUR (ne le cite pas, ne l'annonce pas) :
+{% if typeConsigne == "saut" %}CHANGEMENT DE SCÈNE VOULU PAR L'AUTEUR (ne le cite pas, ne l'annonce pas, ne le recopie pas en tête de page) :
 « {{ consigne }} »
 La page commence directement là et à ce moment-là, comme l'indique l'état de la scène ci-dessus : ne raconte ni le trajet ni ce qui s'est passé entre-temps, sauf en une phrase. Seuls les personnages en scène ci-dessus sont là ; un autre n'apparaît que si la consigne le fait venir.{% if ancrage %}
 Pour mémoire seulement (ne la continue pas), la page {{ pagePrecedente }} s'est terminée ainsi :

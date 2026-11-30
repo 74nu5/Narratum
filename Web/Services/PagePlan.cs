@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Narratum.Orchestration.Models;
 using Narratum.Web.Models;
 
@@ -42,7 +43,7 @@ public sealed record PagePlan(
 }
 
 /// <summary>Builds the plan of a page from the request and the scene the previous page left.</summary>
-public static class PagePlanner
+public static partial class PagePlanner
 {
     /// <summary>The plan of the next page.</summary>
     /// <param name="intentDescription">The player's action, or <see cref="GenerationService.AutoContinueIntent"/>.</param>
@@ -70,7 +71,7 @@ public static class PagePlanner
             // The code moves the scene before the page (« le code porte l'état »): the narrator then
             // reads where and when the page starts, and the agents measure from there. Only the played
             // character and those the directive names are still there.
-            var named = CharacterRegister.InScene(register, jump.Text).Select(c => c.Name);
+            var named = NamedIn(register, jump.Text).Select(c => c.Name);
             var present = register.Where(c => CharacterRegister.IsPlayed(c, played)).Select(c => c.Name)
                 .Concat(named).Distinct(StringComparer.Ordinal).ToList();
             scene = new SceneState(
@@ -85,7 +86,7 @@ public static class PagePlanner
         }
         else if (directive is { Kind: DirectiveKind.Sujet } subject)
         {
-            var absent = CharacterRegister.InScene(register, subject.Text)
+            var absent = NamedIn(register, subject.Text)
                 .Where(c => !CharacterRegister.IsPlayed(c, played) && sceneBefore.Present?.Contains(c.Name) != true)
                 .Select(c => c.Name)
                 .ToList();
@@ -102,4 +103,31 @@ public static class PagePlanner
 
         return new PagePlan(continues, directive, scene, jumped, warnings, arriving);
     }
+
+    /// <summary>
+    /// The characters a directive brings into the scene: those it names, except where the name only
+    /// qualifies a place or a matter (« le cabinet Delorme », « la succession Vasseur ») or where the
+    /// clause says they are not there (« Maître Delorme n'est pas encore arrivé »). Seen on the live
+    /// bench of 30/11/2026: the first made Delorme ring at Claire's door in the middle of a page-long
+    /// conversation, the second put him in the office the directive said he had not reached yet.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> NamedIn(IReadOnlyList<CharacterProfile> register, string directiveText)
+    {
+        var clauses = ClauseBreak().Split(directiveText)
+            .Where(c => !Absence().IsMatch(c))
+            .Select(c => Qualifier().Replace(c, " "));
+        return CharacterRegister.InScene(register, string.Join(" . ", clauses));
+    }
+
+    [GeneratedRegex(@"[.;:!?,]")]
+    private static partial Regex ClauseBreak();
+
+    // A clause that says someone is not there: its names bring nobody.
+    [GeneratedRegex(@"\b(?:n'est pas|n'est plus|ne sont pas|ne sont plus|n'y est pas|pas encore arrivée?s?|absente?s?|partis?)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Absence();
+
+    // A noun of place or matter followed by a name (the name qualifies it), or « sans » and a name:
+    // nobody comes.
+    [GeneratedRegex(@"(?i:\b(?:cabinet|étude|famille|maison|société|affaire|dossier|succession|testament|héritage|entreprise|rue|villa|domaine|clan|groupe|agence|banque|fondation|bureau|appartement|chambre|salon|sans)\b)(?:\s+(?:de|du|des|d')\s*)?(?:\s*\p{Lu}[\p{L}'-]*)+")]
+    private static partial Regex Qualifier();
 }

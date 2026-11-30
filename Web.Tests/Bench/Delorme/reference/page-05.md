@@ -99,7 +99,7 @@ PERSONNAGES EN SCÈNE, TELS QU'ILS SONT AU DÉBUT DE CETTE PAGE (respecte ce qu'
 - Claire Morel : porte haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
 - Hélène Morel (pas encore rencontré) : porte haut = manteau camel ; bas = robe en laine grise ; chaussures = bottines ; cheveux = gris, coupés court ; accessoires = un foulard de soie bleu | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 50, méfiance 40, honnêteté 55, tendresse 85, colère 10, loyauté 70 | en secret, à ne pas révéler : Le père de Claire est Antoine Vasseur, l'ancien associé du cabinet Delorme, mort l'an dernier.
 
-CHANGEMENT DE SCÈNE VOULU PAR L'AUTEUR (ne le cite pas, ne l'annonce pas) :
+CHANGEMENT DE SCÈNE VOULU PAR L'AUTEUR (ne le cite pas, ne l'annonce pas, ne le recopie pas en tête de page) :
 « Le soir même, à 20 h, Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste. »
 La page commence directement là et à ce moment-là, comme l'indique l'état de la scène ci-dessus : ne raconte ni le trajet ni ce qui s'est passé entre-temps, sauf en une phrase. Seuls les personnages en scène ci-dessus sont là ; un autre n'apparaît que si la consigne le fait venir.
 Pour mémoire seulement (ne la continue pas), la page 4 s'est terminée ainsi :

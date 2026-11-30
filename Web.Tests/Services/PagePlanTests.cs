@@ -19,7 +19,8 @@ public sealed class PagePlanTests
     private static readonly IReadOnlyList<CharacterProfile> Register =
     [
         new("Claire Morel", "", "", "", []),
-        new("Paul Delorme", "", "", "", [], Aliases: ["Maître Delorme"]),
+        new("Paul Delorme", "", "", "", [], Aliases: ["Maître Delorme", "Delorme"]),
+        new("Antoine Vasseur", "", "", "", []),
         new("Hugo Delorme", "", "", "", []),
         new("Hélène Morel", "", "", "", []),
     ];
@@ -43,6 +44,54 @@ public sealed class PagePlanTests
         plan.Warnings.Should().BeEmpty();
         CharacterRegister.DescribeScene(Calendar, plan.Scene).Should().Be(
             "moment : lundi 16 novembre 2026, 20 h 00 · lieu : Appartement de Claire · présents : Claire Morel, Hélène Morel");
+    }
+
+    [Fact]
+    public void Jump_LeavesOutWhoTheDirectiveSaysIsNotThere()
+    {
+        // The live bench of 30/11/2026, page 8: Delorme « n'est pas encore arrivé », yet he was in the plan.
+        var directive = AuthorDirective.From(
+            "Le lendemain à 9 h, au cabinet : Claire entre dans le bureau, où Hugo l'attend seul ; Maître Delorme n'est pas encore arrivé.",
+            DirectiveKind.Saut, new SceneJump(1410, "Bureau de Maître Delorme"));
+
+        var plan = PagePlanner.Build(GenerationService.AutoContinueIntent, "Page.", directive, Office, Register, "Claire Morel");
+
+        plan.Scene.Present.Should().Equal("Claire Morel", "Hugo Delorme");
+    }
+
+    [Theory]
+    [InlineData("Toute cette page est la conversation entre Hélène et Claire : Claire demande qui était son père ; Hélène finit par avouer qu'il travaillait au cabinet Delorme, sans dire son nom.", new[] { "Claire Morel", "Hélène Morel" })]
+    [InlineData("Claire relit le dossier Vasseur et l'acte de la succession Vasseur.", new[] { "Claire Morel" })]
+    [InlineData("Claire parle avec Hélène sans Hugo.", new[] { "Claire Morel", "Hélène Morel" })]
+    [InlineData("Claire attend dans le Bureau de Maître Delorme ; Hugo est parti.", new[] { "Claire Morel" })]
+    [InlineData("Hugo et Maître Delorme se disputent devant Claire.", new[] { "Claire Morel", "Paul Delorme", "Hugo Delorme" })]
+    public void ADirective_NamesThoseItBringsIn_NotThoseItQualifiesOrSaysAreAway(string text, string[] named)
+        => PagePlanner.NamedIn(Register, text).Select(c => c.Name).Should().BeEquivalentTo(named);
+
+    [Fact]
+    public void Subject_ThatNamesAPlaceAfterSomeone_BringsNobodyIn()
+    {
+        // The live bench of 30/11/2026, page 6: « au cabinet Delorme » made Delorme ring at Claire's door.
+        var flat = new SceneState(630, "Appartement de Claire", ["Claire Morel", "Hélène Morel"]);
+        var plan = PagePlanner.Build(
+            GenerationService.AutoContinueIntent, "Page.",
+            AuthorDirective.From("Toute cette page est la conversation entre Hélène et Claire : Hélène finit par avouer qu'il travaillait au cabinet Delorme, sans dire son nom.", DirectiveKind.Sujet),
+            flat, Register, "Claire Morel");
+
+        plan.ArrivingAtStart.Should().BeEmpty();
+        plan.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TheNarratorsCopyOfTheDirective_IsTakenOffThePage()
+    {
+        const string Directive = "Le lendemain à 9 h, au cabinet : Claire entre dans le bureau.";
+
+        const string Mine = "Le lendemain, j'entre dans le bureau.\n\nHugo se lève.";
+
+        NarrativeCleanup.StripDirectiveEcho(Directive + "\n\nHugo se lève d'un bond.", " " + Directive + " ").Should().Be("Hugo se lève d'un bond.");
+        NarrativeCleanup.StripDirectiveEcho(Mine, Directive).Should().Be(Mine);
+        NarrativeCleanup.StripDirectiveEcho(Directive, Directive).Should().Be(Directive, "a page that is only the directive stays");
     }
 
     [Fact]

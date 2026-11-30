@@ -149,19 +149,31 @@ public static class CharacterRegister
     /// </summary>
     public static bool DescribesAnotherPage(CharacterReport report, string pageText)
     {
-        var proofs = (report.Updates ?? [])
+        var proofs = CitedPassages(report);
+        return proofs.Count >= MinProofsToJudge && !proofs.Any(p => ProofHolds(p, pageText));
+    }
+
+    /// <summary>Every passage the characters agent cited, in its order.</summary>
+    public static IReadOnlyList<string> CitedPassages(CharacterReport report)
+        => [.. (report.Updates ?? [])
             .SelectMany(u => (u.Gestures ?? []).Select(g => g.Proof).Concat((u.TraitShifts ?? []).Select(t => t.Proof)))
             .Concat((report.Newcomers ?? []).SelectMany(n => (n.Gestures ?? []).Select(g => g.Proof).Append(n.Proof)))
             .Where(p => !string.IsNullOrWhiteSpace(p))
-            .ToList();
-        return proofs.Count >= MinProofsToJudge && !proofs.Any(p => ProofHolds(p, pageText));
-    }
+            .Select(p => p!.Trim())];
 
     /// <summary>The letters two forms of a word share at least: « GLISS » in « glissent », « glissant ».</summary>
     public const int StemLength = 5;
 
     private static bool SameStem(string a, string b)
         => a == b || (a.Length >= StemLength && b.Length >= StemLength && string.CompareOrdinal(a, 0, b, 0, StemLength) == 0);
+
+    /// <summary>True when every word of the place's name is in the second half of the page, where it ends.</summary>
+    private static bool NamedNearTheEnd(string place, string pageText)
+    {
+        var words = MeaningfulWords(place);
+        var end = MeaningfulWords(pageText[(pageText.Length / 2)..]);
+        return words.Count > 0 && words.All(w => end.Any(e => SameStem(w, e)));
+    }
 
     /// <summary>The words of four letters or more, without case or accents.</summary>
     private static HashSet<string> MeaningfulWords(string text)
@@ -327,8 +339,10 @@ public static class CharacterRegister
             if (PlaceOf(s.Place, input.PlaceNames) is { } proposed && !string.Equals(proposed, before.Place, StringComparison.OrdinalIgnoreCase))
             {
                 // A new place needs the passage that shows it (the same run: an office scene ended
-                // « à l'accueil », quoting a page that did not exist). The first place needs none.
-                if (before.Place is null || ProofHolds(s.PlaceProof, text))
+                // « à l'accueil », quoting a page that did not exist), or the page names it where it
+                // ends (the second live run: a paraphrased quote, the move to the reception was real).
+                // The first place needs none.
+                if (before.Place is null || ProofHolds(s.PlaceProof, text) || NamedNearTheEnd(proposed, text))
                     place = proposed;
                 else
                     rejected.Add($"lieu « {proposed} » rejeté : passage cité introuvable dans la page" + Quoted(s.PlaceProof));

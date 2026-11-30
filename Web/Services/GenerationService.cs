@@ -544,7 +544,7 @@ public class GenerationService : IGenerationService
         if (!splitter.Found && !loopGuard.LoopDetected && NarratorNotes.SplitInline(pageText) is { } inline)
             (pageText, notesText) = inline; // the separator was written inside a line: the stream showed it
         var narratorNotes = NarratorNotes.Parse(notesText);
-        var fullText = NarrativeCleanup.StripLeadingHeadings(pageText).TrimEnd();
+        var fullText = NarrativeCleanup.StripDirectiveEcho(NarrativeCleanup.StripLeadingHeadings(pageText), authorDirective).TrimEnd();
 
         // The narrator ran into its token limit: never keep a page cut in mid-sentence. Seen live on
         // 29/11/2026 (« … Les bâtiments se »). Not when it reached its notes: the page was whole.
@@ -721,7 +721,8 @@ public class GenerationService : IGenerationService
             notes.Append("Personnages : réponse de l'agent illisible, seuls les personnages nommés dans la page sont marqués rencontrés.").Append('\n');
         else if (CharacterRegister.DescribesAnotherPage(characters, fullText))
         {
-            notes.Append("Personnages : réponse écartée, aucun des passages cités n'est dans la page (l'agent décrit une autre page).").Append('\n');
+            var cited = CharacterRegister.CitedPassages(characters);
+            notes.Append($"Personnages : réponse écartée, aucun des {cited.Count} passages cités n'est dans la page (l'agent décrit une autre page) — par exemple « {cited[0]} ».").Append('\n');
             characters = null;
         }
 
