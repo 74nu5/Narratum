@@ -1,0 +1,14 @@
+---
+name: personnages
+description: "L'état des personnages en scène, pour la fin du message du narrateur (lot 5)."
+# Vu le 29/11/2026 : ne sachant pas ce que portait Ilse, le narrateur a écrit « ses doigts gantés » deux phrases après qu'elle eut ôté ses gants.
+inputs:
+  personnages:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, pasRencontre, porte [champ, valeur], personnalite [trait, score], evolution, faits, secret"
+---
+{% for c in personnages %}
+- {{ c.nom }}{% if c.pasRencontre %} (pas encore rencontré){% endif %} : porte {% if c.porte %}{% for a in c.porte %}{% if not loop.first %} ; {% endif %}{{ a.champ }} = {{ a.valeur }}{% endfor %}{% else %}(rien de noté){% endif %}{% if c.personnalite %} | personnalité (0 = pas du tout, 100 = extrêmement) : {% for t in c.personnalite %}{% if not loop.first %}, {% endif %}{{ t.trait }} {{ t.score }}{% endfor %}{% endif %}{% if c.evolution %} | où il en est : {{ c.evolution }}{% endif %}{% if c.faits %} | récemment : {{ c.faits | join(" ; ") }}{% endif %}{% if c.secret %} | en secret, à ne pas révéler : {{ c.secret }}{% endif %}{% endfor %}

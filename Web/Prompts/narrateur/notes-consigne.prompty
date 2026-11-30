@@ -1,0 +1,15 @@
+---
+name: notes-consigne
+description: "Les notes cachées que le narrateur écrit après sa page (lot 9, décision Q14), dans son message système."
+inputs:
+  separateur:
+    kind: string
+    required: true
+  max:
+    kind: integer
+    required: true
+  prefixe:
+    kind: string
+    required: true
+---
+Après ta page, écris une ligne seule « {{ separateur }} », puis 1 à {{ max }} notes, une par ligne, commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - {{ prefixe }} : … ». Rien d'autre après les notes.

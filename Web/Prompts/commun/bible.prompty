@@ -1,0 +1,54 @@
+---
+name: bible
+description: "La bible de l'univers telle que la lisent le narrateur et les analystes (StoryWorld.ToPromptSection)."
+inputs:
+  monde:
+    kind: string
+    default: ""
+  genre:
+    kind: string
+    default: ""
+  description:
+    kind: string
+    default: ""
+  style:
+    kind: string
+    default: ""
+  pointDeVue:
+    kind: string
+    default: ""
+  regles:
+    kind: string
+    default: ""
+  objectif:
+    kind: string
+    default: ""
+  prologue:
+    kind: string
+    default: ""
+  personnages:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, alias (liste), portrait, lieu, precision"
+  lieux:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, description"
+---
+Monde : {{ monde }}{% if genre %} ({{ genre }}){% endif %}{% if description %}
+{{ description }}{% endif %}{% if style %}
+Style narratif à tenir : {{ style }}{% endif %}{% if pointDeVue %}
+{{ pointDeVue }}{% endif %}{% if regles %}
+Règles du monde et consignes, à respecter impérativement :
+{{ regles }}{% endif %}{% if objectif %}
+Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : {{ objectif }}{% endif %}{% if prologue %}
+Prologue (ce qui précède la page 1, déjà connu du lecteur) :
+{{ prologue }}{% endif %}{% if personnages %}
+Personnages :{% for c in personnages %}
+- {{ c.nom }}{% if c.alias %} (aussi appelé : {{ c.alias | join(", ") }}){% endif %}{% if c.portrait %} — {{ c.portrait }}{% endif %}{% if c.lieu %} (se trouve : {{ c.lieu }}{% if c.precision %}, {{ c.precision }}{% endif %}){% endif %}{% endfor %}{% endif %}{% if lieux %}
+Lieux :{% for l in lieux %}
+- {{ l.nom }}{% if l.description %} — {{ l.description }}{% endif %}{% endfor %}{% endif %}

@@ -36,14 +36,11 @@ public static class Narration
         if (string.IsNullOrWhiteSpace(playedCharacter))
             return null;
 
-        var name = playedCharacter.Trim();
-        var how = Normalize(person) switch
+        // The wording is in Prompts/commun/point-de-vue.prompty.
+        return Narratum.Web.Services.Prompting.PromptTemplates.Text("commun/point-de-vue", new()
         {
-            FirstPerson => $"raconte à la première personne : « je » est {name}",
-            SecondPerson => $"raconte à la deuxième personne : « tu » est {name}, et c'est au joueur que tu t'adresses",
-            _ => $"raconte à la troisième personne, au plus près de {name}",
-        };
-        return $"Point de vue : le joueur incarne {name} ; {how}. On ne sait que ce que {name} perçoit, pense et sait : "
-            + "rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.";
+            ["nom"] = playedCharacter.Trim(),
+            ["personne"] = Normalize(person),
+        });
     }
 }

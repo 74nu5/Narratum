@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Narratum.Core;
 using Narratum.Orchestration.Models;
+using Narratum.Web.Services.Prompting;
 
 namespace Narratum.Web.Services;
 
@@ -164,53 +165,43 @@ public static class StoryContextAssembler
         }
     }
 
+    // The wordings are in Prompts/commun/resumes.prompty and Prompts/narrateur/memoire.prompty.
     private static string? RenderSummaries(string? global, IReadOnlyList<PageDigest> lines, bool withSecrets)
     {
-        var sb = new StringBuilder();
-        if (!string.IsNullOrWhiteSpace(global))
-            sb.Append("RÉSUMÉ DE L'HISTOIRE (chapitres clos) :\n").Append(global.Trim());
-
-        if (lines.Count > 0)
+        var text = PromptTemplates.Text("commun/resumes", new()
         {
-            if (sb.Length > 0)
-                sb.Append("\n\n");
-            sb.Append("CHAPITRE EN COURS, PAGE PAR PAGE :");
-            foreach (var line in lines)
+            ["global"] = PromptTemplates.Trimmed(global),
+            ["lignes"] = PromptTemplates.List(lines, l => new Dictionary<string, object?>
             {
-                sb.Append("\n- Page ").Append(line.PageIndex).Append(" : ").Append(line.Summary!.Trim());
-                if (withSecrets && HiddenSecretsOf(line) is { Count: > 0 } secrets)
-                    sb.Append(" — en secret : ").Append(string.Join(" ; ", secrets));
-            }
-        }
-
-        return sb.Length == 0 ? null : sb.ToString();
+                ["index"] = l.PageIndex,
+                ["resume"] = l.Summary!.Trim(),
+                ["secrets"] = PromptTemplates.List(withSecrets ? HiddenSecretsOf(l) : [], s => s),
+            }),
+            ["avecSecrets"] = withSecrets,
+        });
+        return text.Length == 0 ? null : text;
     }
 
     /// <summary>
     /// The story context, from what changes least to what changes most: global summary, the rare
-    /// section, the open chapter page by page, then the pages in full.
+    /// section, the open chapter page by page, then the pages in full. The pages' hidden notes follow
+    /// them in the very form the narrator writes them (lot 9): seen live on 29/11/2026, the narrator
+    /// copied the earlier « (En secret, …) » form into its page.
     /// </summary>
     private static string Render(
         string? global, string? afterGlobal, IReadOnlyList<PageDigest> lines, IReadOnlyList<PageDigest> fullPages, bool withSecrets)
-    {
-        var sb = new StringBuilder();
-        if (RenderSummaries(global, []) is { } globalSection)
-            sb.Append(globalSection).Append("\n\n");
-        if (!string.IsNullOrWhiteSpace(afterGlobal))
-            sb.Append(afterGlobal.Trim()).Append("\n\n");
-        if (RenderSummaries(null, lines, withSecrets) is { } chapterSection)
-            sb.Append(chapterSection).Append("\n\n");
-
-        sb.Append("PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :");
-        foreach (var page in fullPages)
+        => PromptTemplates.Text("narrateur/memoire", new()
         {
-            sb.Append("\n--- Page ").Append(page.PageIndex).Append(" ---\n").Append(page.Text.Trim());
-            // The page's hidden notes in the very form the narrator writes them (lot 9): seen live on
-            // 29/11/2026, the narrator copied the earlier « (En secret, …) » form into its page.
-            if (withSecrets && HiddenSecretsOf(page) is { Count: > 0 } secrets)
-                sb.Append('\n').Append(NarratorNotes.Separator).Append(string.Concat(secrets.Select(s => "\n- " + s)));
-        }
-
-        return sb.ToString();
-    }
+            ["resumeGlobal"] = RenderSummaries(global, []) ?? string.Empty,
+            ["apresGlobal"] = PromptTemplates.Trimmed(afterGlobal),
+            ["chapitre"] = RenderSummaries(null, lines, withSecrets) ?? string.Empty,
+            ["pages"] = PromptTemplates.List(fullPages, p => new Dictionary<string, object?>
+            {
+                ["index"] = p.PageIndex,
+                ["texte"] = p.Text.Trim(),
+                ["notes"] = PromptTemplates.List(withSecrets ? HiddenSecretsOf(p) : [], s => s),
+            }),
+            ["avecSecrets"] = withSecrets,
+            ["separateur"] = NarratorNotes.Separator,
+        });
 }

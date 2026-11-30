@@ -5,11 +5,11 @@ using Prompty.Core;
 namespace Narratum.Web.Services.Prompting;
 
 /// <summary>
-/// Prompty spike (design « conception-prompts », couche 3) : renders a <c>.prompty</c> file of the
-/// <c>Prompts</c> folder into the messages Narratum sends through its own <see cref="IChatClient"/>.
-/// Only Prompty's render and parse steps run (<see cref="Pipeline.PrepareAsync"/>): no provider is
-/// registered and no model is called — execution, streaming, structured output and token counts
-/// stay Narratum's.
+/// Loads and renders the <c>.prompty</c> files of the <c>Prompts</c> folder (design
+/// « conception-prompts », couche 3) into the messages Narratum sends through its own
+/// <see cref="IChatClient"/>. Only Prompty's render and parse steps run: no provider is registered
+/// and no model is called — execution, streaming, structured output and token counts stay
+/// Narratum's. <see cref="PromptTemplates"/> is the entry point the code uses.
 /// </summary>
 public sealed partial class PromptyPromptRenderer
 {

@@ -1,0 +1,13 @@
+---
+name: fils-caches
+description: "Les secrets cachés des chapitres clos, rendus au narrateur pour qu'il les fasse affleurer."
+inputs:
+  secrets:
+    kind: array
+    items:
+      kind: string
+    default: []
+---
+FILS CACHÉS À FAIRE VIVRE (contexte secret : fais-les affleurer subtilement, ne les révèle PAS explicitement) :
+{% for s in secrets %}{% if not loop.first %}
+{% endif %}- {{ s }}{% endfor %}

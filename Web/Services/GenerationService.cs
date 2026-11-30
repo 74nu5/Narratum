@@ -12,6 +12,7 @@ using Narratum.Orchestration.Prompts;
 using Narratum.Orchestration.Stages;
 using Narratum.Orchestration.Configuration;
 using Narratum.Web.Models;
+using Narratum.Web.Services.Prompting;
 
 namespace Narratum.Web.Services;
 
@@ -44,14 +45,13 @@ public class GenerationService : IGenerationService
 
     /// <summary>Context of a cloud deployment: far beyond what a page needs.</summary>
     private const int CloudContext = 128_000;
-    private readonly PromptOptimizationService _promptOptimizer = new();
     private readonly AgentTemperatureConfig _temperatures = AgentTemperatureConfig.Default;
 
     /// <summary>
     /// Forces French output; appended to every prompt sent to the model. A safety net now that
     /// every prompt is written in French.
     /// </summary>
-    private const string FrenchOnly = AnalystPrompts.FrenchOnly;
+    private static readonly string FrenchOnly = AnalystPrompts.FrenchOnly;
 
     /// <summary>The most secrets a page keeps, as its prompt asks.</summary>
     private const int MaxSecretsPerPage = 3;
@@ -61,6 +61,9 @@ public class GenerationService : IGenerationService
 
     /// <summary>How much of the previous page's end anchors a page written with no choice.</summary>
     internal const int ContinueAnchorChars = 300;
+
+    // Where the story context goes in the narrator's template, replaced once the budget is known.
+    private const string MemoryMarker = "⟦MÉMOIRE⟧";
 
     /// <summary>Hidden secrets the narrator is reminded of: the most recent ones.</summary>
     internal const int MaxHiddenSecrets = 15;
@@ -364,8 +367,6 @@ public class GenerationService : IGenerationService
 
         var latestPage = ((Result<Core.PageSnapshot>.Success)loadResult).Value;
         var storyState = latestPage.State;
-        var intent = NarrativeIntent.Continue(intentDescription);
-
         // Agent traces are captured for Expert mode; the user only ever sees the Narrator's prose.
         var traces = new List<AgentTraceInfo>();
 
@@ -407,51 +408,59 @@ public class GenerationService : IGenerationService
         if (hiddenSecrets.Count > 0)
             _logger.LogInformation("Feeding {Count} hidden secret(s) into the narrator for continuity", hiddenSecrets.Count);
         var hiddenSecretsSection = hiddenSecrets.Count > 0
-            ? "FILS CACHÉS À FAIRE VIVRE (contexte secret : fais-les affleurer subtilement, ne les révèle PAS explicitement) :\n"
-                + string.Join("\n", hiddenSecrets.Select(s => $"- {s}"))
+            ? PromptTemplates.Text("narrateur/fils-caches", new() { ["secrets"] = PromptTemplates.List(hiddenSecrets, s => s) })
             : null;
 
-        var worldSection = world is null
-            ? string.Empty
-            : "\n\nBIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :\n"
-                + world.ToPromptSection();
-
         // 2. Narrator agent — the user-visible prose, streamed live, on the writer. Its story context
-        // is assembled under the budget of the model's loaded context (design 3.C).
-        // The narrator writes its own hidden notes after the page (lot 9; decision Q14): stable, so
-        // in the system prompt, never in the part that changes from page to page.
-        var narratorSystem = "Tu es un maître conteur qui écrit une narration immersive et vivante. "
-            + NarratorNotes.Instruction + " " + FrenchOnly;
+        // is assembled under the budget of the model's loaded context (design 3.C). The whole prompt
+        // is Prompts/narrateur/page.prompty: from what changes least to what changes most, for LM
+        // Studio's cache (it rereads only what follows the first difference with the previous page's
+        // prompt). The narrator writes its own hidden notes after the page (lot 9; decision Q14):
+        // stable, so in the system prompt — and reminded last (seen live on 29/11/2026: given in the
+        // system prompt only, Cydonia never wrote them). The story state's event history is never
+        // given: its lines told the narrator, at page 23, that the story had just begun.
         var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
-        // The prompt runs from what changes least to what changes most: header and bible (never),
-        // global summary (once a chapter), hidden secrets and the open chapter's summaries (one line
-        // more per page), then the latest page and the player's choice. LM Studio rereads only what
-        // follows the first difference with the previous page's prompt (measured on 29/11/2026: the
-        // rest comes back from its cache even in an emptied slot), so that is all it rereads.
-        // The story state's event history is never filled here: its lines would tell the narrator,
-        // first thing, that the story has just begun. Seen live on 29/11/2026: asked to go on alone
-        // at page 23, it wrote the opening scene again.
-        var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false, includeState: false) + worldSection;
-        // The characters in the scene and their state (lot 5), right after the scene: the last thing
-        // the narrator reads before the player's action, and the part that changes from page to page.
         var played = world?.PlayedCharacter;
+        // The characters in the scene and their state (lot 5): the last thing the narrator reads
+        // before the player's action, and the part that changes from page to page.
         var sceneCharacters = CharacterRegister.ForNarrator(register, sceneBefore, $"{intentDescription} {authorDirective}", played);
-        var narratorTail = SceneSection(sceneLine)
-            + SceneCharactersSection(CharacterRegister.DescribeForNarrator(sceneCharacters))
-            + NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)
-            + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly
-            // Seen live on 29/11/2026: given in the system prompt only, Cydonia never wrote its notes.
-            + "\n\n" + NarratorNotes.Reminder;
+        // « Continuer seul »: no choice to carry out, so the page is anchored on the last lines of the
+        // previous one (given as a choice, « Poursuis naturellement le récit », the narrator fell back
+        // on the opening scene told in the global summary).
+        var continues = intentDescription.Trim() == AutoContinueIntent && !string.IsNullOrWhiteSpace(latestPage.NarrativeText);
+        var narratorMessages = PromptTemplates.Messages("narrateur/page", new()
+        {
+            ["monde"] = storyState.WorldState.WorldName,
+            ["bible"] = world?.ToPromptSection() ?? string.Empty,
+            ["memoire"] = MemoryMarker,
+            ["scene"] = sceneLine ?? string.Empty,
+            ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters) ?? string.Empty,
+            ["continuer"] = continues,
+            ["pagePrecedente"] = latestPage.PageIndex,
+            ["ancrage"] = continues ? NarrativeCleanup.Ending(latestPage.NarrativeText, ContinueAnchorChars) : string.Empty,
+            ["action"] = intentDescription.Trim(),
+            ["consigne"] = PromptTemplates.Trimmed(authorDirective),
+            ["consigneNotes"] = NarratorNotes.Instruction,
+            ["rappelNotes"] = NarratorNotes.Reminder,
+            ["francais"] = FrenchOnly,
+        });
+        var narratorSystem = narratorMessages[0].Text;
+        // The story context goes where the marker stands; what surrounds it is weighed first, as the
+        // budget needs it (header and bible before; scene, characters, choice and directive after).
+        var narratorUser = narratorMessages[1].Text;
+        var marker = narratorUser.IndexOf(MemoryMarker, StringComparison.Ordinal);
+        var narratorHead = narratorUser[..marker];
+        var narratorTail = narratorUser[(marker + MemoryMarker.Length)..];
         var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
         var assembled = StoryContextAssembler.Assemble(
             memory,
             budget,
-            _estimator.Estimate(chosenModel, narratorSystem + narratorHeader + narratorTail),
+            _estimator.Estimate(chosenModel, narratorSystem + narratorHead[..^2] + narratorTail),
             text => _estimator.Estimate(chosenModel, text),
             _memory is null ? StoryContextAssembler.MaxFullPages : await _memory.GetFullPagesAsync(ct),
             afterGlobal: hiddenSecretsSection,
             withSecrets: _memory is not null);
-        var narratorPrompt = narratorHeader + "\n\n" + assembled.Section + narratorTail;
+        var narratorPrompt = narratorHead + assembled.Section + narratorTail;
 
         // Expert mode: what the narrator was given (decision D9) and the context gauge.
         traces.Add(new AgentTraceInfo(
@@ -898,52 +907,6 @@ public class GenerationService : IGenerationService
     private int ContextLength(string model)
         => _lmStudio?.Find(model)?.LoadedContextLength
            ?? (Narratum.Llm.Azure.AzureModelRef.IsAzureModel(model) ? CloudContext : DefaultLocalContext);
-
-    /// <summary>
-    /// The author's hidden directive, after the player's action: a context, a hidden action or an
-    /// event the page must weave in, without announcing it. Nothing when there is none, so the
-    /// prompt of an ordinary page is unchanged.
-    /// </summary>
-    internal static string AuthorDirectiveSection(string? directive)
-        => string.IsNullOrWhiteSpace(directive)
-            ? string.Empty
-            : "\n\nCONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à "
-              + "intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :\n« "
-              + directive.Trim() + " »";
-
-    /// <summary>
-    /// The end of the narrator's prompt: the player's choice, or, when the story goes on alone,
-    /// where exactly the previous page stops.
-    /// </summary>
-    internal static string NarratorTail(string intentDescription, int previousPageIndex, string previousPageText)
-        => intentDescription.Trim() == AutoContinueIntent && !string.IsNullOrWhiteSpace(previousPageText)
-            ? ContinueSection(previousPageIndex, previousPageText)
-            : PlayerActionSection(intentDescription);
-
-    /// <summary>
-    /// « Continuer seul »: no choice to carry out, so the page is anchored on the last lines of the
-    /// previous one. Given as a player's choice (« Poursuis naturellement le récit »), the order had
-    /// nothing concrete to hold on to, and the narrator fell back on the most detailed scene it had:
-    /// the opening, told in the global summary.
-    /// </summary>
-    internal static string ContinueSection(int previousPageIndex, string previousPageText)
-        => "\n\nAUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.\n"
-           + $"Reprends exactement là où s'arrête la page {previousPageIndex} — même lieu, même instant, mêmes personnages. "
-           + "Elle se termine ainsi :\n« " + NarrativeCleanup.Ending(previousPageText, ContinueAnchorChars) + " »\n"
-           + "Écris ce qui se passe juste après et fais avancer cette scène. Ne recommence pas l'histoire, "
-           + "ne reviens pas à une scène passée et ne répète pas ce passage.";
-
-    /// <summary>
-    /// What the player chose, last in the narrator's prompt and as an order. Seen live on
-    /// 29/11/2026: given only as one « Intention » line at the top, under the end of the previous
-    /// page, the bible and the summary, it was ignored — asked to accept and leave, the heroine
-    /// hesitated in the workshop for two pages.
-    /// </summary>
-    internal static string PlayerActionSection(string intentDescription)
-        => "\n\nCE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« " + intentDescription.Trim() + " »\n"
-           + "Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, "
-           + "dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le "
-           + "repousse pas et ne reviens pas sur ce qui précède.";
 
     /// <summary>
     /// What the story has established about its characters: the facts of their sheets
@@ -1598,25 +1561,6 @@ public class GenerationService : IGenerationService
             return null;
         }
     }
-
-    /// <summary>
-    /// Where the scene stands, given to the narrator just before the player's action: the time,
-    /// the place and who is there (lot 7). Nothing when the scene is unknown.
-    /// </summary>
-    internal static string SceneSection(string? sceneLine)
-        => sceneLine is null
-            ? string.Empty
-            : "\n\nÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : " + sceneLine + ".";
-
-    /// <summary>
-    /// The state of the characters in the scene, for the narrator (lot 5): what they wear, their
-    /// personality, their secret. Nothing when nobody is in the scene.
-    /// </summary>
-    internal static string SceneCharactersSection(string? description)
-        => description is null
-            ? string.Empty
-            : "\n\nPERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un "
-              + "changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :" + description;
 
     /// <summary>The scene at the start of the page, as one fact for the consistency agent.</summary>
     private static IEnumerable<string> SceneFacts(string? sceneLine)

@@ -1,0 +1,38 @@
+---
+name: memoire
+description: "La mémoire de l'histoire pour le narrateur (étape 3) : résumés, puis pages récentes en entier, sous un budget de tokens."
+# Vu le 29/11/2026 : le narrateur recopiait l'ancienne forme « (En secret, …) » dans sa page ; les notes suivent donc la page sous leur forme réelle.
+inputs:
+  resumeGlobal:
+    kind: string
+    default: ""
+  apresGlobal:
+    kind: string
+    default: ""
+  chapitre:
+    kind: string
+    default: ""
+  pages:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "index, texte, notes (liste)"
+  avecSecrets:
+    kind: boolean
+    default: false
+  separateur:
+    kind: string
+    required: true
+---
+{% if resumeGlobal %}{{ resumeGlobal }}
+
+{% endif %}{% if apresGlobal %}{{ apresGlobal }}
+
+{% endif %}{% if chapitre %}{{ chapitre }}
+
+{% endif %}PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :{% for p in pages %}
+--- Page {{ p.index }} ---
+{{ p.texte }}{% if avecSecrets and p.notes %}
+{{ separateur }}{% for n in p.notes %}
+- {{ n }}{% endfor %}{% endif %}{% endfor %}

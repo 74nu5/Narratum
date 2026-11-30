@@ -1,0 +1,33 @@
+---
+name: resume-global
+description: "Le résumé global, roulé avec le chapitre qui vient de se clore."
+inputs:
+  bible:
+    kind: string
+    default: ""
+  precedent:
+    kind: string
+    default: ""
+  numero:
+    kind: integer
+    required: true
+  chapitre:
+    kind: string
+    default: ""
+  francais:
+    kind: string
+    required: true
+---
+{% if bible %}BIBLE DE L'UNIVERS (référence permanente) :
+{{ bible }}
+
+{% endif %}{% if precedent %}RÉSUMÉ GLOBAL DE L'HISTOIRE JUSQU'ICI :
+{{ precedent }}
+
+{% endif %}CHAPITRE {{ numero }}, QUI VIENT DE SE CLORE :
+{{ chapitre }}
+
+=== CONSIGNE : RÉSUMÉ GLOBAL ===
+Rédige le nouveau résumé global de toute l'histoire en 6 à 10 phrases factuelles et chronologiques : garde l'essentiel de ce qui précède, ajoute ce chapitre, et termine sur la situation actuelle. N'invente rien. Réponds uniquement avec le résumé.
+
+{{ francais }}

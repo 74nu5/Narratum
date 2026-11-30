@@ -1,0 +1,33 @@
+---
+name: coherence
+description: "Consigne de l'agent Cohérence (lot 10) : la page contre la bible, la page précédente et les faits établis."
+# Vu le 29/11/2026 : demandée « robe rouge et pieds nus », la page était corrigée vers les bottes du registre.
+inputs:
+  consigne:
+    kind: string
+    default: ""
+    description: "La consigne cachée de l'auteur pour cette page."
+  faits:
+    kind: array
+    items:
+      kind: string
+    default: []
+  maxCorrections:
+    kind: integer
+    required: true
+---
+{% if consigne %}CONSIGNE DE L'AUTEUR POUR CETTE PAGE (voulue : ce qu'elle demande n'est jamais une incohérence) :
+{{ consigne }}
+
+{% endif %}Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page précédente, ni les faits établis suivants :
+{% if faits %}{% for f in faits %}{{ loop.index }}. {{ f }}
+{% endfor %}{% else %}(aucun fait établi en dehors de la bible)
+{% endif %}
+Compare surtout les détails concrets, phrase par phrase : tenue et chaussures, objets portés ou tenus, blessures, lieux, moment de la journée, qui est présent, ce que chacun sait. Un détail qui change sans explication est une incohérence (ex. : pieds nus à une page, en bottes à la suivante).
+Un changement que la page explique n'en est pas un (elle retire ses gants : ses mains sont nues). N'invente pas d'incohérence : en cas de doute, n'en signale pas.
+
+Pour chaque incohérence ({{ maxCorrections }} au plus), dans « Issues » :
+- « Sentence » : la phrase fautive de la DERNIÈRE PAGE, recopiée mot pour mot ;
+- « Contradicts » : le fait contredit, et d'où il vient ;
+- « Correction » : la même phrase corrigée, en changeant le moins de mots possible, même style, même personne ; remplace le détail fautif, n'en ajoute pas un à côté.
+« Issues » vide quand la page est cohérente.

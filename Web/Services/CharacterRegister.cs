@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 
 using Narratum.Orchestration.Models;
 using Narratum.Web.Models;
+using Narratum.Web.Services.Prompting;
 
 /// <summary>
 /// The run's character register and scene, kept by code (lots 3 and 7; « le modèle propose, le code
@@ -331,29 +332,22 @@ public static class CharacterRegister
         if (characters.Count == 0)
             return null;
 
-        var sb = new StringBuilder();
-        foreach (var c in characters)
+        // The wording is in Prompts/narrateur/personnages.prompty.
+        return PromptTemplates.Text("narrateur/personnages", new()
         {
-            sb.Append("\n- ").Append(c.Name);
-            if (!c.Met)
-                sb.Append(" (pas encore rencontré)");
-            sb.Append(" : porte ");
-            var worn = (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)).ToList();
-            sb.Append(worn.Count > 0
-                ? string.Join(" ; ", worn.Select(a => $"{a.Key} = {a.Value}"))
-                : "(rien de noté)");
-            if (c.Personality is { Count: > 0 } personality)
-                sb.Append(" | personnalité (0 = pas du tout, 100 = extrêmement) : ")
-                  .Append(string.Join(", ", personality.Select(t => $"{t.Key} {t.Value}")));
-            if (!string.IsNullOrWhiteSpace(c.Evolution))
-                sb.Append(" | où il en est : ").Append(c.Evolution.Trim());
-            if (c.KeyFacts.Count > 0)
-                sb.Append(" | récemment : ").Append(string.Join(" ; ", c.KeyFacts.TakeLast(NarratorFacts)));
-            if (!string.IsNullOrWhiteSpace(c.Secret))
-                sb.Append(" | en secret, à ne pas révéler : ").Append(c.Secret.Trim());
-        }
-
-        return sb.ToString();
+            ["personnages"] = PromptTemplates.List(characters, c => new Dictionary<string, object?>
+            {
+                ["nom"] = c.Name,
+                ["pasRencontre"] = !c.Met,
+                ["porte"] = PromptTemplates.List(
+                    (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)),
+                    a => new Dictionary<string, object?> { ["champ"] = a.Key, ["valeur"] = a.Value }),
+                ["personnalite"] = PromptTemplates.List(c.Personality, t => new Dictionary<string, object?> { ["trait"] = t.Key, ["score"] = t.Value }),
+                ["evolution"] = PromptTemplates.Trimmed(c.Evolution),
+                ["faits"] = PromptTemplates.List(c.KeyFacts.TakeLast(NarratorFacts), f => f),
+                ["secret"] = PromptTemplates.Trimmed(c.Secret),
+            }),
+        });
     }
 
     /// <summary>The recent facts of a character the narrator is reminded of.</summary>
@@ -611,14 +605,14 @@ public static class CharacterRegister
         if (scene is null)
             return null;
 
-        var parts = new List<string>();
-        if (StoryClock.Describe(settings, scene.ElapsedMinutes) is { } time)
-            parts.Add($"moment : {time}");
-        if (!string.IsNullOrWhiteSpace(scene.Place))
-            parts.Add($"lieu : {scene.Place}");
-        if (scene.Present is { Count: > 0 } present)
-            parts.Add($"présents : {string.Join(", ", present)}");
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
+        // The wording is in Prompts/commun/scene.prompty.
+        var line = PromptTemplates.Text("commun/scene", new()
+        {
+            ["moment"] = StoryClock.Describe(settings, scene.ElapsedMinutes) ?? string.Empty,
+            ["lieu"] = PromptTemplates.Blank(scene.Place),
+            ["presents"] = PromptTemplates.List(scene.Present, p => p),
+        });
+        return line.Length == 0 ? null : line;
     }
 
     private static CharacterProfile FromSheet(WorldCharacter c) => new(

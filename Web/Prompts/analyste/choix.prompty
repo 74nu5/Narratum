@@ -1,0 +1,23 @@
+---
+name: choix
+description: "Consigne de l'agent Choix : trois suites possibles."
+# Vu le 29/11/2026 : dans un récit au « je », les choix s'adressaient au joueur en « tu ».
+inputs:
+  joue:
+    kind: string
+    default: ""
+    description: "Le personnage incarné, vide pour une histoire de groupe."
+  personne:
+    kind: string
+    default: il
+    description: "je, tu ou il, déjà normalisé."
+---
+{% if joue %}Le joueur incarne {{ joue }} : chaque suite est une action de {{ joue }}.
+{% if personne == "je" %}Écris les descriptions à la première personne, comme le récit (« je »), jamais « tu » ni « vous ».
+{% elif personne == "tu" %}Écris les descriptions à la deuxième personne, comme le récit (« tu »).
+{% else %}Écris les descriptions à la troisième personne, comme le récit (« {{ joue }} », « elle », « il »).
+{% endif %}{% endif %}Propose EXACTEMENT 3 suites possibles à la dernière page, nettement différentes les unes des autres, sans qu'aucune ne soit évidemment meilleure. Pour chaque choix :
+- « Text » : l'action, à l'infinitif, 8 à 15 mots ;
+- « Description » : la conséquence pressentie, intrigante, 15 à 25 mots.
+Si la bible fixe un objectif à l'histoire, au moins une des trois suites doit en rapprocher le récit.
+Adapte le ton à celui du récit.

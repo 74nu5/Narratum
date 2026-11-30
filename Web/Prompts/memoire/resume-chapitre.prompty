@@ -1,0 +1,31 @@
+---
+name: resume-chapitre
+description: "Le résumé d'un chapitre, fusionné depuis les résumés de ses pages quand il se clôt (décision D8)."
+inputs:
+  bible:
+    kind: string
+    default: ""
+  numero:
+    kind: integer
+    required: true
+  pages:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "index, resume"
+  francais:
+    kind: string
+    required: true
+---
+{% if bible %}BIBLE DE L'UNIVERS (référence permanente) :
+{{ bible }}
+
+{% endif %}RÉSUMÉS DES PAGES DU CHAPITRE {{ numero }} :
+{% for p in pages %}{% if not loop.first %}
+{% endif %}- Page {{ p.index }} : {{ p.resume }}{% endfor %}
+
+=== CONSIGNE : RÉSUMÉ DE CHAPITRE ===
+Fusionne ces résumés en un résumé du chapitre de 4 à 6 phrases, factuel et chronologique. Garde les moments marquants, y compris ceux de la mise en place, les personnages, les objets et les lieux importants, et l'état dans lequel le chapitre laisse l'histoire. Réponds uniquement avec le résumé.
+
+{{ francais }}

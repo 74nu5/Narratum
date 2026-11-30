@@ -32,16 +32,19 @@ public static class NarratorNotes
     private const string OldKey = "(EN SECRET";
 
     /// <summary>The instruction given to the narrator, in its system prompt (stable, cached).</summary>
-    public static string Instruction =>
-        "Après ta page, écris une ligne seule « " + Separator + " », puis 1 à " + MaxNotes + " notes, une par ligne, "
-        + "commençant par « - » : ce que toi seul sais et prépares pour la suite (un rebondissement, une intention cachée "
-        + "d'un personnage, un lieu qui cache quelque chose). Le lecteur ne les verra pas. Si la page vient de révéler "
-        + "un secret au lecteur, écris la note « - " + RevealedPrefix + " : … ». Rien d'autre après les notes.";
+    public static string Instruction => Narratum.Web.Services.Prompting.PromptTemplates.Text("narrateur/notes-consigne", new()
+    {
+        ["separateur"] = Separator,
+        ["max"] = MaxNotes,
+        ["prefixe"] = RevealedPrefix,
+    });
 
     /// <summary>The last words of the narrator's message: the order it follows best.</summary>
-    public static string Reminder =>
-        "Une fois la page finie, écris la ligne « " + Separator + " » puis 1 à " + MaxNotes
-        + " notes « - … » sur ce que tu prépares en secret.";
+    public static string Reminder => Narratum.Web.Services.Prompting.PromptTemplates.Text("narrateur/notes-rappel", new()
+    {
+        ["separateur"] = Separator,
+        ["max"] = MaxNotes,
+    });
 
     /// <summary>
     /// The notes written after the separator, as secrets: hidden unless they start with

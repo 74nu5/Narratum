@@ -1,0 +1,22 @@
+---
+name: resumes
+description: "Les résumés de la mémoire : le résumé global, puis le chapitre en cours page par page (étape 3)."
+inputs:
+  global:
+    kind: string
+    default: ""
+  lignes:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "index, resume, secrets (liste)"
+  avecSecrets:
+    kind: boolean
+    default: false
+---
+{% if global %}RÉSUMÉ DE L'HISTOIRE (chapitres clos) :
+{{ global }}{% endif %}{% if global and lignes %}
+
+{% endif %}{% if lignes %}CHAPITRE EN COURS, PAGE PAR PAGE :{% for l in lignes %}
+- Page {{ l.index }} : {{ l.resume }}{% if avecSecrets and l.secrets %} — en secret : {{ l.secrets | join(" ; ") }}{% endif %}{% endfor %}{% endif %}
