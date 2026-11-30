@@ -13,5 +13,11 @@ inputs:
     items:
       kind: string
     default: []
+  compteurs:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, valeur : les compteurs tenus par le code (P3)"
 ---
-{% if moment %}moment : {{ moment }}{% endif %}{% if lieu %}{% if moment %} · {% endif %}lieu : {{ lieu }}{% endif %}{% if presents %}{% if moment or lieu %} · {% endif %}présents : {{ presents | join(", ") }}{% endif %}
+{% if moment %}moment : {{ moment }}{% endif %}{% if lieu %}{% if moment %} · {% endif %}lieu : {{ lieu }}{% endif %}{% if presents %}{% if moment or lieu %} · {% endif %}présents : {{ presents | join(", ") }}{% endif %}{% for c in compteurs %}{% if moment or lieu or presents or not loop.first %} · {% endif %}{{ c.nom }} : {{ c.valeur }}{% endfor %}

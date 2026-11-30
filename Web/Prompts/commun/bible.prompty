@@ -38,6 +38,12 @@ inputs:
       kind: object
     default: []
     description: "nom, description"
+  compteurs:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, regle, baisse (bool) : les compteurs tenus par le code (P3)"
 ---
 Monde : {{ monde }}{% if genre %} ({{ genre }}){% endif %}{% if description %}
 {{ description }}{% endif %}{% if style %}
@@ -51,4 +57,6 @@ Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Personnages :{% for c in personnages %}
 - {{ c.nom }}{% if c.alias %} (aussi appelé : {{ c.alias | join(", ") }}){% endif %}{% if c.portrait %} — {{ c.portrait }}{% endif %}{% if c.lieu %} (se trouve : {{ c.lieu }}{% if c.precision %}, {{ c.precision }}{% endif %}){% endif %}{% endfor %}{% endif %}{% if lieux %}
 Lieux :{% for l in lieux %}
-- {{ l.nom }}{% if l.description %} — {{ l.description }}{% endif %}{% endfor %}{% endif %}
+- {{ l.nom }}{% if l.description %} — {{ l.description }}{% endif %}{% endfor %}{% endif %}{% if compteurs %}
+Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :{% for c in compteurs %}
+- {{ c.nom }}{% if c.regle %} — {{ c.regle }}{% endif %}{% if not c.baisse %} (il ne baisse jamais){% endif %}{% endfor %}{% endif %}

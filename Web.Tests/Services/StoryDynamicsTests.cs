@@ -40,6 +40,71 @@ public sealed class StoryDynamicsTests
         StoryDynamicsDraft.From(null).ToDynamics().Should().BeNull("a medium pace and no counter is nothing to store");
     }
 
+    private static readonly StoryCounter Suspicion = new("Soupçons", 0, "+1 quand Delorme ment", OnlyUp: true);
+
+    private const string Page = "Delorme hésite. « Je ne sais rien de ce testament », ment-il. Claire le fixe.";
+
+    private static RegisterOutcome Apply(SceneState before, params CounterChange[] changes)
+        => CharacterRegister.Apply(
+            new RegisterInput([], before, SceneSettings.Default, 3, Page, [], [], [], Counters: [Suspicion]),
+            new SceneReport(new SceneUpdate(10, "minute", null, [], Counters: changes), [], []));
+
+    [Fact]
+    public void ACounter_MovesByAProvedChange_Bounded_AndNeverDownWhenItOnlyGoesUp()
+    {
+        var before = new SceneState(0, "Bureau", [], new Dictionary<string, int> { ["Soupçons"] = 1 });
+
+        Apply(before, new CounterChange("soupçons", 1, "« Je ne sais rien de ce testament », ment-il.")).Scene.Counters!["Soupçons"].Should().Be(2);
+        Apply(before, new CounterChange("Soupçons", 9, "ment-il. Claire le fixe.")).Scene.Counters!["Soupçons"].Should().Be(1 + CharacterRegister.MaxCounterStep);
+
+        var unproven = Apply(before, new CounterChange("Soupçons", 1, "Delorme avoue tout."));
+        unproven.Scene.Counters!["Soupçons"].Should().Be(1);
+        unproven.Rejected.Should().ContainSingle(l => l.StartsWith("Soupçons +1 rejeté : passage cité introuvable"));
+
+        var down = Apply(before, new CounterChange("Soupçons", -1, "Delorme hésite."));
+        down.Scene.Counters!["Soupçons"].Should().Be(1);
+        down.Rejected.Should().ContainSingle(l => l.Contains("il ne baisse jamais"));
+    }
+
+    [Fact]
+    public void ACounter_StartsAtItsStart_WhenTheRunBeganBeforeIt_AndStaysWithoutAnswer()
+    {
+        Apply(new SceneState(0, "Bureau", [])).Scene.Counters.Should().Equal(new Dictionary<string, int> { ["Soupçons"] = 0 });
+
+        var noAnswer = CharacterRegister.Apply(
+            new RegisterInput([], new SceneState(0, null, [], new Dictionary<string, int> { ["Soupçons"] = 2 }), SceneSettings.Default, 3, Page, [], [], [], Counters: [Suspicion]),
+            null);
+        noAnswer.Scene.Counters!["Soupçons"].Should().Be(2);
+    }
+
+    [Fact]
+    public void TheSceneLine_GivesTheCounters_AndAJumpKeepsThem()
+    {
+        var dynamics = new StoryDynamics(Counters: [Suspicion]);
+        var scene = SceneState.Start(new SceneSettings(StartPlace: "Bureau"), dynamics) with { Counters = new Dictionary<string, int> { ["Soupçons"] = 2 } };
+
+        CharacterRegister.DescribeScene(SceneSettings.Default, scene, dynamics).Should().EndWith("lieu : Bureau · Soupçons : 2");
+
+        var jump = PagePlanner.Build("Agir", "Page.", AuthorDirective.From("Le soir.", DirectiveKind.Saut, new SceneJump(600, "Appartement")), scene, [], null);
+        jump.Scene.Counters.Should().BeSameAs(scene.Counters);
+    }
+
+    [Fact]
+    public void TheBible_GivesTheCountersRules_AndSaysTheCodeKeepsThem()
+        => new StoryWorld("Le Cabinet Delorme", "Mystery", Dynamics: new StoryDynamics(Counters: [Suspicion])).ToPromptSection()
+            .Should().Contain("Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :")
+            .And.Contain("- Soupçons — +1 quand Delorme ment (il ne baisse jamais)");
+
+    [Fact]
+    public void ACounterLineTheNarratorWritesAnyway_IsTakenOffThePage()
+    {
+        const string Text = "Claire le fixe.\n\n**Soupçons : 0** — en secret : Delorme va admettre…";
+
+        NarrativeCleanup.StripCounterLines(Text, ["Soupçons"]).Should().Be("Claire le fixe.");
+        NarrativeCleanup.StripCounterLines("Ses soupçons : 3 hypothèses.", ["Soupçons"]).Should().Be("Ses soupçons : 3 hypothèses.", "only a line that starts with the counter");
+        NarrativeCleanup.StripCounterLines(Text, null).Should().Be(Text);
+    }
+
     [Fact]
     public void TheDynamics_RoundTripThroughTheEditorAndTheirStoredForm()
     {

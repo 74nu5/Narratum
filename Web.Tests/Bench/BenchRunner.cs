@@ -122,7 +122,7 @@ public static class BenchRunner
             scenario.UniverseId, u.Name, u.GenreStyle, u.Description, u.NarrativeStyle, u.SerializedCharacters,
             u.SerializedLocations, u.OpeningAction, u.DefaultModel, new DateTime(2026, 11, 30, 17, 0, 0, DateTimeKind.Utc),
             u.Prologue, u.Objective, u.NarratorRules, u.SerializedAppearanceFields, u.SerializedPersonalityTraits,
-            u.SerializedSceneSettings, u.NarrationPerson), ct);
+            u.SerializedSceneSettings, u.NarrationPerson, u.SerializedDynamics), ct);
 
         await services.GetRequiredService<ModelProfileService>().SaveProfileAsync(
             new ModelProfile(model, Temperature: scenario.Profile.Temperature, MaxTokens: scenario.Profile.MaxTokens,

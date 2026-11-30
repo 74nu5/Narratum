@@ -36,7 +36,6 @@ Point de vue : le joueur incarne Claire Morel ; raconte à la première personne
 Règles du monde et consignes, à respecter impérativement :
 1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
 2. Hugo vouvoie toujours son père devant Claire.
-3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
 Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
@@ -50,6 +49,8 @@ Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
 - Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
+- Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 CHAPITRE EN COURS, PAGE PAR PAGE :
 - Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
@@ -81,9 +82,7 @@ Je prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plas
 
 La pluie martèle les vitres avec une insistance presque accusatrice.
 
-**Soupçons : 0**
-
-ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme.
+ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme · Soupçons : 0.
 
 PERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :
 - Claire Morel : porte haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
@@ -96,7 +95,7 @@ TES IDÉES NOTÉES EN COURS DE ROUTE (des pistes possibles, jamais des faits ét
 
 AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : le joueur laisse la scène se dérouler.
 Reprends exactement là où s'arrête la page 2. Elle se termine ainsi :
-« « Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. » La pluie martèle les vitres avec une insistance presque accusatrice. **Soupçons : 0** »
+« Je relève les yeux vers Delorme. « Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. » La pluie martèle les vitres avec une insistance presque accusatrice. »
 Écris ce qui se passe juste après et fais avancer cette scène. Claire Morel agit et parle selon sa personnalité, sans prendre de décision importante à la place du joueur. Ne recommence pas l'histoire, ne reviens pas à une scène passée et ne répète pas ce passage.
 
 SUJET IMPOSÉ DE CETTE PAGE (voulu par l'auteur, prioritaire sur tout le reste ; ne le cite pas, ne l'annonce pas) :
@@ -122,7 +121,6 @@ Point de vue : le joueur incarne Claire Morel ; raconte à la première personne
 Règles du monde et consignes, à respecter impérativement :
 1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
 2. Hugo vouvoie toujours son père devant Claire.
-3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
 Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
@@ -136,6 +134,8 @@ Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
 - Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
+- Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
@@ -152,7 +152,7 @@ Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif
 **Soupçons : 0**
 
 FIN DE LA PAGE PRÉCÉDENTE :
-...arition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
+...us voyez : la disparition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
 
 Hugo se triture les mains, un tic nerveux que je remarque pour la première fois. « Et les autres documents du coffre ? Ont-ils été touchés ? »
 
@@ -165,8 +165,6 @@ Je prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plas
 « Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. »
 
 La pluie martèle les vitres avec une insistance presque accusatrice.
-
-**Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
 (aucun choix : le joueur laisse l'histoire continuer d'elle-même)
@@ -194,14 +192,12 @@ Delorme me regarde, une question muette dans ses yeux. Je hoche la tête.
 
 Hugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bureau. « Merde... désolé... » Il tamponne les documents avec un mouchoir, de plus en plus nerveux.
 
-**Soupçons : 1**
-
 === CONSIGNE : COHÉRENCE ===
 CONSIGNE DE L'AUTEUR POUR CETTE PAGE (voulue : ce qu'elle demande n'est jamais une incohérence) :
 Toute cette page est la conversation entre Claire et Maître Delorme sur la disparition du testament : qui avait la clé du coffre, et quand le testament a été vu pour la dernière fois. Hugo écoute sans rien dire.
 
 Vérifie que la DERNIÈRE PAGE ne contredit ni la bible de l'univers, ni le résumé, ni la fin de la page précédente, ni les faits établis suivants :
-1. Au début de la page — moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme
+1. Au début de la page — moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme · Soupçons : 0
 2. Au début de la page, Claire Morel porte : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier
 3. Au début de la page, Paul Delorme porte : haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune
 4. Au début de la page, Hugo Delorme porte : haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne
@@ -231,7 +227,6 @@ Point de vue : le joueur incarne Claire Morel ; raconte à la première personne
 Règles du monde et consignes, à respecter impérativement :
 1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
 2. Hugo vouvoie toujours son père devant Claire.
-3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
 Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
@@ -245,6 +240,8 @@ Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
 - Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
+- Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
@@ -261,7 +258,7 @@ Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif
 **Soupçons : 0**
 
 FIN DE LA PAGE PRÉCÉDENTE :
-...arition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
+...us voyez : la disparition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
 
 Hugo se triture les mains, un tic nerveux que je remarque pour la première fois. « Et les autres documents du coffre ? Ont-ils été touchés ? »
 
@@ -274,8 +271,6 @@ Je prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plas
 « Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. »
 
 La pluie martèle les vitres avec une insistance presque accusatrice.
-
-**Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
 (aucun choix : le joueur laisse l'histoire continuer d'elle-même)
@@ -302,8 +297,6 @@ Delorme me regarde, une question muette dans ses yeux. Je hoche la tête.
 « Faites-la entrer, Inès », dis-je en me levant.
 
 Hugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bureau. « Merde... désolé... » Il tamponne les documents avec un mouchoir, de plus en plus nerveux.
-
-**Soupçons : 1**
 
 === CONSIGNE : RÉSUMÉ DE PAGE ===
 Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personne : qui agit, ce qui se passe, où, et ce qui change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. Réponds uniquement avec le résumé, sans titre.
@@ -323,7 +316,6 @@ Point de vue : le joueur incarne Claire Morel ; raconte à la première personne
 Règles du monde et consignes, à respecter impérativement :
 1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
 2. Hugo vouvoie toujours son père devant Claire.
-3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
 Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
@@ -337,6 +329,8 @@ Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
 - Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
+- Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
@@ -353,7 +347,7 @@ Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif
 **Soupçons : 0**
 
 FIN DE LA PAGE PRÉCÉDENTE :
-...arition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
+...us voyez : la disparition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
 
 Hugo se triture les mains, un tic nerveux que je remarque pour la première fois. « Et les autres documents du coffre ? Ont-ils été touchés ? »
 
@@ -366,8 +360,6 @@ Je prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plas
 « Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. »
 
 La pluie martèle les vitres avec une insistance presque accusatrice.
-
-**Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
 (aucun choix : le joueur laisse l'histoire continuer d'elle-même)
@@ -395,10 +387,8 @@ Delorme me regarde, une question muette dans ses yeux. Je hoche la tête.
 
 Hugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bureau. « Merde... désolé... » Il tamponne les documents avec un mouchoir, de plus en plus nerveux.
 
-**Soupçons : 1**
-
 === CONSIGNE : SCÈNE ===
-SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme (temps compté en dates et heures).
+SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme · Soupçons : 0 (temps compté en dates et heures).
 PERSONNAGES CONNUS : Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel, Antoine Vasseur, Mademoiselle Vasseur, Émilie Vasseur.
 LIEUX CONNUS : Accueil du cabinet, Bureau de Maître Delorme, Appartement de Claire.
 
@@ -409,6 +399,8 @@ Rends l'état de la scène à la FIN de la DERNIÈRE PAGE, d'après cette page s
 - « Place » : le lieu à la fin de la page, sous le nom d'un lieu connu quand c'en est un ;
 - « PlaceProof » : si le lieu change, le passage exact de la page qui montre le nouveau lieu ; sinon vide ;
 - « Present » : les personnages physiquement présents dans ce lieu à la fin de la page, sous leur nom de fiche. Pas ceux dont on parle seulement, ni ceux qu'on entend au téléphone, par un interphone ou à travers une porte, ni ceux qui sont partis, ni les morts.
+- « Counters » : pour chaque compteur ci-dessous, « Name », « Change » (de combien la page le fait bouger selon sa règle ; 0 si elle n'y touche pas) et « Proof » (le passage exact de la page qui le montre ; vide pour 0). Compte ce que la page montre, rien de plus :
+  · Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
@@ -425,7 +417,6 @@ Point de vue : le joueur incarne Claire Morel ; raconte à la première personne
 Règles du monde et consignes, à respecter impérativement :
 1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
 2. Hugo vouvoie toujours son père devant Claire.
-3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
 Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
@@ -439,6 +430,8 @@ Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
 - Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
+- Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
@@ -455,7 +448,7 @@ Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif
 **Soupçons : 0**
 
 FIN DE LA PAGE PRÉCÉDENTE :
-...arition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
+...us voyez : la disparition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
 
 Hugo se triture les mains, un tic nerveux que je remarque pour la première fois. « Et les autres documents du coffre ? Ont-ils été touchés ? »
 
@@ -468,8 +461,6 @@ Je prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plas
 « Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. »
 
 La pluie martèle les vitres avec une insistance presque accusatrice.
-
-**Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
 (aucun choix : le joueur laisse l'histoire continuer d'elle-même)
@@ -497,10 +488,8 @@ Delorme me regarde, une question muette dans ses yeux. Je hoche la tête.
 
 Hugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bureau. « Merde... désolé... » Il tamponne les documents avec un mouchoir, de plus en plus nerveux.
 
-**Soupçons : 1**
-
 === CONSIGNE : PERSONNAGES ===
-SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme (temps compté en dates et heures).
+SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 12 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hugo Delorme · Soupçons : 0 (temps compté en dates et heures).
 
 PERSONNAGES CONNUS QUI APPARAISSENT DANS LA PAGE :
 - Claire Morel (aussi : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. | apparence : haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
@@ -538,7 +527,6 @@ Point de vue : le joueur incarne Claire Morel ; raconte à la première personne
 Règles du monde et consignes, à respecter impérativement :
 1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
 2. Hugo vouvoie toujours son père devant Claire.
-3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.
 Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
@@ -552,6 +540,8 @@ Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
 - Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
+- Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
@@ -568,7 +558,7 @@ Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif
 **Soupçons : 0**
 
 FIN DE LA PAGE PRÉCÉDENTE :
-...arition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
+...us voyez : la disparition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »
 
 Hugo se triture les mains, un tic nerveux que je remarque pour la première fois. « Et les autres documents du coffre ? Ont-ils été touchés ? »
 
@@ -581,8 +571,6 @@ Je prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plas
 « Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. »
 
 La pluie martèle les vitres avec une insistance presque accusatrice.
-
-**Soupçons : 0**
 
 INTENTION DU JOUEUR POUR CETTE PAGE :
 (aucun choix : le joueur laisse l'histoire continuer d'elle-même)
@@ -609,8 +597,6 @@ Delorme me regarde, une question muette dans ses yeux. Je hoche la tête.
 « Faites-la entrer, Inès », dis-je en me levant.
 
 Hugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bureau. « Merde... désolé... » Il tamponne les documents avec un mouchoir, de plus en plus nerveux.
-
-**Soupçons : 1**
 
 === CONSIGNE : CHOIX ===
 Le joueur incarne Claire Morel : chaque suite est une action de Claire Morel.

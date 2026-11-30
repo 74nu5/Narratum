@@ -74,10 +74,12 @@ public static partial class PagePlanner
             var named = NamedIn(register, jump.Text).Select(c => c.Name);
             var present = register.Where(c => CharacterRegister.IsPlayed(c, played)).Select(c => c.Name)
                 .Concat(named).Distinct(StringComparer.Ordinal).ToList();
-            scene = new SceneState(
-                Math.Max(jump.Jump?.ElapsedMinutes ?? sceneBefore.ElapsedMinutes ?? 0, sceneBefore.ElapsedMinutes ?? 0),
-                string.IsNullOrWhiteSpace(jump.Jump?.Place) ? sceneBefore.Place : jump.Jump!.Place!.Trim(),
-                present);
+            scene = sceneBefore with
+            {
+                ElapsedMinutes = Math.Max(jump.Jump?.ElapsedMinutes ?? sceneBefore.ElapsedMinutes ?? 0, sceneBefore.ElapsedMinutes ?? 0),
+                Place = string.IsNullOrWhiteSpace(jump.Jump?.Place) ? sceneBefore.Place : jump.Jump!.Place!.Trim(),
+                Present = present,
+            };
             jumped = true;
             if (jump.Jump is null)
                 warnings.Add("Saut sans moment ni lieu : seule la consigne dit où et quand la page commence.");

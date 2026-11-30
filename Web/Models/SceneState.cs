@@ -40,13 +40,27 @@ public sealed record SceneSettings(
 /// <param name="ElapsedMinutes">Minutes since the run started; null when unknown (a run started before lot 7).</param>
 /// <param name="Place">The current place, null when unknown.</param>
 /// <param name="Present">The characters present, by their register name.</param>
+/// <param name="Counters">The universe's counters as the page leaves them (P3): name → value.</param>
 public sealed record SceneState(
     long? ElapsedMinutes = null,
     string? Place = null,
-    IReadOnlyList<string>? Present = null)
+    IReadOnlyList<string>? Present = null,
+    IReadOnlyDictionary<string, int>? Counters = null)
 {
-    /// <summary>The scene of a run's page 0.</summary>
-    public static SceneState Start(SceneSettings settings) => new(0, string.IsNullOrWhiteSpace(settings.StartPlace) ? null : settings.StartPlace.Trim(), []);
+    /// <summary>The scene of a run's page 0, its counters at their start.</summary>
+    public static SceneState Start(SceneSettings settings, StoryDynamics? dynamics = null)
+        => new(
+            0,
+            string.IsNullOrWhiteSpace(settings.StartPlace) ? null : settings.StartPlace.Trim(),
+            [],
+            dynamics?.NamedCounters is { Count: > 0 } counters ? counters.ToDictionary(c => c.Name, c => c.Start) : null);
+
+    /// <summary>
+    /// The value of each of the universe's counters, in their order: what the scene holds, else the
+    /// counter's start (a run begun before the counter existed).
+    /// </summary>
+    public IReadOnlyList<(string Name, int Value)> CounterValues(StoryDynamics? dynamics)
+        => [.. (dynamics?.NamedCounters ?? []).Select(c => (c.Name, this.Counters is { } values && values.TryGetValue(c.Name, out var v) ? v : c.Start))];
 }
 
 /// <summary>

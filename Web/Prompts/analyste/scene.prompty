@@ -29,6 +29,12 @@ inputs:
     items:
       kind: string
     default: []
+  compteurs:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, regle, baisse (bool) : les compteurs de l'univers (P3), dont la scène ci-dessus donne la valeur"
 ---
 SCÈNE AU DÉBUT DE LA PAGE : {{ scene }} ({{ modeTemps }}).{% if saut %} L'auteur a fait commencer la page à ce moment et dans ce lieu.{% endif %}
 PERSONNAGES CONNUS : {% if noms %}{{ noms | join(", ") }}{% else %}aucun{% endif %}.{% if lieux %}
@@ -40,4 +46,6 @@ Rends l'état de la scène à la FIN de la DERNIÈRE PAGE, d'après cette page s
 - « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), seulement si la page en donne un indice (une heure citée, soleil haut, lampes allumées, obscurité) ; sinon vide ;
 - « Place » : le lieu à la fin de la page, sous le nom d'un lieu connu quand c'en est un ;
 - « PlaceProof » : si le lieu change, le passage exact de la page qui montre le nouveau lieu ; sinon vide ;
-- « Present » : les personnages physiquement présents dans ce lieu à la fin de la page, sous leur nom de fiche. Pas ceux dont on parle seulement, ni ceux qu'on entend au téléphone, par un interphone ou à travers une porte, ni ceux qui sont partis, ni les morts.
+- « Present » : les personnages physiquement présents dans ce lieu à la fin de la page, sous leur nom de fiche. Pas ceux dont on parle seulement, ni ceux qu'on entend au téléphone, par un interphone ou à travers une porte, ni ceux qui sont partis, ni les morts.{% if compteurs %}
+- « Counters » : pour chaque compteur ci-dessous, « Name », « Change » (de combien la page le fait bouger selon sa règle ; 0 si elle n'y touche pas) et « Proof » (le passage exact de la page qui le montre ; vide pour 0). Compte ce que la page montre, rien de plus :{% for c in compteurs %}
+  · {{ c.nom }}{% if c.regle %} — {{ c.regle }}{% endif %}{% if not c.baisse %} (il ne baisse jamais){% endif %}{% endfor %}{% endif %}

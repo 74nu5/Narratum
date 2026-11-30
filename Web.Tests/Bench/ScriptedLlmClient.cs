@@ -60,7 +60,8 @@ public sealed class ScriptedLlmClient : ILlmClient, IStreamingLlmClient
             // The frozen run's scene, its changes proved by the page's first sentence: the replay
             // keeps the run's clock and places (the bound on unproven changes is tested apart).
             nameof(SceneUpdate) => this.Page.Scene is { } s
-                ? new SceneUpdate(s.ElapsedMinutes, "minute", s.Place, s.Present, TimeProof: this.FirstSentence, PlaceProof: this.FirstSentence)
+                ? new SceneUpdate(s.ElapsedMinutes, "minute", s.Place, s.Present, TimeProof: this.FirstSentence, PlaceProof: this.FirstSentence,
+                    Counters: this.CounterChanges())
                 : null,
             nameof(CharacterReport) => this.Page.Scene is { } c
                 ? new CharacterReport([], [.. c.Newcomers.Select(n => new Newcomer(n.Name, n.Role, n.Summary, n.Proof, [], []))])
@@ -90,7 +91,28 @@ public sealed class ScriptedLlmClient : ILlmClient, IStreamingLlmClient
 
     private BenchPage Page => this._page ?? throw new InvalidOperationException("Bench: Begin(page) was not called.");
 
-    private string FirstSentence => this.Page.Text.Split(['.', '!', '?'], 2)[0];
+    // A passage of the page long enough to prove something (« « Quoi ? » » is too short).
+    private string FirstSentence => this.Page.Text.Split(['.', '!', '?', '\n']).Select(s => s.Trim()).FirstOrDefault(s => s.Length >= 20) ?? this.Page.Text;
+
+    // The frozen run's counter, as its narrator wrote it on the page's last line (« Soupçons : 2 »):
+    // the change since the previous page, proved by the page's first sentence (the line itself is
+    // taken off the page once the code keeps the counter).
+    private readonly Dictionary<string, int> _counters = new(StringComparer.Ordinal);
+
+    private IReadOnlyList<CounterChange>? CounterChanges()
+    {
+        if (this._scenario.Rules.Counter is not { } name)
+            return null;
+
+        var written = System.Text.RegularExpressions.Regex.Matches(this.Page.Text, System.Text.RegularExpressions.Regex.Escape(name) + @"\s*:\s*(\d+)");
+        if (written.Count == 0)
+            return [];
+
+        var value = int.Parse(written[^1].Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var before = this._counters.GetValueOrDefault(name);
+        this._counters[name] = value;
+        return [new CounterChange(name, value - before, this.FirstSentence)];
+    }
 
     private void Record(LlmRequest request, string? structuredType)
     {

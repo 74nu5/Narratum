@@ -47,7 +47,8 @@ public sealed record BenchUniverse(
     string? SerializedAppearanceFields,
     string? SerializedPersonalityTraits,
     string? SerializedSceneSettings,
-    string? NarrationPerson);
+    string? NarrationPerson,
+    string? SerializedDynamics = null);
 
 /// <summary>The writer model's profile during the run.</summary>
 public sealed record BenchProfile(double? Temperature, int? MaxTokens);

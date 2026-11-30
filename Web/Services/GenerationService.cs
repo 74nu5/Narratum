@@ -390,7 +390,7 @@ public class GenerationService : IGenerationService
         var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
         var register = CharacterRegister.Reconcile(previousRoster, world?.Characters);
         var sceneBefore = await GetPageSceneAsync(slotName, latestPage.PageIndex, ct)
-            ?? (latestPage.PageIndex == 0 ? SceneState.Start(sceneSettings) : new SceneState());
+            ?? (latestPage.PageIndex == 0 ? SceneState.Start(sceneSettings, world?.Dynamics) : new SceneState());
 
         // The page's plan (étape 2 of « conception-prompts »): what this page must be, decided before
         // a word is written. A jump moves the scene first, so the narrator reads where and when the
@@ -399,7 +399,7 @@ public class GenerationService : IGenerationService
         var plan = PagePlanner.Build(intentDescription, latestPage.NarrativeText, directive, sceneBefore, register, world?.PlayedCharacter);
         if (plan.Jumped)
             sceneBefore = plan.Scene;
-        var sceneLine = CharacterRegister.DescribeScene(sceneSettings, sceneBefore);
+        var sceneLine = CharacterRegister.DescribeScene(sceneSettings, sceneBefore, world?.Dynamics);
         traces.Add(new AgentTraceInfo("Plan de page", "Décidé par le code avant la page", plan.Describe(sceneSettings), 0));
         foreach (var warning in plan.Warnings)
             _logger.LogInformation("Page plan for slot {SlotName}: {Warning}", slotName, warning);
@@ -549,7 +549,9 @@ public class GenerationService : IGenerationService
             notesWritten = true;
         }
         var narratorNotes = NarratorNotes.Parse(notesText);
-        var fullText = NarrativeCleanup.StripDirectiveEcho(NarrativeCleanup.StripLeadingHeadings(pageText), authorDirective).TrimEnd();
+        var fullText = NarrativeCleanup.StripCounterLines(
+            NarrativeCleanup.StripDirectiveEcho(NarrativeCleanup.StripLeadingHeadings(pageText), authorDirective),
+            world?.Dynamics?.NamedCounters.Select(c => c.Name)).TrimEnd();
 
         // The narrator ran into its token limit: never keep a page cut in mid-sentence. Seen live on
         // 29/11/2026 (« … Les bâtiments se »). Not when it reached its notes: the page was whole.
@@ -712,7 +714,8 @@ public class GenerationService : IGenerationService
         var sceneUpdate = await GenerateAnalysisAsync<SceneUpdate>(
             "Scène", "analyste/scene",
             AnalystPrompts.Request(pageContext, "Scène",
-                AnalystPrompts.Scene(sceneLine, TimeModeHint(sceneSettings), plan.Jumped, register.Select(c => c.Name), placeNames)),
+                AnalystPrompts.Scene(sceneLine, TimeModeHint(sceneSettings), plan.Jumped, register.Select(c => c.Name), placeNames,
+                    world?.Dynamics?.NamedCounters)),
             analyst, characterUsage, ct);
         var characters = await GenerateAnalysisAsync<CharacterReport>(
             "Personnages", "analyste/personnages",
@@ -735,12 +738,13 @@ public class GenerationService : IGenerationService
             ? null
             : new SceneReport(sceneUpdate, characters?.Updates, characters?.Newcomers);
         var outcome = CharacterRegister.Apply(
-            new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields, placeNames, played),
+            new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields, placeNames, played,
+                world?.Dynamics?.NamedCounters),
             report);
         characterTimer.Stop();
         traces.Add(new AgentTraceInfo(
             "Personnages", "Scène et personnages : propositions vérifiées par le code",
-            notes.ToString() + outcome.Describe(sceneSettings),
+            notes.ToString() + outcome.Describe(sceneSettings, world?.Dynamics),
             characterTimer.Elapsed.TotalMilliseconds,
             analyst,
             Tokens(characterUsage).Prompt,
@@ -1189,7 +1193,7 @@ public class GenerationService : IGenerationService
         await _storyRepository.SavePageCharactersAsync(
             slotName, 0, JsonSerializer.Serialize(CharacterRegister.Seed(world.Characters)), ct);
         await _storyRepository.SavePageSceneAsync(
-            slotName, 0, JsonSerializer.Serialize(SceneState.Start(world.Scene ?? SceneSettings.Default)), ct);
+            slotName, 0, JsonSerializer.Serialize(SceneState.Start(world.Scene ?? SceneSettings.Default, world.Dynamics)), ct);
     }
 
     private static IReadOnlyList<T> Deserialize<T>(string? json)

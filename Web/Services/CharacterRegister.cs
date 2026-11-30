@@ -350,7 +350,8 @@ public static class CharacterRegister
             }
         }
 
-        var scene = new SceneState(elapsed, place, present);
+        // The counters (P3): the code counts what the scene agent measured, each change proved by the page.
+        var scene = new SceneState(elapsed, place, present, CountersAfter(input, report?.Scene?.Counters, applied, rejected));
 
         // 5. Everyone in the page is met, and where the scene is.
         for (var i = 0; i < register.Count; i++)
@@ -667,8 +668,11 @@ public static class CharacterRegister
         return result.Count > 0 ? result : null;
     }
 
-    /// <summary>The narrator's view of the scene: « Jour 3, soir · lieu : la Halle · présents : Ilse, le Maître ».</summary>
-    public static string? DescribeScene(SceneSettings settings, SceneState? scene)
+    /// <summary>
+    /// The narrator's view of the scene: « Jour 3, soir · lieu : la Halle · présents : Ilse, le Maître »,
+    /// then the universe's counters (« · Soupçons : 2 »).
+    /// </summary>
+    public static string? DescribeScene(SceneSettings settings, SceneState? scene, StoryDynamics? dynamics = null)
     {
         if (scene is null)
             return null;
@@ -679,6 +683,8 @@ public static class CharacterRegister
             ["moment"] = StoryClock.Describe(settings, scene.ElapsedMinutes) ?? string.Empty,
             ["lieu"] = PromptTemplates.Blank(scene.Place),
             ["presents"] = PromptTemplates.List(scene.Present, p => p),
+            ["compteurs"] = PromptTemplates.List(
+                scene.CounterValues(dynamics), c => new Dictionary<string, object?> { ["nom"] = c.Name, ["valeur"] = c.Value }),
         });
         return line.Length == 0 ? null : line;
     }
@@ -1066,6 +1072,50 @@ public static class CharacterRegister
         return Regex.Replace(sb.ToString(), @"\s+", " ");
     }
 
+    /// <summary>The most a counter moves in one page.</summary>
+    public const int MaxCounterStep = 3;
+
+    /// <summary>
+    /// The universe's counters after the page: those of the start of the page, moved by each change
+    /// the scene agent proved with a passage of the page (bounded, and never down for a counter that
+    /// only goes up). Seen on the test of 30/11/2026: told to write « Soupçons : N » on its last line,
+    /// the narrator forgot it on six pages out of ten, and once wrote its secret notes on it.
+    /// </summary>
+    private static IReadOnlyDictionary<string, int>? CountersAfter(
+        RegisterInput input, IReadOnlyList<CounterChange>? changes, List<string> applied, List<string> rejected)
+    {
+        var counters = input.Counters ?? [];
+        if (counters.Count == 0)
+            return input.SceneBefore.Counters;
+
+        var values = input.SceneBefore.CounterValues(new StoryDynamics(Counters: counters)).ToDictionary(c => c.Name, c => c.Value);
+        foreach (var change in changes ?? [])
+        {
+            var counter = counters.FirstOrDefault(c => string.Equals(c.Name.Trim(), change.Name?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (counter is null || change.Change == 0)
+                continue;
+
+            var step = Math.Clamp(change.Change, -MaxCounterStep, MaxCounterStep);
+            if (counter.OnlyUp && step < 0)
+            {
+                rejected.Add($"{counter.Name} {Signed(step)} rejeté : il ne baisse jamais");
+                continue;
+            }
+
+            if (!ProofHolds(change.Proof, input.PageText))
+            {
+                rejected.Add($"{counter.Name} {Signed(step)} rejeté : passage cité introuvable dans la page" + Quoted(change.Proof));
+                continue;
+            }
+
+            var before = values[counter.Name];
+            values[counter.Name] = before + step;
+            applied.Add($"{counter.Name} : {before} → {before + step} ({Signed(step)}{(step == change.Change ? string.Empty : $", borné depuis {Signed(change.Change)}")})");
+        }
+
+        return values;
+    }
+
     /// <summary>The cited passage, for the Expert trace: «  — cité : « … » ».</summary>
     private static string Quoted(string? proof)
         => string.IsNullOrWhiteSpace(proof) ? " (aucun passage cité)" : $" — cité : « {Clip(proof.Trim(), 90)} »";
@@ -1105,7 +1155,8 @@ public sealed record RegisterInput(
     IReadOnlyList<string> PersonalityTraits,
     IReadOnlyList<string> AppearanceFields,
     IReadOnlyList<string> PlaceNames,
-    string? PlayedCharacter = null);
+    string? PlayedCharacter = null,
+    IReadOnlyList<StoryCounter>? Counters = null);
 
 /// <summary>The register and scene after a page, and what was applied or rejected (Expert trace).</summary>
 public sealed record RegisterOutcome(
@@ -1115,10 +1166,10 @@ public sealed record RegisterOutcome(
     IReadOnlyList<string> Rejected)
 {
     /// <summary>The Expert trace: the scene, then each change applied and each one rejected.</summary>
-    public string Describe(SceneSettings settings)
+    public string Describe(SceneSettings settings, StoryDynamics? dynamics = null)
     {
         var sb = new StringBuilder();
-        sb.Append("Scène : ").Append(CharacterRegister.DescribeScene(settings, this.Scene) ?? "inconnue");
+        sb.Append("Scène : ").Append(CharacterRegister.DescribeScene(settings, this.Scene, dynamics) ?? "inconnue");
         if (this.Applied.Count == 0 && this.Rejected.Count == 0)
             sb.Append("\nAucun changement pour les personnages.");
         foreach (var line in this.Applied)

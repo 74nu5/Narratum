@@ -87,7 +87,14 @@ public static partial class BenchReport
               .Append(scene?.Present is { Count: > 0 } present ? string.Join(", ", present) : "—").Append('\n');
 
             // Rules of the universe.
-            if (rules.Counter is { } counter)
+            if (rules.Counter is { } keptName && scene?.Counters is { } kept && kept.TryGetValue(keptName, out var value))
+            {
+                // P3: the code keeps the counter; the page no longer writes it.
+                sb.Append("- · ").Append(keptName).Append(" tenu par le code : ").Append(value).Append('\n');
+                Check(lastCounter is null || value >= lastCounter, $"{keptName} ne recule pas ({lastCounter?.ToString(CultureInfo.InvariantCulture) ?? "-"} → {value})");
+                lastCounter = value;
+            }
+            else if (rules.Counter is { } counter)
             {
                 var values = Regex.Matches(text, Regex.Escape(counter) + @"\s*:\s*(\d+)").Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
                 Check(values.Count > 0, $"Ligne « {counter} : N » présente");

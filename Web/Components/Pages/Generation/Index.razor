@@ -1724,6 +1724,8 @@
             parts.Add($"📍 {scene.Place}");
         if (scene.Present is { Count: > 0 } present)
             parts.Add($"👥 {string.Join(", ", present)}");
+        foreach (var (name, value) in scene.CounterValues(_runWorld?.Dynamics))
+            parts.Add($"🔢 {name} : {value}");
         return parts;
     }
 

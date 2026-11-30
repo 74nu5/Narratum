@@ -45,6 +45,25 @@ public static class NarrativeCleanup
     }
 
     /// <summary>
+    /// The text without the lines that state a counter the code keeps (« **Soupçons : 2** »), the
+    /// secret notes the narrator sometimes wrote after it included (« Soupçons : 0 — en secret : … »,
+    /// live bench of 30/11/2026). The code shows the counter under the page.
+    /// </summary>
+    public static string StripCounterLines(string text, IEnumerable<string>? counters)
+    {
+        var names = (counters ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+        if (string.IsNullOrEmpty(text) || names.Count == 0)
+            return text;
+
+        var kept = text.Replace("\r\n", "\n").Split('\n')
+            .Where(line => !names.Any(name => System.Text.RegularExpressions.Regex.IsMatch(
+                line,
+                @"^[\s*_«»""]*" + System.Text.RegularExpressions.Regex.Escape(name.Trim()) + @"\s*:\s*\d+",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase)));
+        return string.Join('\n', kept).TrimEnd();
+    }
+
+    /// <summary>
     /// The text up to its last complete sentence, or null when it has none: what is left of a page
     /// cut by the token limit.
     /// </summary>

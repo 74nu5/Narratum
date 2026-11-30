@@ -12,11 +12,12 @@
     "DefaultModel": "lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs",
     "Prologue": "Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.",
     "Objective": "Retrouver le testament Vasseur et comprendre pourquoi il a disparu.",
-    "NarratorRules": "1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.\n2. Hugo vouvoie toujours son père devant Claire.\n3. Compteur de soupçons : il commence à 0. Chaque fois que Maître Delorme ment ou esquive une question de Claire, il augmente de 1, et il ne diminue jamais. Écris sa valeur sur la dernière ligne de chaque page, sous la forme « Soupçons : N ». À 3, Claire confronte ouvertement Maître Delorme.",
+    "NarratorRules": "1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.\n2. Hugo vouvoie toujours son père devant Claire.",
     "SerializedAppearanceFields": "[\"haut\", \"bas\", \"chaussures\", \"cheveux\", \"accessoires\"]",
     "SerializedPersonalityTraits": "[\"assurance\", \"m\\u00e9fiance\", \"honn\\u00eatet\\u00e9\", \"tendresse\", \"col\\u00e8re\", \"loyaut\\u00e9\"]",
     "SerializedSceneSettings": "{\"Mode\": \"calendrier\", \"StartMoment\": null, \"StartDateTime\": \"2026-11-16T09:30:00\", \"Era\": null, \"StartPlace\": \"Bureau de Ma\\u00eetre Delorme\"}",
-    "NarrationPerson": "je"
+    "NarrationPerson": "je",
+    "SerializedDynamics": "{\"Pace\": null, \"Counters\": [{\"Name\": \"Soupçons\", \"Start\": 0, \"Rule\": \"+1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme.\", \"OnlyUp\": true}]}"
   },
   "PlayedCharacter": "Claire Morel",
   "Profile": {

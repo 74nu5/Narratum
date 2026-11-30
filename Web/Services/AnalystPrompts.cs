@@ -169,8 +169,10 @@ public static class AnalystPrompts
     /// <param name="jumped">The author's jump put the page there (the page plan).</param>
     /// <param name="names">The names of the known characters.</param>
     /// <param name="placeNames">The universe's places.</param>
+    /// <param name="counters">The universe's counters (P3), whose values the scene line gives.</param>
     public static string Scene(
-        string? sceneBefore, string timeMode, bool jumped, IEnumerable<string> names, IEnumerable<string> placeNames)
+        string? sceneBefore, string timeMode, bool jumped, IEnumerable<string> names, IEnumerable<string> placeNames,
+        IEnumerable<StoryCounter>? counters = null)
         => Text("analyste/scene", new()
         {
             ["scene"] = sceneBefore ?? "inconnue",
@@ -178,6 +180,12 @@ public static class AnalystPrompts
             ["saut"] = jumped,
             ["noms"] = List(names, n => n),
             ["lieux"] = List(placeNames, l => l),
+            ["compteurs"] = List(counters, c => new Dictionary<string, object?>
+            {
+                ["nom"] = c.Name,
+                ["regle"] = Trimmed(c.Rule),
+                ["baisse"] = !c.OnlyUp,
+            }),
         });
 
     /// <summary>

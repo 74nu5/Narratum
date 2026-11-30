@@ -89,6 +89,14 @@ public record StoryWorld(
                     ["nom"] = l.Name,
                     ["description"] = PromptTemplates.Blank(l.Description),
                 }),
+            ["compteurs"] = PromptTemplates.List(
+                this.Dynamics?.NamedCounters,
+                c => new Dictionary<string, object?>
+                {
+                    ["nom"] = c.Name,
+                    ["regle"] = PromptTemplates.Trimmed(c.Rule),
+                    ["baisse"] = !c.OnlyUp,
+                }),
         });
 
     /// <summary>The bible as discrete statements, for the consistency agent's fact list.</summary>
