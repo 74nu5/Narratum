@@ -42,6 +42,46 @@ public sealed class SceneGuardTests
     }
 
     [Fact]
+    public void WhoSpokeBeforeTheLastDeparture_IsNotLeftOut()
+    {
+        // The live bench of 01/12/2026: Hélène spoke, then left; Claire left Hugo for the reception.
+        const string Leaves = "« Je suis désolée », dit Inès. Elle prend son manteau et s'enfuit presque vers la porte. La porte se referme en silence derrière elle.";
+        const string Goes = "« Je peux vous accompagner ? » demande Hugo. Je quitte le bureau de Maître Delorme et traverse l'accueil.";
+        const string Arrives = "Claire sort du bureau de Maître Delorme et referme la porte capitonnée derrière elle. « Bonjour », dit Inès.";
+
+        CharacterRegister.SpeakersLeftOut(Register, Leaves, ["Claire Morel"], "Claire Morel").Should().BeEmpty();
+        CharacterRegister.SpeakersLeftOut(Register, Goes, ["Claire Morel"], "Claire Morel").Should().BeEmpty();
+        CharacterRegister.SpeakersLeftOut(Register, Arrives, ["Claire Morel"], "Claire Morel").Should().Equal("Inès Barre");
+        CharacterRegister.SpeakersLeftOut(Register, "Delorme ne la quitte pas des yeux. « Vraiment ? » dit Hugo. Hugo sort un dossier du tiroir.", ["Claire Morel"], "Claire Morel")
+            .Should().Equal("Hugo Delorme");
+    }
+
+    [Fact]
+    public void APassageTheSceneAgentCites_ButNotInThePage_IsInvented()
+    {
+        // The same bench, page 4: « bureau, Delorme et Hugo », backed by sentences of no page.
+        var invented = new SceneUpdate(15, "minute", "Bureau de Maître Delorme", ["Claire Morel"],
+            TimeProof: "Delorme consulte sa montre : « Dix heures. »",
+            PlaceProof: "Hugo se raidit près de la bibliothèque.");
+
+        CharacterRegister.InventedPassages(invented, OfficeTalk).Should().Equal("Delorme consulte sa montre : « Dix heures. »");
+        CharacterRegister.InventedPassages(new SceneUpdate(15, "minute", null, []), OfficeTalk).Should().BeEmpty("no passage, nothing invented");
+
+        var reminded = AnalystPrompts.Scene("lieu : Bureau", "jours", false, ["Claire Morel"], [], null, ["Delorme consulte sa montre"]);
+        reminded.Should().Contain("ta réponse précédente citait des passages qui ne sont pas dans la DERNIÈRE PAGE : « Delorme consulte sa montre ».");
+    }
+
+    [Fact]
+    public void TheSceneAgent_WritesThePassageFirst()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new SceneUpdate(5, "minute", "Accueil", ["Inès"], "matin", "t", "p"));
+
+        json.IndexOf("PlaceProof", StringComparison.Ordinal).Should().BeLessThan(json.IndexOf("\"Place\"", StringComparison.Ordinal));
+        json.IndexOf("TimeProof", StringComparison.Ordinal).Should().BeLessThan(json.IndexOf("ElapsedAmount", StringComparison.Ordinal));
+        AnalystPrompts.Scene("lieu : Accueil", "jours", false, [], []).Should().Contain("- « PlaceProof » : une phrase de la fin de la DERNIÈRE PAGE");
+    }
+
+    [Fact]
     public void TheSceneAgent_IsToldWhomItLeftOut_WhenAskedAgain()
     {
         var reminded = AnalystPrompts.Scene("lieu : Accueil", "jours", false, ["Claire Morel"], [], ["Paul Delorme", "Hugo Delorme"]);
@@ -62,6 +102,8 @@ public sealed class SceneGuardTests
         prompt.Should().Contain("- Soupçons = 2 — règle : +1 chaque fois que Delorme ment ou esquive (il ne baisse jamais)")
             .And.Contain("CE QUE L'AUTEUR SAIT ET QUE LA PAGE NE DIT PAS (pour reconnaître un mensonge ou une esquive ; tu ne le cites jamais) :")
             .And.Contain("- Paul Delorme : Il a fait disparaître le testament.")
-            .And.Contain("une réponse évasive, un sujet détourné ou un « je ne peux pas vous le dire » comptent comme une esquive");
+            .And.Contain("une réponse évasive, un sujet détourné, une phrase interrompue ou un « je ne peux pas vous le dire » sont des esquives")
+            .And.Contain("- « Passage » : une phrase de la page, recopiée mot pour mot ;\n- « Reason »")
+            .And.Contain("Le code fait le compte.");
     }
 }

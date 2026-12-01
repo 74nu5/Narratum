@@ -172,7 +172,7 @@ public static class AnalystPrompts
     /// <param name="speakersLeftOut">The scene guard's reminder: who speaks or acts in the page, left out of the previous answer.</param>
     public static string Scene(
         string? sceneBefore, string timeMode, bool jumped, IEnumerable<string> names, IEnumerable<string> placeNames,
-        IEnumerable<string>? speakersLeftOut = null)
+        IEnumerable<string>? speakersLeftOut = null, IEnumerable<string>? inventedPassages = null)
         => Text("analyste/scene", new()
         {
             ["scene"] = sceneBefore ?? "inconnue",
@@ -181,6 +181,7 @@ public static class AnalystPrompts
             ["noms"] = List(names, n => n),
             ["lieux"] = List(placeNames, l => l),
             ["rappel"] = List(speakersLeftOut, n => n),
+            ["inventes"] = List(inventedPassages, p => p),
         });
 
     /// <summary>

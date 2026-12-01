@@ -631,28 +631,38 @@ public class GenerationService : IGenerationService
             .DistinctBy(c => c.Name)
             .ToList();
         var others = register.Where(c => !inScene.Contains(c)).Select(c => c.Name).ToList();
-        string SceneRequest(IReadOnlyList<string>? leftOut = null)
+        string SceneRequest(IReadOnlyList<string>? leftOut = null, IReadOnlyList<string>? invented = null)
             => AnalystPrompts.Request(pageContext, "Scène",
-                AnalystPrompts.Scene(sceneLine, TimeModeHint(sceneSettings), plan.Jumped, register.Select(c => c.Name), placeNames, leftOut));
+                AnalystPrompts.Scene(sceneLine, TimeModeHint(sceneSettings), plan.Jumped, register.Select(c => c.Name), placeNames, leftOut, invented));
         var sceneUpdate = await GenerateAnalysisAsync<SceneUpdate>("Scène", "analyste/scene", SceneRequest(), analyst, characterUsage, ct);
 
-        // The scene guard: someone who speaks or acts in the page but is not listed present means the
-        // scene was misread (live bench of 01/12/2026); the agent is asked once more, told whom it left out.
+        // The scene guard (live bench of 01/12/2026): someone who speaks or acts in the page but is not
+        // listed present, or a cited passage that is not in the page, means the scene was misread; the
+        // agent is asked once more, told whom it left out and what it invented.
         var guardNotes = new StringBuilder();
-        if (sceneUpdate is not null
-            && CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played) is { Count: > 0 } leftOut)
+        if (sceneUpdate is not null)
         {
-            var again = await GenerateAnalysisAsync<SceneUpdate>("Scène", "analyste/scene", SceneRequest(leftOut), analyst, characterUsage, ct);
-            guardNotes.Append($"Scène : relevé refait, {string.Join(", ", leftOut)} parl{(leftOut.Count > 1 ? "aient" : "ait")} ou agiss{(leftOut.Count > 1 ? "aient" : "ait")} dans la page sans être relevé{(leftOut.Count > 1 ? "s" : string.Empty)} présent{(leftOut.Count > 1 ? "s" : string.Empty)}.").Append('\n');
-            if (again is not null)
-                sceneUpdate = again;
-            if (CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played) is { Count: > 0 } still)
-                guardNotes.Append($"⚠ Scène : {string.Join(", ", still)} parle dans la page mais n'est toujours pas relevé présent.").Append('\n');
+            var leftOut = CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played);
+            var invented = CharacterRegister.InventedPassages(sceneUpdate, fullText);
+            if (leftOut.Count > 0 || invented.Count > 0)
+            {
+                var again = await GenerateAnalysisAsync<SceneUpdate>("Scène", "analyste/scene", SceneRequest(leftOut, invented), analyst, characterUsage, ct);
+                if (leftOut.Count > 0)
+                    guardNotes.Append($"Scène : relevé refait, {string.Join(", ", leftOut)} parl{(leftOut.Count > 1 ? "aient" : "ait")} ou agiss{(leftOut.Count > 1 ? "aient" : "ait")} dans la page sans être relevé{(leftOut.Count > 1 ? "s" : string.Empty)} présent{(leftOut.Count > 1 ? "s" : string.Empty)}.").Append('\n');
+                if (invented.Count > 0)
+                    guardNotes.Append($"Scène : relevé refait, passage cité absent de la page : « {string.Join(" » ; « ", invented)} ».").Append('\n');
+                if (again is not null)
+                    sceneUpdate = again;
+                if (CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played) is { Count: > 0 } still)
+                    guardNotes.Append($"⚠ Scène : {string.Join(", ", still)} parle dans la page mais n'est toujours pas relevé présent.").Append('\n');
+                if (CharacterRegister.InventedPassages(sceneUpdate, fullText).Count > 0)
+                    guardNotes.Append("⚠ Scène : la réponse cite encore un passage absent de la page.").Append('\n');
+            }
         }
 
         // The counters (P3) have an agent of their own: told the rules, the values and what the author
-        // knows (to tell a lie from the truth), it answers numbers and a passage of the page.
-        IReadOnlyList<CounterChange>? counterChanges = null;
+        // knows (to tell a lie from the truth), it judges the passages where a rule may apply; the code counts.
+        IReadOnlyList<CounterReading>? counterReadings = null;
         if (world?.Dynamics is { NamedCounters.Count: > 0 } dynamics)
         {
             var values = sceneBefore.CounterValues(dynamics).ToDictionary(v => v.Name, v => v.Value);
@@ -662,7 +672,7 @@ public class GenerationService : IGenerationService
                     dynamics.NamedCounters.Select(c => (c, values[c.Name])),
                     inScene.Where(c => !string.IsNullOrWhiteSpace(c.Secret)).Select(c => (c.Name, c.Secret!)))),
                 analyst, characterUsage, ct);
-            counterChanges = counterReport?.Counters;
+            counterReadings = counterReport?.Counters;
         }
         var characters = await GenerateAnalysisAsync<CharacterReport>(
             "Personnages", "analyste/personnages",
@@ -688,7 +698,7 @@ public class GenerationService : IGenerationService
             new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields, placeNames, played,
                 world?.Dynamics?.NamedCounters),
             report,
-            counterChanges);
+            counterReadings);
         characterTimer.Stop();
         traces.Add(new AgentTraceInfo(
             "Personnages", "Scène et personnages : propositions vérifiées par le code",
@@ -977,7 +987,7 @@ public class GenerationService : IGenerationService
             ["memoire"] = MemoryMarker,
             ["scene"] = sceneLine ?? string.Empty,
             ["sceneAuDebut"] = plan.Jumped,
-            ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters, latestPage.PageIndex) ?? string.Empty,
+            ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters, latestPage.PageIndex, !string.IsNullOrWhiteSpace(directive?.Text)) ?? string.Empty,
             ["idees"] = ideasSection,
             ["continuer"] = continues,
             ["pagePrecedente"] = latestPage.PageIndex,

@@ -268,18 +268,18 @@ SCÈNE AU DÉBUT DE LA PAGE : moment : lundi 16 novembre 2026, 9 h 30 · lieu : 
 PERSONNAGES CONNUS : Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel.
 LIEUX CONNUS : Accueil du cabinet, Bureau de Maître Delorme, Appartement de Claire.
 
-Rends l'état de la scène à la FIN de la DERNIÈRE PAGE, d'après cette page seule. Le code vérifie chaque passage cité : un passage qui ne figure pas mot pour mot dans la page fait rejeter le changement.
-- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page depuis la scène ci-dessus : quelques échanges ou une exploration, de 5 minutes à une heure ; jamais 0 ; un saut annoncé dans la page (« trois semaines plus tard ») se compte en entier ;
-- « TimeProof » : si la page couvre plus d'une heure, ou si le moment de la journée change, le passage exact de la page qui le montre ; sinon vide ;
-- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), seulement si la page en donne un indice (une heure citée, soleil haut, lampes allumées, obscurité) ; sinon vide ;
+Rends l'état de la scène à la FIN de la DERNIÈRE PAGE, d'après cette page seule : la scène a pu changer de lieu depuis son début. Le code vérifie chaque passage cité : un passage qui ne figure pas mot pour mot dans la DERNIÈRE PAGE fait refaire le relevé. Dans cet ordre :
+- « PlaceProof » : une phrase de la fin de la DERNIÈRE PAGE, recopiée mot pour mot, qui montre où l'on est quand elle s'achève (si le lieu change, celle qui montre le nouveau lieu) ;
 - « Place » : le lieu à la fin de la page, sous le nom d'un lieu connu quand c'en est un ;
-- « PlaceProof » : si le lieu change, le passage exact de la page qui montre le nouveau lieu ; sinon vide ;
-- « Present » : les personnages physiquement présents dans ce lieu à la fin de la page, sous leur nom de fiche. Pas ceux dont on parle seulement, ni ceux qu'on entend au téléphone, par un interphone ou à travers une porte, ni ceux qui sont partis, ni les morts.
+- « Present » : les personnages physiquement présents dans ce lieu à la fin de la page, sous leur nom de fiche. Pas ceux dont on parle seulement, ni ceux qu'on entend au téléphone, par un interphone ou à travers une porte, ni ceux qui sont partis, ni les morts ;
+- « TimeProof » : si la page couvre plus d'une heure, ou si le moment de la journée change, le passage exact de la page qui le montre ; sinon vide ;
+- « ElapsedAmount » et « ElapsedUnit » (minute, heure, jour, semaine, mois ou année) : le temps que couvre la page depuis la scène ci-dessus : quelques échanges ou une exploration, de 5 minutes à une heure ; jamais 0 ; un saut annoncé dans la page (« trois semaines plus tard ») se compte en entier ;
+- « Moment » : le moment de la journée à la fin de la page (aube, matin, midi, après-midi, soir ou nuit), seulement si la page en donne un indice (une heure citée, soleil haut, lampes allumées, obscurité) ; sinon vide.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
 ## 5 · Character → CounterReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
-température 0.2 · tokens max 500 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+température 0.2 · tokens max 900 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.
 ### message
@@ -343,8 +343,12 @@ COMPTEURS À TENIR (valeur au début de la page) :
 CE QUE L'AUTEUR SAIT ET QUE LA PAGE NE DIT PAS (pour reconnaître un mensonge ou une esquive ; tu ne le cites jamais) :
 - Paul Delorme : Il a fait disparaître lui-même le testament Vasseur du coffre, pour protéger un secret de son ancien associé.
 
-Relis la DERNIÈRE PAGE passage par passage et applique chaque règle partout où elle vaut, même discrètement : une réponse évasive, un sujet détourné ou un « je ne peux pas vous le dire » comptent comme une esquive ; une affirmation que ce que sait l'auteur contredit est un mensonge. Ne compte rien que la page ne montre pas.
-« Counters » : pour chaque compteur, « Name » (son nom), « Change » (le nombre de passages relevés pour lui ; 0 si aucun) et « Proof » (le premier passage relevé, recopié mot pour mot de la page ; vide pour 0).
+Relis la DERNIÈRE PAGE passage par passage et relève chaque endroit où une règle peut jouer, même discrètement : une réponse évasive, un sujet détourné, une phrase interrompue ou un « je ne peux pas vous le dire » sont des esquives ; une affirmation que ce que sait l'auteur contredit est un mensonge. Ne relève rien que la page ne montre pas.
+« Counters » : pour chaque compteur, « Name » (son nom) et « Moments » : les passages de la page où sa règle peut jouer (5 au plus), chacun avec, dans cet ordre :
+- « Passage » : une phrase de la page, recopiée mot pour mot ;
+- « Reason » : en quelques mots, ce que fait ce passage (esquive, mensonge, réponse franche…) ;
+- « Change » : ce que la règle donne pour ce passage (0 si elle ne vaut pas).
+Le code fait le compte. Aucun passage si la règle ne joue nulle part.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 

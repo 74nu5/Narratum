@@ -44,37 +44,46 @@ public sealed class StoryDynamicsTests
 
     private const string Page = "Delorme hésite. « Je ne sais rien de ce testament », ment-il. Claire le fixe.";
 
-    private static RegisterOutcome Apply(SceneState before, params CounterChange[] changes)
+    private static RegisterOutcome Apply(SceneState before, params CounterReading[] readings)
         => CharacterRegister.Apply(
             new RegisterInput([], before, SceneSettings.Default, 3, Page, [], [], [], Counters: [Suspicion]),
             new SceneReport(new SceneUpdate(10, "minute", null, []), [], []),
-            changes.Length == 0 ? null : changes);
+            readings.Length == 0 ? null : readings);
+
+    private static CounterReading Reading(string name, params (string Passage, int Change)[] moments)
+        => new(name, [.. moments.Select(m => new CounterMoment(m.Passage, "esquive", m.Change))]);
 
     [Fact]
-    public void ACounter_MovesByAProvedChange_Bounded_AndNeverDownWhenItOnlyGoesUp()
+    public void ACounter_MovesByItsProvedPassages_Bounded_AndNeverDownWhenItOnlyGoesUp()
     {
         var before = new SceneState(0, "Bureau", [], new Dictionary<string, int> { ["Soupçons"] = 1 });
 
-        Apply(before, new CounterChange("soupçons", 1, "« Je ne sais rien de ce testament », ment-il.")).Scene.Counters!["Soupçons"].Should().Be(2);
-        Apply(before, new CounterChange("Soupçons", 9, "ment-il. Claire le fixe.")).Scene.Counters!["Soupçons"].Should().Be(1 + CharacterRegister.MaxCounterStep);
+        Apply(before, Reading("soupçons", ("« Je ne sais rien de ce testament », ment-il.", 1))).Scene.Counters!["Soupçons"].Should().Be(2);
+        Apply(before, Reading("Soupçons", ("Delorme hésite.", 1), ("« Je ne sais rien de ce testament », ment-il.", 1), ("Claire le fixe.", 0)))
+            .Scene.Counters!["Soupçons"].Should().Be(3, "two passages count, the third does not");
+        Apply(before, Reading("Soupçons", ("ment-il. Claire le fixe.", 9))).Scene.Counters!["Soupçons"].Should().Be(1 + CharacterRegister.MaxCounterStep);
+        Apply(before, Reading("Soupçons", ("Delorme hésite.", 1), ("Delorme hésite.", 1))).Scene.Counters!["Soupçons"].Should().Be(2, "a passage counts once");
 
-        var unproven = Apply(before, new CounterChange("Soupçons", 1, "Delorme avoue tout."));
+        var unproven = Apply(before, Reading("Soupçons", ("Delorme avoue tout.", 1)));
         unproven.Scene.Counters!["Soupçons"].Should().Be(1);
         unproven.Rejected.Should().ContainSingle(l => l.StartsWith("Soupçons +1 rejeté : passage cité introuvable"));
 
-        var down = Apply(before, new CounterChange("Soupçons", -1, "Delorme hésite."));
+        var down = Apply(before, Reading("Soupçons", ("Delorme hésite.", -1)));
         down.Scene.Counters!["Soupçons"].Should().Be(1);
         down.Rejected.Should().ContainSingle(l => l.Contains("il ne baisse jamais"));
     }
 
     [Fact]
-    public void TheTrace_TellsAJudgementFromASilence()
+    public void TheTrace_TellsAJudgementFromASilence_AndGivesEachPassageCounted()
     {
         // The live bench of 01/12/2026: « Soupçons » stayed at 0 for ten pages, and nothing said why.
         var before = new SceneState(0, "Bureau", []);
 
-        Apply(before, new CounterChange("Soupçons", 0, null)).Applied.Should().Contain("Soupçons : inchangé (rien selon l'agent)");
+        Apply(before, Reading("Soupçons")).Applied.Should().Contain("Soupçons : inchangé (aucun passage selon l'agent)");
+        Apply(before, Reading("Soupçons", ("Claire le fixe.", 0))).Applied.Should().Contain("Soupçons : inchangé (1 passage examiné, aucun ne compte)");
         Apply(before).Rejected.Should().Contain("Soupçons : l'agent n'en a rien dit, inchangé");
+        Apply(before, Reading("Soupçons", ("Delorme hésite.", 1))).Applied
+            .Should().Contain("Soupçons +1 (esquive) — cité : « Delorme hésite. »").And.Contain("Soupçons : 0 → 1 (+1)");
     }
 
     [Fact]

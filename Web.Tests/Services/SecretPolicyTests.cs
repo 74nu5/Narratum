@@ -29,6 +29,17 @@ public sealed class SecretPolicyTests
         => Narrator(policy).Should().Contain(wording).And.Contain(Secret).And.NotContain("à ne pas révéler");
 
     [Fact]
+    public void ASecretOnDirective_IsNotSent_OnAPageWithoutADirective()
+    {
+        // The live bench of 01/12/2026: the mother named the father on page 5, whose directive only had
+        // her come by; the directive that asked for it (« sans dire son nom ») was page 6's.
+        CharacterRegister.DescribeForNarrator([new CharacterProfile("Hélène Morel", "", "", "", [], Secret: Secret, SecretPolicy: SecretPolicy.SurConsigne)], directiveGiven: false)
+            .Should().NotContain("Vasseur").And.NotContain("secret");
+        CharacterRegister.DescribeForNarrator([new CharacterProfile("Hélène Morel", "", "", "", [], Secret: Secret, SecretPolicy: SecretPolicy.ParIndices)], directiveGiven: false)
+            .Should().Contain(Secret, "a secret given by clues is sent on every page");
+    }
+
+    [Fact]
     public void ThePolicy_TravelsFromTheUniverseSheet_ToTheRunsRegister_AndBack()
     {
         var sheet = new WorldCharacter("Hélène Morel", Secret: Secret, SecretPolicy: SecretPolicy.SurConsigne);

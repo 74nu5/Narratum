@@ -185,8 +185,8 @@ public static class CharacterRegister
     /// was rejected. A missing report (the agent failed) still marks the characters the page names
     /// as met and keeps the clock where it was.
     /// </summary>
-    /// <param name="counterChanges">The counters agent's answer, or null when it gave none (the counters stay).</param>
-    public static RegisterOutcome Apply(RegisterInput input, SceneReport? report, IReadOnlyList<CounterChange>? counterChanges = null)
+    /// <param name="counterReadings">The counters agent's answer, or null when it gave none (the counters stay).</param>
+    public static RegisterOutcome Apply(RegisterInput input, SceneReport? report, IReadOnlyList<CounterReading>? counterReadings = null)
     {
         var register = input.Register.ToList();
         var applied = new List<string>();
@@ -351,8 +351,8 @@ public static class CharacterRegister
             }
         }
 
-        // The counters (P3): the code counts what the scene agent measured, each change proved by the page.
-        var scene = new SceneState(elapsed, place, present, CountersAfter(input, counterChanges, applied, rejected));
+        // The counters (P3): the code counts the passages the counters agent judged, each found in the page.
+        var scene = new SceneState(elapsed, place, present, CountersAfter(input, counterReadings, applied, rejected));
 
         // 5. Everyone in the page is met, and where the scene is.
         for (var i = 0; i < register.Count; i++)
@@ -394,7 +394,8 @@ public static class CharacterRegister
     /// two sentences after she had taken her gloves off.
     /// </summary>
     /// <param name="lastPage">The page just before the one being written: facts and evolutions older than <see cref="RecentPages"/> are left out.</param>
-    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters, int? lastPage = null)
+    /// <param name="directiveGiven">Whether the author gave a directive for this page: a secret told « on directive » is sent only then.</param>
+    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters, int? lastPage = null, bool directiveGiven = true)
     {
         if (characters.Count == 0)
             return null;
@@ -412,8 +413,12 @@ public static class CharacterRegister
                 ["personnalite"] = PromptTemplates.List(c.Personality, t => new Dictionary<string, object?> { ["trait"] = t.Key, ["score"] = t.Value }),
                 ["evolution"] = RecentEvolution(c, lastPage),
                 ["faits"] = PromptTemplates.List(RecentFacts(c, lastPage), f => f),
-                // A locked secret is never sent: nothing of it can leak (P3, C10).
-                ["secret"] = c.SecretPolicy == SecretPolicy.Verrouille ? string.Empty : PromptTemplates.Trimmed(c.Secret),
+                // A locked secret is never sent: nothing of it can leak (P3, C10). Nor one told « on
+                // directive » on a page without one: seen on the live bench of 01/12/2026, the mother
+                // named the father on the page before the one whose directive asked for it.
+                ["secret"] = c.SecretPolicy == SecretPolicy.Verrouille || (c.SecretPolicy == SecretPolicy.SurConsigne && !directiveGiven)
+                    ? string.Empty
+                    : PromptTemplates.Trimmed(c.Secret),
                 ["politique"] = c.SecretPolicy.ToString(),
             }),
         });
@@ -1145,57 +1150,90 @@ public static class CharacterRegister
     public const int MaxCounterStep = 3;
 
     /// <summary>
-    /// The universe's counters after the page: those of the start of the page, moved by each change
-    /// the scene agent proved with a passage of the page (bounded, and never down for a counter that
-    /// only goes up). Seen on the test of 30/11/2026: told to write « Soupçons : N » on its last line,
-    /// the narrator forgot it on six pages out of ten, and once wrote its secret notes on it.
+    /// The universe's counters after the page: those of the start of the page, moved by the passages
+    /// the counters agent judged, each found in the page (the sum bounded, and never down for a counter
+    /// that only goes up). Seen on the test of 30/11/2026: told to write « Soupçons : N » on its last
+    /// line, the narrator forgot it on six pages out of ten, and once wrote its secret notes on it.
     /// </summary>
     private static IReadOnlyDictionary<string, int>? CountersAfter(
-        RegisterInput input, IReadOnlyList<CounterChange>? changes, List<string> applied, List<string> rejected)
+        RegisterInput input, IReadOnlyList<CounterReading>? readings, List<string> applied, List<string> rejected)
     {
         var counters = input.Counters ?? [];
         if (counters.Count == 0)
             return input.SceneBefore.Counters;
 
         var values = input.SceneBefore.CounterValues(new StoryDynamics(Counters: counters)).ToDictionary(c => c.Name, c => c.Value);
-
-        // What the agent said of each counter, even nothing: the live bench of 01/12/2026 kept
-        // « Soupçons » at 0 for ten pages, and the trace could not tell a judgement from a silence.
         foreach (var counter in counters)
         {
-            var answer = (changes ?? []).FirstOrDefault(c => string.Equals(c.Name?.Trim(), counter.Name.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (answer is null)
+            // What the agent said of each counter, even nothing: the live bench of 01/12/2026 kept
+            // « Soupçons » at 0 for ten pages, and the trace could not tell a judgement from a silence.
+            var reading = (readings ?? []).FirstOrDefault(r => string.Equals(r.Name?.Trim(), counter.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (reading is null)
+            {
                 rejected.Add($"{counter.Name} : l'agent n'en a rien dit, inchangé");
-            else if (answer.Change == 0)
-                applied.Add($"{counter.Name} : inchangé (rien selon l'agent)");
-        }
-
-        foreach (var change in changes ?? [])
-        {
-            var counter = counters.FirstOrDefault(c => string.Equals(c.Name.Trim(), change.Name?.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (counter is null || change.Change == 0)
-                continue;
-
-            var step = Math.Clamp(change.Change, -MaxCounterStep, MaxCounterStep);
-            if (counter.OnlyUp && step < 0)
-            {
-                rejected.Add($"{counter.Name} {Signed(step)} rejeté : il ne baisse jamais");
                 continue;
             }
 
-            if (!ProofHolds(change.Proof, input.PageText))
+            var moments = (reading.Moments ?? []).DistinctBy(m => Normalize(m.Passage ?? string.Empty)).ToList();
+            var total = 0;
+            var counted = 0;
+            var refused = 0;
+            foreach (var moment in moments.Where(m => m.Change != 0))
             {
-                rejected.Add($"{counter.Name} {Signed(step)} rejeté : passage cité introuvable dans la page" + Quoted(change.Proof));
+                if (counter.OnlyUp && moment.Change < 0)
+                {
+                    rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : il ne baisse jamais" + Quoted(moment.Passage));
+                    refused++;
+                }
+                else if (!ProofHolds(moment.Passage, input.PageText))
+                {
+                    rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : passage cité introuvable dans la page" + Quoted(moment.Passage));
+                    refused++;
+                }
+                else
+                {
+                    applied.Add($"{counter.Name} {Signed(moment.Change)}{(string.IsNullOrWhiteSpace(moment.Reason) ? string.Empty : $" ({Clip(moment.Reason.Trim(), 60)})")}{Quoted(moment.Passage)}");
+                    total += moment.Change;
+                    counted++;
+                }
+            }
+
+            if (counted == 0)
+            {
+                if (refused == 0)
+                    applied.Add(moments.Count == 0
+                        ? $"{counter.Name} : inchangé (aucun passage selon l'agent)"
+                        : $"{counter.Name} : inchangé ({moments.Count} passage{(moments.Count > 1 ? "s" : string.Empty)} examiné{(moments.Count > 1 ? "s" : string.Empty)}, aucun ne compte)");
                 continue;
             }
 
+            var step = Math.Clamp(total, -MaxCounterStep, MaxCounterStep);
             var before = values[counter.Name];
             values[counter.Name] = before + step;
-            applied.Add($"{counter.Name} : {before} → {before + step} ({Signed(step)}{(step == change.Change ? string.Empty : $", borné depuis {Signed(change.Change)}")})");
+            applied.Add($"{counter.Name} : {before} → {before + step} ({Signed(step)}{(step == total ? string.Empty : $", borné depuis {Signed(total)}")})");
         }
 
         return values;
     }
+
+    /// <summary>
+    /// The passages the scene agent cited that are not in the page: a sign it described another page,
+    /// or the one it expected. Seen on the live bench of 01/12/2026 (page 4): Claire at the reception
+    /// with Inès, recorded twice as « bureau, Delorme et Hugo », backed by « Delorme consulte sa
+    /// montre » and « Claire reste assise dans le fauteuil », in no page.
+    /// </summary>
+    public static IReadOnlyList<string> InventedPassages(SceneUpdate scene, string pageText)
+        => [.. new[] { scene.PlaceProof, scene.TimeProof }
+            .Where(p => !string.IsNullOrWhiteSpace(p) && !ProofHolds(p, pageText))
+            .Select(p => p!.Trim())
+            .Distinct(StringComparer.Ordinal)];
+
+    // Someone leaves, or « je » goes elsewhere: who spoke before it was in another scene, or is gone
+    // (the live bench of 01/12/2026: Hélène spoke and then left; Claire left Hugo for the reception).
+    // « Il ne la quitte pas des yeux » and « il sort un dossier du tiroir » are no departure.
+    private static readonly Regex Departure = new(
+        @"\b(?:quitt(?:e|es|ent|ons|ez)\b(?!\s+(?:pas\s+)?(?:des yeux|du regard))|s'en (?:va|vont)\b|m'en vais\b|(?:s'|m')enfui(?:t|s|ent)\b|(?:s'|m')éloign(?:e|ent)\b|repart(?:ent|s)?\b|(?:il|elle|ils|elles|je) (?:part|partent|pars)\b|(?:sort|sortent|sors) (?:du|de la|de l')(?!\s*(?:poche|sac|tiroir|serviette|mallette))|la porte se referme|referm\p{L}* la porte(?: \p{L}+)? derrière)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // What a character does when they are in the scene: an incise (« dit Delorme ») or a gesture
     // (« Hugo se raidit », « Delorme hoche la tête »).
@@ -1210,13 +1248,15 @@ public static class CharacterRegister
     /// raidit ») but are not in the agent's present list — a sign the scene was misread. Seen on the
     /// live bench of 01/12/2026: an office talk with Delorme and Hugo recorded as « accueil, Claire
     /// et Inès », and a night scene at the office as « appartement, Claire et Hélène ». A sentence
-    /// heard on a phone, an intercom or through a door does not count; the played character neither.
+    /// heard on a phone, an intercom or through a door does not count; the played character neither;
+    /// and only what follows the page's last departure counts (« Hélène prend son manteau et s'enfuit »).
     /// </summary>
     public static IReadOnlyList<string> SpeakersLeftOut(
         IReadOnlyList<CharacterProfile> register, string pageText, IReadOnlyList<string>? present, string? played)
     {
         var listed = (present ?? []).Select(n => IndexOf(register, n)).Where(i => i >= 0).Select(i => register[i].Name).ToHashSet(StringComparer.Ordinal);
-        var sentences = Regex.Split(pageText, @"(?<=[.!?…»])\s+")
+        var all = Regex.Split(pageText, @"(?<=[.!?…»])\s+");
+        var sentences = all.Skip(Array.FindLastIndex(all, Departure.IsMatch) + 1)
             .Where(s => !Regex.IsMatch(s, @"téléphone|interphone|combiné|à travers la porte|derrière la porte", RegexOptions.IgnoreCase))
             .ToList();
         var leftOut = new List<string>();

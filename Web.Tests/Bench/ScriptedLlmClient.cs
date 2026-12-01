@@ -95,23 +95,23 @@ public sealed class ScriptedLlmClient : ILlmClient, IStreamingLlmClient
     private string FirstSentence => this.Page.Text.Split(['.', '!', '?', '\n']).Select(s => s.Trim()).FirstOrDefault(s => s.Length >= 20) ?? this.Page.Text;
 
     // The frozen run's counter, as its narrator wrote it on the page's last line (« Soupçons : 2 »):
-    // the change since the previous page, proved by the page's first sentence (the line itself is
-    // taken off the page once the code keeps the counter).
+    // the change since the previous page, as one passage judged — the page's first sentence (the line
+    // itself is taken off the page once the code keeps the counter).
     private readonly Dictionary<string, int> _counters = new(StringComparer.Ordinal);
 
-    private IReadOnlyList<CounterChange>? CounterChanges()
+    private IReadOnlyList<CounterReading>? CounterChanges()
     {
         if (this._scenario.Rules.Counter is not { } name)
             return null;
 
         var written = System.Text.RegularExpressions.Regex.Matches(this.Page.Text, System.Text.RegularExpressions.Regex.Escape(name) + @"\s*:\s*(\d+)");
         if (written.Count == 0)
-            return [];
+            return [new CounterReading(name, [])];
 
         var value = int.Parse(written[^1].Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
         var before = this._counters.GetValueOrDefault(name);
         this._counters[name] = value;
-        return [new CounterChange(name, value - before, this.FirstSentence)];
+        return [new CounterReading(name, value == before ? [] : [new CounterMoment(this.FirstSentence, "selon le run figé", value - before)])];
     }
 
     private void Record(LlmRequest request, string? structuredType)
