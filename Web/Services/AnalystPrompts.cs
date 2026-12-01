@@ -169,10 +169,10 @@ public static class AnalystPrompts
     /// <param name="jumped">The author's jump put the page there (the page plan).</param>
     /// <param name="names">The names of the known characters.</param>
     /// <param name="placeNames">The universe's places.</param>
-    /// <param name="counters">The universe's counters (P3), whose values the scene line gives.</param>
+    /// <param name="speakersLeftOut">The scene guard's reminder: who speaks or acts in the page, left out of the previous answer.</param>
     public static string Scene(
         string? sceneBefore, string timeMode, bool jumped, IEnumerable<string> names, IEnumerable<string> placeNames,
-        IEnumerable<StoryCounter>? counters = null)
+        IEnumerable<string>? speakersLeftOut = null)
         => Text("analyste/scene", new()
         {
             ["scene"] = sceneBefore ?? "inconnue",
@@ -180,12 +180,26 @@ public static class AnalystPrompts
             ["saut"] = jumped,
             ["noms"] = List(names, n => n),
             ["lieux"] = List(placeNames, l => l),
+            ["rappel"] = List(speakersLeftOut, n => n),
+        });
+
+    /// <summary>
+    /// The counters agent: how much the page moves each of the universe's counters, by its rule, with
+    /// the passage that shows it. It is told what the author knows (the characters' secrets), to tell
+    /// a lie from the truth; its answer is numbers and a passage of the page, never sent to the narrator.
+    /// </summary>
+    public static string Counters(
+        IEnumerable<(StoryCounter Counter, int Value)> counters, IEnumerable<(string Name, string Secret)> secrets)
+        => Text("analyste/compteurs", new()
+        {
             ["compteurs"] = List(counters, c => new Dictionary<string, object?>
             {
-                ["nom"] = c.Name,
-                ["regle"] = Trimmed(c.Rule),
-                ["baisse"] = !c.OnlyUp,
+                ["nom"] = c.Counter.Name,
+                ["valeur"] = c.Value,
+                ["regle"] = Trimmed(c.Counter.Rule),
+                ["baisse"] = !c.Counter.OnlyUp,
             }),
+            ["secrets"] = List(secrets, s => new Dictionary<string, object?> { ["nom"] = s.Name, ["secret"] = s.Secret.Trim() }),
         });
 
     /// <summary>

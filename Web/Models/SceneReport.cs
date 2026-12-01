@@ -25,7 +25,6 @@ public sealed record SceneReport(
 /// <param name="Moment">The moment of the day at the end of the page (aube, matin, midi, après-midi, soir, nuit), only when the page hints at it.</param>
 /// <param name="TimeProof">The passage that shows more than an hour passing, when the page covers that much.</param>
 /// <param name="PlaceProof">The passage that shows the new place, when the place changes.</param>
-/// <param name="Counters">What the page changes to each of the universe's counters (P3).</param>
 public sealed record SceneUpdate(
     int ElapsedAmount,
     string? ElapsedUnit,
@@ -33,8 +32,10 @@ public sealed record SceneUpdate(
     IReadOnlyList<string>? Present,
     string? Moment = null,
     string? TimeProof = null,
-    string? PlaceProof = null,
-    IReadOnlyList<CounterChange>? Counters = null);
+    string? PlaceProof = null);
+
+/// <summary>The counters agent's answer: what the page changes to each of the universe's counters (P3).</summary>
+public sealed record CounterReport(IReadOnlyList<CounterChange>? Counters);
 
 /// <summary>What a page changes to a counter, by its rule, and the passage that shows it.</summary>
 /// <param name="Name">The counter's name.</param>

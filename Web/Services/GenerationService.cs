@@ -631,18 +631,45 @@ public class GenerationService : IGenerationService
             .DistinctBy(c => c.Name)
             .ToList();
         var others = register.Where(c => !inScene.Contains(c)).Select(c => c.Name).ToList();
-        var sceneUpdate = await GenerateAnalysisAsync<SceneUpdate>(
-            "Scène", "analyste/scene",
-            AnalystPrompts.Request(pageContext, "Scène",
-                AnalystPrompts.Scene(sceneLine, TimeModeHint(sceneSettings), plan.Jumped, register.Select(c => c.Name), placeNames,
-                    world?.Dynamics?.NamedCounters)),
-            analyst, characterUsage, ct);
+        string SceneRequest(IReadOnlyList<string>? leftOut = null)
+            => AnalystPrompts.Request(pageContext, "Scène",
+                AnalystPrompts.Scene(sceneLine, TimeModeHint(sceneSettings), plan.Jumped, register.Select(c => c.Name), placeNames, leftOut));
+        var sceneUpdate = await GenerateAnalysisAsync<SceneUpdate>("Scène", "analyste/scene", SceneRequest(), analyst, characterUsage, ct);
+
+        // The scene guard: someone who speaks or acts in the page but is not listed present means the
+        // scene was misread (live bench of 01/12/2026); the agent is asked once more, told whom it left out.
+        var guardNotes = new StringBuilder();
+        if (sceneUpdate is not null
+            && CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played) is { Count: > 0 } leftOut)
+        {
+            var again = await GenerateAnalysisAsync<SceneUpdate>("Scène", "analyste/scene", SceneRequest(leftOut), analyst, characterUsage, ct);
+            guardNotes.Append($"Scène : relevé refait, {string.Join(", ", leftOut)} parl{(leftOut.Count > 1 ? "aient" : "ait")} ou agiss{(leftOut.Count > 1 ? "aient" : "ait")} dans la page sans être relevé{(leftOut.Count > 1 ? "s" : string.Empty)} présent{(leftOut.Count > 1 ? "s" : string.Empty)}.").Append('\n');
+            if (again is not null)
+                sceneUpdate = again;
+            if (CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played) is { Count: > 0 } still)
+                guardNotes.Append($"⚠ Scène : {string.Join(", ", still)} parle dans la page mais n'est toujours pas relevé présent.").Append('\n');
+        }
+
+        // The counters (P3) have an agent of their own: told the rules, the values and what the author
+        // knows (to tell a lie from the truth), it answers numbers and a passage of the page.
+        IReadOnlyList<CounterChange>? counterChanges = null;
+        if (world?.Dynamics is { NamedCounters.Count: > 0 } dynamics)
+        {
+            var values = sceneBefore.CounterValues(dynamics).ToDictionary(v => v.Name, v => v.Value);
+            var counterReport = await GenerateAnalysisAsync<CounterReport>(
+                "Compteurs", "analyste/compteurs",
+                AnalystPrompts.Request(pageContext, "Compteurs", AnalystPrompts.Counters(
+                    dynamics.NamedCounters.Select(c => (c, values[c.Name])),
+                    inScene.Where(c => !string.IsNullOrWhiteSpace(c.Secret)).Select(c => (c.Name, c.Secret!)))),
+                analyst, characterUsage, ct);
+            counterChanges = counterReport?.Counters;
+        }
         var characters = await GenerateAnalysisAsync<CharacterReport>(
             "Personnages", "analyste/personnages",
             AnalystPrompts.Request(pageContext, "Personnages",
                 AnalystPrompts.Characters(sceneLine, TimeModeHint(sceneSettings), inScene, others, fields, traits)),
             analyst, characterUsage, ct);
-        var notes = new StringBuilder();
+        var notes = new StringBuilder(guardNotes.ToString());
         if (sceneUpdate is null)
             notes.Append("Scène : réponse de l'agent illisible, les présents du début de page sont gardés.").Append('\n');
         if (characters is null)
@@ -660,7 +687,8 @@ public class GenerationService : IGenerationService
         var outcome = CharacterRegister.Apply(
             new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields, placeNames, played,
                 world?.Dynamics?.NamedCounters),
-            report);
+            report,
+            counterChanges);
         characterTimer.Stop();
         traces.Add(new AgentTraceInfo(
             "Personnages", "Scène et personnages : propositions vérifiées par le code",

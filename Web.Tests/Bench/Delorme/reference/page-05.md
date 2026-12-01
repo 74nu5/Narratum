@@ -407,12 +407,112 @@ Rends l'état de la scène à la FIN de la DERNIÈRE PAGE, d'après cette page s
 - « Place » : le lieu à la fin de la page, sous le nom d'un lieu connu quand c'en est un ;
 - « PlaceProof » : si le lieu change, le passage exact de la page qui montre le nouveau lieu ; sinon vide ;
 - « Present » : les personnages physiquement présents dans ce lieu à la fin de la page, sous leur nom de fiche. Pas ceux dont on parle seulement, ni ceux qu'on entend au téléphone, par un interphone ou à travers une porte, ni ceux qui sont partis, ni les morts.
-- « Counters » : pour chaque compteur ci-dessous, « Name », « Change » (de combien la page le fait bouger selon sa règle ; 0 si elle n'y touche pas) et « Proof » (le passage exact de la page qui le montre ; vide pour 0). Relis la page passage par passage : applique la règle chaque fois qu'elle vaut, même discrètement (une réponse évasive compte comme une esquive), et ne compte rien que la page ne montre pas :
-  · Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-## 5 · Character → CharacterReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+## 5 · Character → CounterReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+température 0.2 · tokens max 500 · top-p 0.9 · top-k - · min-p - · répétition 1.05
+### système
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.
+### message
+BIBLE DE L'UNIVERS (référence permanente) :
+Monde : Le Cabinet Delorme (test) (mystère)
+Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
+Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
+Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
+Règles du monde et consignes, à respecter impérativement :
+1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
+2. Hugo vouvoie toujours son père devant Claire.
+Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
+Prologue (ce qui précède la page 1, déjà connu du lecteur) :
+Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
+Personnages :
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
+Lieux :
+- Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
+- Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
+- Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
+Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
+- Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
+
+RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
+CHAPITRE EN COURS, PAGE PAR PAGE :
+- Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
+
+**Soupçons : 0**
+- Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
+
+**Soupçons : 0**
+- Page 3 : Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.
+
+**Soupçons : 1**
+- Page 4 : Émilie Vasseur entre dans le bureau de Maître Delorme et se présente comme la nièce d'Antoine Vasseur, exigeant des explications sur la disparition du testament original qui lui aurait légué le mas familial selon ses dires. Elle a reçu un courrier du greffe l'informant que seul un testament en copie certifiée est disponible, ce qui contredit les promesses de son oncle. Claire et Delorme échangent un regard tandis qu'Émilie demande des comptes sur la disparition du document et les intentions du cabinet pour le retrouver.
+
+**Soupçons : 1**
+
+FIN DE LA PAGE PRÉCÉDENTE :
+...n nom comme une accusation. « On m'a dit que je trouverais ici les notaires en charge de la succession de mon oncle Antoine. »
+
+Elle fait un pas en avant, ignorant délibérément Hugo pour s'adresser directement à Delorme. « Monsieur Delorme, j'ai reçu un courrier du greffe ce matin. Ils m'informent que le testament original n'est pas disponible pour l'apurement définitif de la succession. Que je dois me contenter d'une copie certifiée. »
+
+Sa mâchoire se serre. « Mon oncle m'avait promis qu'il me léguerait le mas familial. Or, d'après cette copie, je ne reçois que des bricoles – des livres anciens et un service en argent que je n'ai jamais vu de ma vie. L'essentiel de ses biens va à des œuvres dont il n'a jamais parlé, et à une "personne désignée dans le testament original". »
+
+Elle se tourne vers moi, son regard direct. « Vous êtes Claire Morel, c'est bien ça ? La nouvelle associée ? Je me suis renseignée. » Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. »
+
+Derrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur.
+
+INTENTION DU JOUEUR POUR CETTE PAGE :
+(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
+
+DERNIÈRE PAGE :
+Je me compose un visage professionnel et tends la main vers Émilie Vasseur.
+
+« Maître Claire Morel, associée du cabinet », dis-je en serrant sa main – elle a une poigne ferme, sans excès. Derrière elle, j'entends Hugo s'affairer nerveusement avec les documents qu'il n'a toujours pas rangés.
+
+Émilie maintient mon regard un instant de plus que nécessaire, comme si elle cherchait à évaluer ma réaction. « Ravi de faire votre connaissance, » dit-elle, bien que son ton suggère le contraire. Elle se tourne ensuite vers Delorme avec une courbette ironique. « Monsieur Delorme. Je suppose que vous allez enfin m'expliquer ce qui s'est passé. »
+
+Delorme ajuste ses lunettes demi-lune avec un calme étudié. « Mademoiselle Vasseur, nous venons seulement d'être informés de votre arrivée. Si vous voulez bien vous donner la peine... » Il désigne les deux fauteuils devant son bureau.
+
+Émilie s'installe face à Delorme, posant son dossier sur ses genoux. Hugo et moi échangeons un regard – il a l'air d'un lapin pris dans les phares d'une voiture. Je décide de prendre les devants.
+
+« Mademoiselle Vasseur, je vais être franche avec vous : nous venons d'apprendre la disparition du testament original ce matin même. » Je marque une pause, observant sa réaction. « Maître Delorme m'a exposé la situation il y a quelques heures à peine. Nous n'avons pas encore eu le temps d'enquêter sur les circonstances de cette disparition. »
+
+Le regard d'Émilie passe de moi à Delorme et revient vers moi. « Vous n'avez pas eu le temps ? » Sa voix monte d'un ton. « Le testament a disparu depuis au moins huit mois, d'après ce que j'ai compris. Et vous ne faites rien ? »
+
+Delorme se penche en avant, joignant les mains sur son bureau – un geste qui semble calculé pour paraître rassurant. « Mademoiselle, nous agissons dans l'intérêt de la succession et des ayants droit. Une enquête hâtive pourrait... compliquer les choses. »
+
+« Complicer les choses ? » Émilie se lève d'un mouvement brusque, faisant tomber son dossier sur le parquet. Des documents s'éparpillent – je reconnais le certificat de décès d'Antoine Vasseur et des relevés de comptes bancaires. « Mon oncle est mort il y a plus d'un an, maître Delorme. Et vous me dites que vous "compliquez les choses" ? »
+
+Hugo se précipite pour ramasser les papiers, bousculant le fauteuil au passage. Je me baisse également, tendant la main vers les documents. Nos doigts se frôlent – les siens tremblent légèrement.
+
+« Mademoiselle Vasseur, » dis-je en me relevant, les documents à la main, « laissez-moi examiner ces relevés. Il se peut que nous ayons des éléments qui... »
+
+La sonnerie stridente de l'interphone m'interrompt. Delorme appuie sur un bouton, et la voix d'Inès résonne dans le bureau : « Maître, il y a une autre personne qui demande à vous voir. Elle dit que c'est urgent. »
+
+Delorme hésite une fraction de seconde avant de répondre : « Faites-la patienter, Inès. »
+
+« Elle dit que c'est important, maître. Elle insiste... » L'hésitation d'Inès est perceptible même à travers le système de sonorisation.
+
+Émilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? »
+
+=== CONSIGNE : COMPTEURS ===
+COMPTEURS À TENIR (valeur au début de la page) :
+- Soupçons = 1 — règle : +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
+
+CE QUE L'AUTEUR SAIT ET QUE LA PAGE NE DIT PAS (pour reconnaître un mensonge ou une esquive ; tu ne le cites jamais) :
+- Paul Delorme : Il a fait disparaître lui-même le testament Vasseur du coffre, pour protéger un secret de son ancien associé.
+- Hélène Morel : Le père de Claire est Antoine Vasseur, l'ancien associé du cabinet Delorme, mort l'an dernier.
+
+Relis la DERNIÈRE PAGE passage par passage et applique chaque règle partout où elle vaut, même discrètement : une réponse évasive, un sujet détourné ou un « je ne peux pas vous le dire » comptent comme une esquive ; une affirmation que ce que sait l'auteur contredit est un mensonge. Ne compte rien que la page ne montre pas.
+« Counters » : pour chaque compteur, « Name » (son nom), « Change » (le nombre de passages relevés pour lui ; 0 si aucun) et « Proof » (le premier passage relevé, recopié mot pour mot de la page ; vide pour 0).
+
+IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+
+## 6 · Character → CharacterReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.3 · tokens max 3000 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.
@@ -531,7 +631,7 @@ Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-## 6 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+## 7 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 600 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.

@@ -60,9 +60,9 @@ public sealed class ScriptedLlmClient : ILlmClient, IStreamingLlmClient
             // The frozen run's scene, its changes proved by the page's first sentence: the replay
             // keeps the run's clock and places (the bound on unproven changes is tested apart).
             nameof(SceneUpdate) => this.Page.Scene is { } s
-                ? new SceneUpdate(s.ElapsedMinutes, "minute", s.Place, s.Present, TimeProof: this.FirstSentence, PlaceProof: this.FirstSentence,
-                    Counters: this.CounterChanges())
+                ? new SceneUpdate(s.ElapsedMinutes, "minute", s.Place, s.Present, TimeProof: this.FirstSentence, PlaceProof: this.FirstSentence)
                 : null,
+            nameof(CounterReport) => this.Page.Scene is not null ? new CounterReport(this.CounterChanges()) : null,
             nameof(CharacterReport) => this.Page.Scene is { } c
                 ? new CharacterReport([], [.. c.Newcomers.Select(n => new Newcomer(n.Name, n.Role, n.Summary, n.Proof, [], []))])
                 : null,

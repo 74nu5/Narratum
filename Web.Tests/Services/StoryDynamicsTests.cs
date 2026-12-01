@@ -47,7 +47,8 @@ public sealed class StoryDynamicsTests
     private static RegisterOutcome Apply(SceneState before, params CounterChange[] changes)
         => CharacterRegister.Apply(
             new RegisterInput([], before, SceneSettings.Default, 3, Page, [], [], [], Counters: [Suspicion]),
-            new SceneReport(new SceneUpdate(10, "minute", null, [], Counters: changes), [], []));
+            new SceneReport(new SceneUpdate(10, "minute", null, []), [], []),
+            changes.Length == 0 ? null : changes);
 
     [Fact]
     public void ACounter_MovesByAProvedChange_Bounded_AndNeverDownWhenItOnlyGoesUp()

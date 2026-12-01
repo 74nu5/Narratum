@@ -185,7 +185,8 @@ public static class CharacterRegister
     /// was rejected. A missing report (the agent failed) still marks the characters the page names
     /// as met and keeps the clock where it was.
     /// </summary>
-    public static RegisterOutcome Apply(RegisterInput input, SceneReport? report)
+    /// <param name="counterChanges">The counters agent's answer, or null when it gave none (the counters stay).</param>
+    public static RegisterOutcome Apply(RegisterInput input, SceneReport? report, IReadOnlyList<CounterChange>? counterChanges = null)
     {
         var register = input.Register.ToList();
         var applied = new List<string>();
@@ -351,7 +352,7 @@ public static class CharacterRegister
         }
 
         // The counters (P3): the code counts what the scene agent measured, each change proved by the page.
-        var scene = new SceneState(elapsed, place, present, CountersAfter(input, report?.Scene?.Counters, applied, rejected));
+        var scene = new SceneState(elapsed, place, present, CountersAfter(input, counterChanges, applied, rejected));
 
         // 5. Everyone in the page is met, and where the scene is.
         for (var i = 0; i < register.Count; i++)
@@ -1194,6 +1195,48 @@ public static class CharacterRegister
         }
 
         return values;
+    }
+
+    // What a character does when they are in the scene: an incise (« dit Delorme ») or a gesture
+    // (« Hugo se raidit », « Delorme hoche la tête »).
+    private const string SpeechVerbs =
+        "dit|répond|répondit|demande|murmure|ajoute|lance|coupe|reprend|souffle|répète|poursuit|insiste|explique|déclare|corrige|chuchote|s'exclame|soupire|ironise|tranche|conclut";
+
+    private const string GestureVerbs =
+        @"se \p{L}+|s'\p{L}+|hoche|sourit|fronce|pose|ouvre|referme|ferme|entre|tend|lève|baisse|croise|fixe|toussote|hésite|acquiesce|serre|recule|avance";
+
+    /// <summary>
+    /// The scene guard: the characters who speak or act in the page (« dit Delorme », « Hugo se
+    /// raidit ») but are not in the agent's present list — a sign the scene was misread. Seen on the
+    /// live bench of 01/12/2026: an office talk with Delorme and Hugo recorded as « accueil, Claire
+    /// et Inès », and a night scene at the office as « appartement, Claire et Hélène ». A sentence
+    /// heard on a phone, an intercom or through a door does not count; the played character neither.
+    /// </summary>
+    public static IReadOnlyList<string> SpeakersLeftOut(
+        IReadOnlyList<CharacterProfile> register, string pageText, IReadOnlyList<string>? present, string? played)
+    {
+        var listed = (present ?? []).Select(n => IndexOf(register, n)).Where(i => i >= 0).Select(i => register[i].Name).ToHashSet(StringComparer.Ordinal);
+        var sentences = Regex.Split(pageText, @"(?<=[.!?…»])\s+")
+            .Where(s => !Regex.IsMatch(s, @"téléphone|interphone|combiné|à travers la porte|derrière la porte", RegexOptions.IgnoreCase))
+            .ToList();
+        var leftOut = new List<string>();
+        foreach (var c in register.Where(c => !listed.Contains(c.Name) && !IsPlayed(c, played)))
+        {
+            var forms = new[] { c.Name }.Concat(c.Aliases ?? [])
+                .Where(f => !string.IsNullOrWhiteSpace(f) && f.Trim().Length >= 3)
+                .Select(f => Regex.Escape(f.Trim()))
+                .ToList();
+            if (forms.Count == 0)
+                continue;
+
+            var name = $"(?:{string.Join('|', forms)})";
+            // « La voix d'Inès s'élève » is her voice, often through the intercom, not her presence.
+            var acts = new Regex($@"\b(?:{SpeechVerbs})(?:-t-(?:il|elle))?\s+{name}\b|(?<!voix d'|voix de )\b{name}\s+(?:{SpeechVerbs}|{GestureVerbs})\b");
+            if (sentences.Any(acts.IsMatch))
+                leftOut.Add(c.Name);
+        }
+
+        return leftOut;
     }
 
     /// <summary>The cited passage, for the Expert trace: «  — cité : « … » ».</summary>

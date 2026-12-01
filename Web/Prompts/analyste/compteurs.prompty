@@ -1,0 +1,32 @@
+---
+name: compteurs
+description: "Consigne de l'agent Compteurs : de combien la page fait bouger chaque compteur de l'univers, passage à l'appui ; le code compte."
+model:
+  options:
+    temperature: 0.2
+    maxOutputTokens: 500
+# Vu au banc du 01/12/2026 : demandé en fin de consigne de l'agent Scène, « Soupçons » restait à 0 sur dix pages alors
+# que Delorme esquivait nettement ; et sans le secret de Delorme, un mensonge ne se reconnaît pas. Un appel à part, qui
+# reçoit ce que l'auteur sait (jamais transmis au narrateur).
+inputs:
+  compteurs:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, valeur (au début de la page), regle, baisse (bool)"
+  secrets:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, secret : ce que l'auteur sait des personnages de la page"
+---
+COMPTEURS À TENIR (valeur au début de la page) :{% for c in compteurs %}
+- {{ c.nom }} = {{ c.valeur }}{% if c.regle %} — règle : {{ c.regle }}{% endif %}{% if not c.baisse %} (il ne baisse jamais){% endif %}{% endfor %}{% if secrets %}
+
+CE QUE L'AUTEUR SAIT ET QUE LA PAGE NE DIT PAS (pour reconnaître un mensonge ou une esquive ; tu ne le cites jamais) :{% for s in secrets %}
+- {{ s.nom }} : {{ s.secret }}{% endfor %}{% endif %}
+
+Relis la DERNIÈRE PAGE passage par passage et applique chaque règle partout où elle vaut, même discrètement : une réponse évasive, un sujet détourné ou un « je ne peux pas vous le dire » comptent comme une esquive ; une affirmation que ce que sait l'auteur contredit est un mensonge. Ne compte rien que la page ne montre pas.
+« Counters » : pour chaque compteur, « Name » (son nom), « Change » (le nombre de passages relevés pour lui ; 0 si aucun) et « Proof » (le premier passage relevé, recopié mot pour mot de la page ; vide pour 0).
