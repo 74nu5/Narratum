@@ -550,6 +550,51 @@ public class GenerationServiceTests
     }
 
     [Fact]
+    public async Task PreviewNextPromptAsync_GivesTheNarratorsPrompt_AsTheGenerationSendsIt_WithoutCallingAModel()
+    {
+        // Arrange — P6 of the prompt audit: see what the narrator will read before writing the page.
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World");
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 3, "Elle referme la porte.", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 4,
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 4, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+
+        var fakeClient = new FakeStreamingLlmClient("Il ", "pleut.\n", "=== NOTES CACHÉES ===\n");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        // Act
+        var preview = await service.PreviewNextPromptAsync(slotName, "Ouvrir la fenêtre", authorDirective: "Le soir même, à 20 h.");
+
+        // Assert — no model was called; then the generation sends that very prompt.
+        fakeClient.Requests.Should().BeEmpty();
+        preview.User.Should().Contain("CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« Ouvrir la fenêtre »");
+        preview.Warnings.Should().ContainSingle().Which.Should().Contain("« Le soir même »").And.Contain("choisir « Saut »");
+        preview.Parameters.Should().Contain("tokens max");
+
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, "Ouvrir la fenêtre", authorDirective: "Le soir même, à 20 h."))
+        {
+        }
+
+        var sent = fakeClient.Requests.First(r => (AgentType)r.Metadata["llm.agentType"] == AgentType.Narrator);
+        sent.SystemPrompt.Should().Be(preview.System);
+        sent.UserPrompt.Should().Be(preview.User);
+    }
+
+    [Fact]
     public async Task GenerateNextPageStreamingAsync_ASeparatorWithoutNotes_MeansNothingPrepared_NotAJobForTheSecretsAgent()
     {
         // Arrange — P3: notes only when the page prepares something; the narrator wrote none.

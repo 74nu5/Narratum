@@ -67,6 +67,20 @@ public interface IGenerationService
         SceneJump? sceneJump = null,
         CancellationToken ct = default);
 
+    /// <summary>
+    /// The narrator's prompt for the next page, as it would be sent, without calling any model (P6 of
+    /// the prompt audit): the author sees what the narrator will read before writing the page.
+    /// </summary>
+    Task<NarratorPromptPreview> PreviewNextPromptAsync(
+        string slotName,
+        string intentDescription,
+        string? model = null,
+        SamplingOverride? samplingOverride = null,
+        string? authorDirective = null,
+        DirectiveKind directiveKind = DirectiveKind.Evenement,
+        SceneJump? sceneJump = null,
+        CancellationToken ct = default);
+
     /// <summary>The scene at the end of a page (lot 7), or null when none was stored.</summary>
     Task<SceneState?> GetPageSceneAsync(string slotName, int pageIndex, CancellationToken ct = default);
 

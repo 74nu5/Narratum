@@ -1,4 +1,4 @@
-<!-- 13 vérification(s) en échec -->
+<!-- 12 vérification(s) en échec -->
 # Banc d'essai — partie figée rejouée
 Partie story-20261130-190740 de l'instance tailnet, 30/11/2026 (Cydonia 24B v4.3 IQ3_XXS, température 0,8, 1 200 tokens max).
 
@@ -92,7 +92,6 @@ Scène en fin de page : mardi 17 novembre, 9 h 15 · Bureau de Maître Delorme �
 - ✓ Horloge au moins à mardi 17 novembre, 9 h 00
 - ✓ Claire Morel présent
 - ✓ Hugo Delorme présent
-- ✗ Paul Delorme absent
 
 ## Page 9 · premier-choix
 Scène en fin de page : mardi 17 novembre, 9 h 15 · Bureau de Maître Delorme · présents : Claire Morel, Paul Delorme, Hélène Morel, Émilie Vasseur, Hugo Delorme

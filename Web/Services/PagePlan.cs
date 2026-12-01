@@ -103,6 +103,12 @@ public static partial class PagePlanner
             }
         }
 
+        // P6 (audit): a directive that names another moment or place, given as anything but a jump,
+        // leaves the page where the previous one ended (seen in the test of 30/11/2026: « Le soir
+        // même, à 20 h, Claire est rentrée chez elle » given as an event, ignored twice).
+        if (directive is { Kind: not DirectiveKind.Saut } other && ElsewhereOrLater().Match(other.Text) is { Success: true } cue)
+            warnings.Add($"Cette consigne parle d'un autre moment ou d'un autre lieu (« {cue.Value.Trim()} ») : la page reprendra là où la précédente s'arrête. Pour qu'elle commence ailleurs ou plus tard, choisir « Saut ».");
+
         return new PagePlan(continues, directive, scene, jumped, warnings, arriving);
     }
 
@@ -123,6 +129,11 @@ public static partial class PagePlanner
 
     [GeneratedRegex(@"[.;:!?,]")]
     private static partial Regex ClauseBreak();
+
+    // Another moment (« le soir même », « le lendemain », « à 20 h », « trois jours plus tard ») or
+    // another place (« rentrée chez elle », « de retour au cabinet »).
+    [GeneratedRegex(@"\b(?:le soir même|ce soir-là|le lendemain(?: matin| soir)?|la veille|le jour suivant|la nuit suivante|le matin suivant|(?:\w+ )?(?:minutes?|heures?|jours?|semaines?|mois|ans?) plus tard|plus tard dans la (?:journée|soirée|nuit)|à \d{1,2} ?h(?: ?\d{2})?|(?:rentrée?s?|retournée?s?|de retour) (?:chez|à|au|dans)(?: \p{L}+)?)", RegexOptions.IgnoreCase)]
+    private static partial Regex ElsewhereOrLater();
 
     // A clause that says someone is not there: its names bring nobody.
     [GeneratedRegex(@"\b(?:n'est pas|n'est plus|ne sont pas|ne sont plus|n'y est pas|pas encore arrivée?s?|absente?s?|partis?)\b", RegexOptions.IgnoreCase)]

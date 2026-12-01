@@ -2,6 +2,21 @@ using System.Globalization;
 
 namespace Narratum.Web.Models;
 
+/// <summary>The narrator's prompt for the next page, before it is written (P6: shown in Expert mode).</summary>
+/// <param name="System">The system message.</param>
+/// <param name="User">The message, memory included.</param>
+/// <param name="Context">The context gauge: tokens, full pages, summaries.</param>
+/// <param name="Parameters">The sampling parameters that would be sent.</param>
+/// <param name="Plan">The page's plan.</param>
+/// <param name="Warnings">What the plan warns about.</param>
+public sealed record NarratorPromptPreview(
+    string System,
+    string User,
+    string Context,
+    string Parameters,
+    string Plan,
+    IReadOnlyList<string> Warnings);
+
 /// <summary>A step of a page's generation starting (no result yet) or ending (with its trace).</summary>
 /// <param name="Step">The step's key (see <see cref="GenerationTimeline"/>).</param>
 /// <param name="Result">The step's trace once it ends; null when it starts.</param>

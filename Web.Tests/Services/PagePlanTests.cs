@@ -94,6 +94,23 @@ public sealed class PagePlanTests
         NarrativeCleanup.StripDirectiveEcho(Directive, Directive).Should().Be(Directive, "a page that is only the directive stays");
     }
 
+    [Theory]
+    [InlineData("Le soir même, à 20 h, Claire est rentrée chez elle.", DirectiveKind.Evenement, "Le soir même")]
+    [InlineData("Trois jours plus tard, Hugo revient.", DirectiveKind.Sujet, "Trois jours plus tard")]
+    [InlineData("Claire est de retour au cabinet.", DirectiveKind.Contexte, "de retour au cabinet")]
+    public void ADirectiveNamingAnotherMomentOrPlace_ButNoJump_IsWarned(string text, DirectiveKind kind, string cue)
+        => PagePlanner.Build("Agir", "Page.", AuthorDirective.From(text, kind), Office, Register, "Claire Morel").Warnings
+            .Should().Contain(w => w.Contains($"« {cue} »") && w.Contains("choisir « Saut »"));
+
+    [Fact]
+    public void ADirectiveOfTheSameMomentAndPlace_OrAJump_IsNotWarnedForIt()
+    {
+        PagePlanner.Build("Agir", "Page.", AuthorDirective.From("Un orage éclate.", DirectiveKind.Evenement), Office, Register, "Claire Morel")
+            .Warnings.Should().BeEmpty();
+        PagePlanner.Build("Agir", "Page.", AuthorDirective.From("Le soir même.", DirectiveKind.Saut, new SceneJump(630, null)), Office, Register, "Claire Morel")
+            .Warnings.Should().BeEmpty();
+    }
+
     [Fact]
     public void Jump_NeverMovesTheClockBack()
     {

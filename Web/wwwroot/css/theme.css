@@ -326,6 +326,7 @@ textarea.field { resize: vertical; line-height: 1.5; }
 .counter-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
 .counter-head .counter-start { width: 90px; flex: none; }
 .page-counters { margin-top: 10px; font-size: 13px; color: var(--text-2); }
+.prompt-preview { margin: 8px 0 0; padding: 12px 14px; max-height: 52vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; line-height: 1.5; background: var(--surface-2, transparent); border: 1px solid var(--border); border-radius: 8px; color: var(--text); }
 .page-counters .counter { margin-right: 14px; }
 .choice-num { font-family: var(--serif); font-size: 26px; font-weight: 500; font-style: italic; color: var(--accent); line-height: 1; flex: none; width: 26px; text-align: center; }
 .choice-body { flex: 1; }

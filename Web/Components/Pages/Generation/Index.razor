@@ -383,6 +383,10 @@
                     <div class="composer-actions">
                         <button class="btn btn-accent" @onclick="() => RequestGenerate(_userIntent)" disabled="@(Busy || string.IsNullOrWhiteSpace(_userIntent))">✦ Générer la suite</button>
                         <button class="btn btn-ghost" @onclick="() => RequestGenerate(AutoContinueIntent)" disabled="@Busy" title="Le récit continue sans action de votre part (la consigne cachée s'applique quand même)">↷ Continuer seul</button>
+                        @if (ExpertMode.IsExpertModeEnabled)
+                        {
+                            <button class="btn btn-quiet" @onclick="OpenPromptPreviewAsync" disabled="@(Busy || _previewing)" title="Ce que le narrateur lirait pour la page suivante, avec l'action tapée (ou « Continuer seul ») et la consigne — sans rien générer">@(_previewing ? "Aperçu…" : "👁 Aperçu du prompt")</button>
+                        }
                     </div>
                 </div>
 
@@ -723,8 +727,65 @@
     </div>
 }
 
+@* Prompt preview (expert, P6): what the narrator would read, nothing generated *@
+@if (_preview is not null && ExpertMode.IsExpertModeEnabled)
+{
+    <div class="overlay overlay-top" @onclick="() => _preview = null">
+        <div class="modal" style="max-width:860px;overflow:hidden" @onclick:stopPropagation="true">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 28px 18px;border-bottom:1px solid var(--border)">
+                <div>
+                    <div class="modal-title">Aperçu du prompt du narrateur</div>
+                    <div style="font-size:13px;color:var(--text-2);margin-top:5px;max-width:620px;line-height:1.5">Ce qu'il lirait pour la page suivante, tel quel. Rien n'est généré ; un résumé encore à faire le sera au moment d'écrire la page.</div>
+                </div>
+                <button class="icon-btn" @onclick="() => _preview = null" style="font-size:19px">×</button>
+            </div>
+            <div style="padding:16px 28px 28px;max-height:72vh;overflow:auto;display:flex;flex-direction:column;gap:9px">
+                @foreach (var warning in _preview.Warnings)
+                {
+                    <div class="composer-warning">⚠ @warning</div>
+                }
+                <div class="trace-body">@_preview.Plan</div>
+                <div class="trace-body">Contexte : @_preview.Context<br />Paramètres : @_preview.Parameters</div>
+                <details class="trace">
+                    <summary><span class="trace-name">Système</span><span class="trace-role">@_preview.System.Length caractères</span></summary>
+                    <pre class="prompt-preview">@_preview.System</pre>
+                </details>
+                <details class="trace" open>
+                    <summary><span class="trace-name">Message</span><span class="trace-role">@_preview.User.Length caractères</span></summary>
+                    <pre class="prompt-preview">@_preview.User</pre>
+                </details>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     [Parameter] public string SlotName { get; set; } = string.Empty;
+
+    private NarratorPromptPreview? _preview;
+    private bool _previewing;
+
+    /// <summary>Builds the narrator's prompt for the next page as the composer stands, without generating (P6).</summary>
+    private async Task OpenPromptPreviewAsync()
+    {
+        _previewing = true;
+        try
+        {
+            var directive = ComposedDirective();
+            _preview = await GenService.PreviewNextPromptAsync(
+                SlotName,
+                string.IsNullOrWhiteSpace(_userIntent) ? AutoContinueIntent : _userIntent,
+                _selectedModel,
+                _sampling.ToOverride(),
+                directive?.Text,
+                directive?.Kind ?? DirectiveKind.Evenement,
+                directive?.Jump);
+        }
+        finally
+        {
+            _previewing = false;
+        }
+    }
 
     /// <summary>
     /// Loads the setting this run started from, and compares it to the universe as it stands now.
