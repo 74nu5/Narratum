@@ -25,7 +25,7 @@ public static partial class BenchReport
         "really", "already", "because", "something", "nothing", "everything", "suddenly", "though", "although",
         "while", "until", "without", "would", "could", "should", "the", "and", "with", "but", "then", "still",
         "wanted", "needed", "said", "asked", "told", "knew", "felt", "looked", "seemed", "thought", "didn't", "don't",
-        "wasn't", "isn't", "can't", "won't", "thirty", "twenty", "forty", "fifty", "hundred", "thousand",
+        "wasn't", "isn't", "can't", "won't", "investigate", "thirty", "twenty", "forty", "fifty", "hundred", "thousand",
     ];
 
     /// <summary>Every request of a page, as the server received it.</summary>

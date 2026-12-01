@@ -34,6 +34,8 @@ public sealed class NarratorNotesTests
     [InlineData("**Notes cachées**\n")]
     [InlineData("--- notes cachees ---\n")]
     [InlineData("NOTES CACHÉES :\n")]
+    [InlineData("=== NOTES CACHÉS ===\n")]
+    [InlineData("=== Note cachée ===\n")]
     public void TheSeparator_MayBeDecoratedOtherwise(string separator)
     {
         var (shown, splitter) = Stream("Fin de la page.\n", separator, "- Une note secrète importante.");

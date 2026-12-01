@@ -210,7 +210,7 @@ Pour chaque incohérence (3 au plus), dans « Issues » :
 - « Contradicts » : le fait contredit, et d'où il vient ;
 - « Correction » : la même phrase corrigée, en changeant le moins de mots possible, même style, même personne ; remplace le détail fautif, n'en ajoute pas un à côté.
 « Issues » vide quand la page est cohérente.
-Dis enfin si la DERNIÈRE PAGE fait ce que demande la consigne de l'auteur : « DirectiveFollowed » : « oui », « en partie » ou « non » ; « DirectiveNote » : en une phrase, ce qui manque ou ce qui la contredit (vide si « oui »).
+Dis enfin si la DERNIÈRE PAGE fait ce que demande la consigne de l'auteur, en la vérifiant partie par partie, y compris ce qu'elle interdit (« sans dire son nom », « personne n'arrive », « X écoute sans rien dire ») : « DirectiveFollowed » : « oui » seulement si chaque partie est tenue, « en partie » si l'une manque, « non » si l'essentiel manque ; « DirectiveNote » : en une phrase, ce qui manque ou ce qui la contredit (vide si « oui »).
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
@@ -399,7 +399,7 @@ Rends l'état de la scène à la FIN de la DERNIÈRE PAGE, d'après cette page s
 - « Place » : le lieu à la fin de la page, sous le nom d'un lieu connu quand c'en est un ;
 - « PlaceProof » : si le lieu change, le passage exact de la page qui montre le nouveau lieu ; sinon vide ;
 - « Present » : les personnages physiquement présents dans ce lieu à la fin de la page, sous leur nom de fiche. Pas ceux dont on parle seulement, ni ceux qu'on entend au téléphone, par un interphone ou à travers une porte, ni ceux qui sont partis, ni les morts.
-- « Counters » : pour chaque compteur ci-dessous, « Name », « Change » (de combien la page le fait bouger selon sa règle ; 0 si elle n'y touche pas) et « Proof » (le passage exact de la page qui le montre ; vide pour 0). Compte ce que la page montre, rien de plus :
+- « Counters » : pour chaque compteur ci-dessous, « Name », « Change » (de combien la page le fait bouger selon sa règle ; 0 si elle n'y touche pas) et « Proof » (le passage exact de la page qui le montre ; vide pour 0). Relis la page passage par passage : applique la règle chaque fois qu'elle vaut, même discrètement (une réponse évasive compte comme une esquive), et ne compte rien que la page ne montre pas :
   · Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.

@@ -1089,6 +1089,18 @@ public static class CharacterRegister
             return input.SceneBefore.Counters;
 
         var values = input.SceneBefore.CounterValues(new StoryDynamics(Counters: counters)).ToDictionary(c => c.Name, c => c.Value);
+
+        // What the agent said of each counter, even nothing: the live bench of 01/12/2026 kept
+        // « Soupçons » at 0 for ten pages, and the trace could not tell a judgement from a silence.
+        foreach (var counter in counters)
+        {
+            var answer = (changes ?? []).FirstOrDefault(c => string.Equals(c.Name?.Trim(), counter.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (answer is null)
+                rejected.Add($"{counter.Name} : l'agent n'en a rien dit, inchangé");
+            else if (answer.Change == 0)
+                applied.Add($"{counter.Name} : inchangé (rien selon l'agent)");
+        }
+
         foreach (var change in changes ?? [])
         {
             var counter = counters.FirstOrDefault(c => string.Equals(c.Name.Trim(), change.Name?.Trim(), StringComparison.OrdinalIgnoreCase));

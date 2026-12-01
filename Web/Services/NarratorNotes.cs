@@ -27,6 +27,10 @@ public static class NarratorNotes
     // The separator's words, without accents, case or decoration: « notes cachées », « NOTES CACHEES ».
     private const string Key = "NOTES CACHEES";
 
+    // The forms the narrator writes it in: seen on the live bench of 01/12/2026, « === NOTES CACHÉS === »
+    // on two pages, missed, and the notes stayed on the page for the reader.
+    private static readonly string[] Keys = [Key, "NOTES CACHES", "NOTES CACHEE", "NOTE CACHEE", "NOTE CACHEES", "NOTE CACHES"];
+
     // The older form the narrator may still copy: « (En secret, à ne pas révéler : a ; b) ». Only
     // with its parenthesis, at the start of a line: prose may well open on « En secret, … ».
     private const string OldKey = "(EN SECRET";
@@ -94,7 +98,7 @@ public static class NarratorNotes
         if (old >= 0 && (old == 0 || text[old - 1] == '\n'))
             return (text[..old].TrimEnd(), text[(old + OldKey.Length)..]);
 
-        for (var at = folded.IndexOf(Key, StringComparison.Ordinal); at >= 0; at = folded.IndexOf(Key, at + 1, StringComparison.Ordinal))
+        foreach (var at in Keys.SelectMany(k => Occurrences(folded, k)).Distinct().Order())
         {
             // Back over the decoration before the words (« === », « ** »): two marks at least, so
             // that prose (« ses notes cachées ») never cuts the page.
@@ -119,8 +123,12 @@ public static class NarratorNotes
 
     /// <summary>True when a whole line is the separator, however decorated.</summary>
     public static bool IsSeparator(string line)
-        => Bare(line).StartsWith(Key, StringComparison.Ordinal)
-           || Fold(line.TrimStart()).StartsWith(OldKey, StringComparison.Ordinal);
+    {
+        var bare = Bare(line);
+        return Keys.Any(k => bare.StartsWith(k, StringComparison.Ordinal)
+                             && (bare.Length == k.Length || !char.IsLetter(bare[k.Length])))
+               || Fold(line.TrimStart()).StartsWith(OldKey, StringComparison.Ordinal);
+    }
 
     /// <summary>The line so far is decoration only, or the start of a separator.</summary>
     internal static bool MayBecomeSeparator(string line)
@@ -128,8 +136,14 @@ public static class NarratorNotes
         var bare = Bare(line);
         var opening = Fold(line.TrimStart());
         return bare.Length == 0
-               || Key.StartsWith(bare, StringComparison.Ordinal)
+               || Keys.Any(k => k.StartsWith(bare, StringComparison.Ordinal))
                || (opening.Length > 0 && OldKey.StartsWith(opening, StringComparison.Ordinal));
+    }
+
+    private static IEnumerable<int> Occurrences(string text, string key)
+    {
+        for (var at = text.IndexOf(key, StringComparison.Ordinal); at >= 0; at = text.IndexOf(key, at + 1, StringComparison.Ordinal))
+            yield return at;
     }
 
     // « 1. » or « 2) » before a note.

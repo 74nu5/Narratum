@@ -67,6 +67,16 @@ public sealed class StoryDynamicsTests
     }
 
     [Fact]
+    public void TheTrace_TellsAJudgementFromASilence()
+    {
+        // The live bench of 01/12/2026: « Soupçons » stayed at 0 for ten pages, and nothing said why.
+        var before = new SceneState(0, "Bureau", []);
+
+        Apply(before, new CounterChange("Soupçons", 0, null)).Applied.Should().Contain("Soupçons : inchangé (rien selon l'agent)");
+        Apply(before).Rejected.Should().Contain("Soupçons : l'agent n'en a rien dit, inchangé");
+    }
+
+    [Fact]
     public void ACounter_StartsAtItsStart_WhenTheRunBeganBeforeIt_AndStaysWithoutAnswer()
     {
         Apply(new SceneState(0, "Bureau", [])).Scene.Counters.Should().Equal(new Dictionary<string, int> { ["Soupçons"] = 0 });
