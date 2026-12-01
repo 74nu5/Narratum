@@ -455,7 +455,7 @@ public class GenerationService : IGenerationService
             ["memoire"] = MemoryMarker,
             ["scene"] = sceneLine ?? string.Empty,
             ["sceneAuDebut"] = plan.Jumped,
-            ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters) ?? string.Empty,
+            ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters, latestPage.PageIndex) ?? string.Empty,
             ["idees"] = ideasSection,
             ["continuer"] = continues,
             ["pagePrecedente"] = latestPage.PageIndex,

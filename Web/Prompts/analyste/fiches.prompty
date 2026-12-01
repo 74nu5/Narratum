@@ -3,7 +3,7 @@ name: fiches
 description: "Consigne de l'agent Fiches : une valeur pour chaque champ et chaque trait qui manquent."
 model:
   options:
-    temperature: 0.6
+    temperature: 0.3
     maxOutputTokens: 2500
 inputs:
   personnages:

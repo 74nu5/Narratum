@@ -392,7 +392,8 @@ public static class CharacterRegister
     /// Seen live on 29/11/2026: not knowing what Ilse wore, the narrator wrote « ses doigts gantés »
     /// two sentences after she had taken her gloves off.
     /// </summary>
-    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters)
+    /// <param name="lastPage">The page just before the one being written: facts and evolutions older than <see cref="RecentPages"/> are left out.</param>
+    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters, int? lastPage = null)
     {
         if (characters.Count == 0)
             return null;
@@ -406,10 +407,10 @@ public static class CharacterRegister
                 ["pasRencontre"] = !c.Met,
                 ["porte"] = PromptTemplates.List(
                     (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)),
-                    a => new Dictionary<string, object?> { ["champ"] = a.Key, ["valeur"] = a.Value }),
+                    a => new Dictionary<string, object?> { ["champ"] = a.Key, ["valeur"] = a.Value, ["suppose"] = IsGuessed(c, a.Key) }),
                 ["personnalite"] = PromptTemplates.List(c.Personality, t => new Dictionary<string, object?> { ["trait"] = t.Key, ["score"] = t.Value }),
-                ["evolution"] = PromptTemplates.Trimmed(c.Evolution),
-                ["faits"] = PromptTemplates.List(c.KeyFacts.TakeLast(NarratorFacts), f => f),
+                ["evolution"] = RecentEvolution(c, lastPage),
+                ["faits"] = PromptTemplates.List(RecentFacts(c, lastPage), f => f),
                 // A locked secret is never sent: nothing of it can leak (P3, C10).
                 ["secret"] = c.SecretPolicy == SecretPolicy.Verrouille ? string.Empty : PromptTemplates.Trimmed(c.Secret),
                 ["politique"] = c.SecretPolicy.ToString(),
@@ -420,10 +421,37 @@ public static class CharacterRegister
     /// <summary>The recent facts of a character the narrator is reminded of.</summary>
     public const int NarratorFacts = 3;
 
+    /// <summary>How many pages back a fact or an evolution is still « recent » (P5, audit C9).</summary>
+    public const int RecentPages = 2;
+
+    /// <summary>
+    /// The character's latest facts, dated (« p. 4 : … »), from the last <see cref="RecentPages"/>
+    /// pages only. Seen in the test of 30/11/2026: at page 5, « récemment » still told page 3. A
+    /// sheet without dated facts (an older run) keeps its last facts, undated.
+    /// </summary>
+    private static IEnumerable<string> RecentFacts(CharacterProfile c, int? lastPage)
+    {
+        var dated = (c.History ?? []).Where(h => h.Kind == "fait" && !string.IsNullOrWhiteSpace(h.After)).ToList();
+        if (lastPage is null || dated.Count == 0)
+            return c.KeyFacts.TakeLast(NarratorFacts);
+
+        return dated.Where(h => h.Page > lastPage - RecentPages).TakeLast(NarratorFacts).Select(h => $"p. {h.Page} : {h.After}");
+    }
+
+    /// <summary>Where the character stands, only when a recent page said so (an old one misleads more than it helps).</summary>
+    private static string RecentEvolution(CharacterProfile c, int? lastPage)
+    {
+        if (lastPage is null)
+            return PromptTemplates.Trimmed(c.Evolution);
+
+        var last = (c.History ?? []).LastOrDefault(h => h.Kind == "évolution");
+        return last is not null && last.Page > lastPage - RecentPages ? PromptTemplates.Trimmed(c.Evolution) : string.Empty;
+    }
+
     /// <summary>What the characters of the scene wear, as facts for the consistency agent (lot 5).</summary>
     public static IEnumerable<string> AppearanceFacts(IReadOnlyList<CharacterProfile> characters)
         => characters
-            .Select(c => (c.Name, Worn: (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)).ToList()))
+            .Select(c => (c.Name, Worn: (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value) && !IsGuessed(c, a.Key)).ToList()))
             .Where(c => c.Worn.Count > 0)
             .Select(c => $"Au début de la page, {c.Name} porte : {string.Join(" ; ", c.Worn.Select(a => $"{a.Key} = {a.Value}"))}");
 
@@ -448,10 +476,36 @@ public static class CharacterRegister
         IReadOnlyList<CharacterProfile> register, IReadOnlyList<CharacterProfile> before, int pageIndex,
         IReadOnlyList<string> traits, IReadOnlyList<string> fields, IReadOnlyList<string> present, string? played)
         => [.. register
-            .Where(c => pageIndex <= 1 || (c.Met && !before.Any(b => b.Met && b.Name == c.Name)))
+            // Seen on the live bench of 01/12/2026: heirs only named in a conversation were dressed
+            // (« Pull en cachemire bleu marine »), and the narrator was then told what they wore. A
+            // sheet is completed once its character is in the scene (P5, audit C8).
+            .Where(c => pageIndex <= 1
+                || (c.Met && present.Contains(c.Name) && (!before.Any(b => b.Met && b.Name == c.Name) || NeverCompleted(c))))
             .Where(c => Lacks(c, traits, fields))
             .OrderByDescending(c => IsPlayed(c, played))
             .ThenByDescending(c => present.Contains(c.Name))];
+
+    /// <summary>Why a value was guessed by the sheets agent, not shown by a page or set by the author.</summary>
+    public const string Inferred = "valeur de départ déduite";
+
+    /// <summary>Why a score is neutral: nothing to infer it from.</summary>
+    public const string NeutralReason = "valeur neutre, non déduite";
+
+    /// <summary>
+    /// True when the sheets agent never filled this sheet and no page changed what it wears: a value
+    /// missing from it was never there, not one a gesture took off.
+    /// </summary>
+    public static bool NeverCompleted(CharacterProfile c)
+        => !(c.History ?? []).Any(h => h.Reason is Inferred or NeutralReason || h.Kind == "apparence");
+
+    /// <summary>
+    /// True when the sheet's value for an appearance field was guessed by the sheets agent and no
+    /// page has shown it since: an idea, not a fact (P5, audit C8; seen on 30/11/2026, a guessed
+    /// chignon imposed on a woman the page described with short hair).
+    /// </summary>
+    public static bool IsGuessed(CharacterProfile c, string field)
+        => (c.History ?? []).LastOrDefault(h => h.Kind == "apparence" && string.Equals(h.Key, field, StringComparison.OrdinalIgnoreCase))
+            is { Reason: Inferred };
 
     /// <summary>True when a field or a trait of the universe's lists has no value yet.</summary>
     public static bool Lacks(CharacterProfile c, IReadOnlyList<string> traits, IReadOnlyList<string> fields)
@@ -484,7 +538,7 @@ public static class CharacterRegister
                 if (FieldOf(pair.Field, fields) is not { } field || HasValue(appearance, field) || string.IsNullOrWhiteSpace(pair.Value))
                     continue;
                 appearance[field] = Clip(pair.Value.Trim(), MaxValueLength);
-                entry = Note(entry, new RegisterChange(page, "apparence", field, null, appearance[field], "valeur de départ déduite"));
+                entry = Note(entry, new RegisterChange(page, "apparence", field, null, appearance[field], Inferred));
                 inferred++;
             }
 
@@ -493,7 +547,7 @@ public static class CharacterRegister
                 if (TraitOf(score.Trait, traits) is not { } trait || scores.ContainsKey(trait))
                     continue;
                 scores[trait] = Math.Clamp(score.Score, CharacterSheet.MinScore, CharacterSheet.MaxScore);
-                entry = Note(entry, new RegisterChange(page, "trait", trait, null, scores[trait].ToString(CultureInfo.InvariantCulture), "valeur de départ déduite"));
+                entry = Note(entry, new RegisterChange(page, "trait", trait, null, scores[trait].ToString(CultureInfo.InvariantCulture), Inferred));
                 inferred++;
             }
 
@@ -506,7 +560,7 @@ public static class CharacterRegister
             foreach (var trait in traits.Where(t => !scores.ContainsKey(t)))
             {
                 scores[trait] = NeutralScore;
-                entry = Note(entry, new RegisterChange(page, "trait", trait, null, NeutralScore.ToString(CultureInfo.InvariantCulture), "valeur neutre, non déduite"));
+                entry = Note(entry, new RegisterChange(page, "trait", trait, null, NeutralScore.ToString(CultureInfo.InvariantCulture), NeutralReason));
                 neutral++;
             }
 
@@ -872,7 +926,10 @@ public static class CharacterRegister
         var text = input.PageText;
 
         if (Blank(update.Evolution) is { } evolution && evolution != entry.Evolution)
-            entry = entry with { Evolution = Clip(evolution, 240) };
+        {
+            // Dated, so the narrator is told only a recent one (P5, audit C9).
+            entry = Note(entry with { Evolution = Clip(evolution, 240) }, new RegisterChange(page, "évolution", "évolution", Blank(entry.Evolution), Clip(evolution, 240)));
+        }
 
         // Facts: at most three a page, never one already known.
         var known = entry.KeyFacts.Select(StoryCharacters.Normalize).ToHashSet(StringComparer.Ordinal);
@@ -959,7 +1016,13 @@ public static class CharacterRegister
     /// <summary>A universe place when the name matches one, else the free text (the story invents places too).</summary>
     /// <summary>The first words of a role that make a newcomer a place or a thing, not a being.</summary>
     private static readonly HashSet<string> PlaceOrThingRoles =
-        ["lieu", "endroit", "salle", "piece", "batiment", "objet", "artefact", "passage", "escalier", "porte", "carte"];
+        ["lieu", "endroit", "salle", "piece", "batiment", "objet", "artefact", "passage", "escalier", "porte", "carte",
+         // Seen on the live bench of 30/11/2026: « Fondation Morel », role « Organisme financier », got a sheet and an outfit.
+         "organisme", "organisation", "fondation", "societe", "entreprise", "institution", "association", "banque", "fonds", "entite", "cabinet", "etude"];
+
+    /// <summary>The first words of a name that make it an entity, not a person: « Fondation Morel ».</summary>
+    private static readonly HashSet<string> EntityWords =
+        ["fondation", "societe", "entreprise", "banque", "association", "institution", "organisation", "fonds", "cabinet", "etude", "groupe", "compagnie"];
 
     /// <summary>The first words of a name that make it a group: « Les sept cartographes ».</summary>
     private static readonly HashSet<string> GroupWords =
@@ -973,6 +1036,11 @@ public static class CharacterRegister
     {
         var firstOfName = Regex.Split(Fold(name), @"[^\p{L}\p{N}]+").FirstOrDefault(w => w.Length > 0);
         if (firstOfName is not null && (GroupWords.Contains(firstOfName) || firstOfName.All(char.IsDigit)))
+            return true;
+
+        // « La Banque Rhône », « Fondation Morel »: the first word after an article.
+        var noun = Regex.Split(Fold(name), @"[^\p{L}\p{N}]+").FirstOrDefault(w => w.Length > 0 && w is not ("la" or "le" or "l"));
+        if (noun is not null && EntityWords.Contains(noun))
             return true;
 
         if (input.PlaceNames.Any(p => StoryCharacters.SameCharacter(p, name)))

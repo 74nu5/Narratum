@@ -40,11 +40,11 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouve
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
 Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
 Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
@@ -105,7 +105,7 @@ Le silence tombe sur le bureau comme une chape de plomb.
 
 ÉTAT DE LA SCÈNE AU DÉBUT DE CETTE PAGE (l'auteur a changé de moment ou de lieu) : moment : mardi 17 novembre 2026, 9 h 00 · lieu : Bureau de Maître Delorme · présents : Claire Morel, Hugo Delorme · Soupçons : 1.
 
-PERSONNAGES EN SCÈNE, TELS QU'ILS SONT AU DÉBUT DE CETTE PAGE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :
+PERSONNAGES EN SCÈNE, TELS QU'ILS SONT AU DÉBUT DE CETTE PAGE (respecte ce qu'ils portent ; un changement de tenue doit être écrit ; une valeur « supposée » n'est qu'une idée, que la page peut décrire autrement ; leur personnalité guide leurs réactions) :
 - Claire Morel : porte haut = chemisier blanc ; bas = pantalon de tailleur gris ; chaussures = escarpins noirs ; cheveux = bruns, en chignon ; accessoires = une montre d'homme en acier | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 70, méfiance 40, honnêteté 85, tendresse 50, colère 20, loyauté 60
 - Paul Delorme : porte haut = costume trois-pièces bleu nuit ; bas = pantalon du costume ; chaussures = richelieus noirs ; cheveux = blancs, coiffés en arrière ; accessoires = lunettes demi-lune | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 80, méfiance 60, honnêteté 30, tendresse 35, colère 25, loyauté 70 | son secret (à faire sentir par des indices seulement — un silence, un geste, un détail ; jamais d'aveu, jamais le nom) : Il a fait disparaître lui-même le testament Vasseur du coffre, pour protéger un secret de son ancien associé.
 - Hugo Delorme : porte haut = chemise bleu ciel ; bas = costume gris un peu trop grand ; chaussures = chaussures de ville marron ; cheveux = châtains, en bataille ; accessoires = un stylo qu'il mâchonne | personnalité (0 = pas du tout, 100 = extrêmement) : assurance 30, méfiance 45, honnêteté 70, tendresse 55, colère 15, loyauté 80
@@ -145,11 +145,11 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouve
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
 Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
 Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
@@ -268,11 +268,11 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouve
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
 Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
 Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
@@ -353,7 +353,7 @@ Delorme pâlit. Il jette un regard vers le dossier que je tiens toujours.
 Il se dirige vers la porte capitonnée d'un pas raide.
 
 === CONSIGNE : RÉSUMÉ DE PAGE ===
-Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personne : qui agit, ce qui se passe, où, et ce qui change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. Réponds uniquement avec le résumé, sans titre.
+Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personne : qui agit, ce qui se passe, où, et ce qui change (objets, blessures, tenue, révélations). Garde tels quels les dates, heures, âges, sommes, chiffres et noms que la page établit (« mort le 12 janvier »). N'ajoute rien qui ne soit dans la page. Réponds uniquement avec le résumé, sans titre.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
@@ -374,11 +374,11 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouve
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
 Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
 Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
@@ -492,11 +492,11 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouve
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
 Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
 Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
@@ -605,121 +605,7 @@ Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-## 6 · Character → SheetCompletion · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
-température 0.6 · tokens max 2500 · top-p 0.9 · top-k - · min-p - · répétition 1.05
-### système
-Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
-### message
-BIBLE DE L'UNIVERS (référence permanente) :
-Monde : Le Cabinet Delorme (test) (Mystery)
-Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
-Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
-Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
-Règles du monde et consignes, à respecter impérativement :
-1. Inès ne quitte jamais l'accueil entre 9 h et 18 h. Elle ne parle aux gens du bureau qu'à travers la porte capitonnée ou par l'interphone.
-2. Hugo vouvoie toujours son père devant Claire.
-Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouver le testament Vasseur et comprendre pourquoi il a disparu.
-Prologue (ce qui précède la page 1, déjà connu du lecteur) :
-Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
-Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
-Lieux :
-- Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
-- Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
-- Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
-Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
-- Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
-
-RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
-CHAPITRE EN COURS, PAGE PAR PAGE :
-- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
-
-La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
-
-Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
-- Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
-
-**Soupçons : 0**
-- Page 2 : Maître Delorme appelle Inès via l'interphone pour obtenir la date exacte de la dernière vue du testament Vasseur. La secrétaire précise qu'elle l'a manipulé le 14 mars dernier lors d'un pointage mensuel, mais qu'il n'était plus dans le coffre lors de l'inventaire d'octobre. Delorme confirme que seuls les documents du testament Vasseur ont disparu et tend une copie certifiée à Claire, signée par Antoine Vasseur le 15 mars 2024. Il insiste sur la nécessité de discrétion envers la nièce d'Antoine, Émilie Vasseur, car il considère qu'il doit cette discrétion à son ami défunt.
-
-**Soupçons : 0**
-- Page 3 : Claire confronte Delorme sur son retard à signaler la disparition du testament, lui reprochant trois mois d'inaction. Delorme justifie sa position par le besoin d'enquêter d'abord et maintient son ton courtois malgré les accusations implicites de Claire. La sonnerie de l'interphone interrompt leur échange : Inès annonce qu'une femme demande à voir Claire en urgence. Delorme autorise l'entrée de la visiteuse.
-
-**Soupçons : 1**
-- Page 4 : Émilie Vasseur entre dans le bureau de Maître Delorme et se présente comme la nièce d'Antoine Vasseur, exigeant des explications sur la disparition du testament original qui lui aurait légué le mas familial selon ses dires. Elle a reçu un courrier du greffe l'informant que seul un testament en copie certifiée est disponible, ce qui contredit les promesses de son oncle. Claire et Delorme échangent un regard tandis qu'Émilie demande des comptes sur la disparition du document et les intentions du cabinet pour le retrouver.
-
-**Soupçons : 1**
-- Page 5 : Claire Morel se présente à Émilie Vasseur et expose honnêtement qu'elle vient seulement d'apprendre la disparition du testament original ce matin-là. Émilie accuse le cabinet de négligence et d'avoir attendu trop longtemps pour enquêter, suggérant que le document a disparu depuis huit mois. Delorme tente de calmer la situation en invoquant la nécessité de procéder avec prudence, mais Émilie s'indigne et se lève brutalement, faisant tomber son dossier. L'interphone sonne : Inès annonce une autre visiteuse urgente qui insiste pour être reçue.
-
-**Soupçons : 1**
-- Page 6 : Hélène Morel entre dans le bureau de Maître Delorme et révèle à Claire qu'elle connaît la vérité sur son père, ancien associé du cabinet. Elle accuse Delorme d'avoir fait disparaître le testament d'Antoine Vasseur pour cacher quelque chose d'important. Elle tend un dossier à Claire en affirmant que le testament original ne contenait pas ce que Delorme a fait croire.
-
-**Soupçons : 1**
-- Page 7 : Hélène Morel révèle à Claire que son père, Antoine Vasseur, est vivant jusqu'en mars dernier et qu'il a continué à vivre avec sa famille légitime pendant toutes ces années. Elle accuse Paul Delorme d'avoir fait disparaître le testament original d'Antoine pour cacher cette vérité. Claire apprend ainsi qu'elle a eu un père qu'elle n'a jamais connu et que le cabinet Delorme a protégé ce secret pendant des années.
-
-**Soupçons : 2**
-
-FIN DE LA PAGE PRÉCÉDENTE :
-.... Il a continué à vivre sa vie, avec sa famille, ses affaires... Et quand il est mort, Delorme a fait disparaître son testament parce qu'il y avait dedans quelque chose qui aurait tout revealed. »
-
-Je sens le dossier peser dans ma main comme une pierre. « Maman... tu me dis que... que j'ai un père ? Que je l'ai eu sous les yeux pendant toutes ces années ? »
-
-« Tu l'as vu deux fois », murmure-t-elle. « La première fois, tu avais trois ans. Il est venu nous voir, il t'a tenue dans ses bras. Tu ne t'en souviens pas. La deuxième fois... » Elle ferme les yeux. « C'était il y a vingt ans. Il est venu me dire qu'il ne pouvait plus continuer comme ça. Qu'il devait vivre sa vie avec sa famille, sa vraie famille. Et qu'il était désolé. »
-
-Delorme s'avance vers nous, le visage livide. « Madame Morel, cela suffit. Claire, ne l'écoutez pas. Cette femme est perturbée. »
-
-« Je ne suis pas perturbée », dit maman d'une voix claire. « Et tu le sais, Paul. Parce que tu as aidé Antoine à mentir pendant vingt ans. Tu as gardé son secret. Tu as gardé les deux testaments. Et quand il est mort, tu as fait disparaître celui qui aurait tout changé. »
-
-Le silence tombe sur le bureau comme une chape de plomb.
-
-INTENTION DU JOUEUR POUR CETTE PAGE :
-(aucun choix : le joueur laisse l'histoire continuer d'elle-même)
-
-DERNIÈRE PAGE :
-Je me tiens là, le dossier tremblant dans ma main, incapable de bouger. Les paroles de maman résonnent dans ma tête comme un écho. *Antoine Vasseur. Mon père. Vivant jusqu'en mars dernier.*
-
-« Claire... » Maman tend la main vers moi, ses yeux emplis d'un mélange de tristesse et de détermination.
-
-Delorme se place entre nous, mais sa posture n'est plus celle du notaire courtois. Ses jointures blanchissent sur le bord de son bureau.
-
-« Madame Morel, vous avez clairement perdu tout sens des limites », dit-il d'une voix dure. « Je vais devoir vous demander de quitter ce bureau immédiatement. »
-
-« Pas avant que Claire ait vu ce dossier ! » Maman s'avance, et je vois sa main trembler légèrement. « Elle a le droit de savoir. Elle a le droit de voir ce que son père a écrit pour elle. »
-
-Émilie Vasseur, qui était restée silencieuse depuis la révélation, se met à marcher de long en large. « Attendez... attendez. Vous êtes en train de dire que... » Elle s'arrête, se tourne vers moi avec des yeux incrédules. « Vous seriez... quoi ? La fille d'Antoine ? Mais alors... alors le testament... »
-
-Elle se précipite vers son sac et en sort une liasse de documents. « J'avais des doutes ! C'est pour ça que je suis venue ! Les relevés bancaires ne correspondent pas à ce que dit la copie certifiée. Il y a eu des virements importants vers une fondation au nom de... » Elle feuillette frénétiquement les papiers. « Au nom de "Fondation Morel". Et c'était il y a vingt ans ! Juste après la naissance d'une enfant dont le nom apparaît dans les archives... »
-
-Elle lève les yeux vers moi, et je vois l'horreur et la compréhension se mêler sur son visage.
-
-« Claire... » murmure Hugo depuis son coin du bureau. Il a l'air malade. « Papa... Papa m'avait dit que... »
-
-L'interphone grésille soudain. « Maître Delorme ? » La voix d'Inès, inhabituellement tendue. « Il y a deux policiers dans l'accueil. Ils demandent à vous parler. Urgemment. »
-
-Delorme pâlit. Il jette un regard vers le dossier que je tiens toujours.
-
-« Madame Morel », dit-il lentement, « si vous avez des accusations à porter contre ce cabinet... » Il marque une pause. « ...alors portez-les. Mais faites-le en dehors de ma présence. Ce bureau est fermé pour aujourd'hui. »
-
-Il se dirige vers la porte capitonnée d'un pas raide.
-
-=== CONSIGNE : FICHES ===
-FICHES À COMPLÉTER :
-- Fondation Morel — Organisme financier créé par Antoine Vasseur il y a 20 ans
-  apparence à donner : haut, bas, chaussures, cheveux, accessoires
-  traits à noter : assurance, méfiance, honnêteté, tendresse, colère, loyauté
-
-Pour chaque personnage, donne une valeur pour CHAQUE champ d'apparence et CHAQUE trait listés « à donner » ou « à noter », sans toucher à ce qui est déjà noté :
-- « Appearance » : « Field » et « Value » (court ; ce qu'il porte au moment de la page, cohérent avec la description, le genre et l'époque de l'histoire ; « aucun » quand il n'y en a pas, par exemple pas de tatouage) ;
-- « Personality » : « Trait » et « Score » de 0 (pas du tout) à 100 (extrêmement), cohérent avec la description, le rôle et ce que la page montre.
-Ne laisse aucun champ ni aucun trait de côté.
-
-IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
-
-## 7 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+## 6 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 600 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
@@ -736,11 +622,11 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouve
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
 Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
 Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
@@ -831,7 +717,7 @@ Adapte le ton à celui du récit.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-## 8 · Summary · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+## 7 · Summary · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.3 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
@@ -848,11 +734,11 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouve
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
 Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
 Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
@@ -892,11 +778,11 @@ Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif
 **Soupçons : 2**
 
 === CONSIGNE : RÉSUMÉ DE CHAPITRE ===
-Fusionne ces résumés en un résumé du chapitre de 4 à 6 phrases, factuel et chronologique. Garde les moments marquants, y compris ceux de la mise en place, les personnages, les objets et les lieux importants, et l'état dans lequel le chapitre laisse l'histoire. Réponds uniquement avec le résumé.
+Fusionne ces résumés en un résumé du chapitre de 4 à 6 phrases, factuel et chronologique. Garde les moments marquants, y compris ceux de la mise en place, les personnages, les objets et les lieux importants, et l'état dans lequel le chapitre laisse l'histoire. Garde tels quels les dates, sommes, chiffres et noms établis. Réponds uniquement avec le résumé.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
-## 9 · Summary · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
+## 8 · Summary · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.3 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
 Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
@@ -913,11 +799,11 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : Retrouve
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 Lundi 16 novembre, Lyon. Claire Morel commence sa première semaine comme associée du cabinet Delorme. Ce matin, Maître Delorme l'a convoquée dans son bureau, avec son fils Hugo : un dossier urgent l'attend.
 Personnages :
-- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (se trouve : Bureau de Maître Delorme)
-- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (se trouve : Bureau de Maître Delorme)
-- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (se trouve : Bureau de Maître Delorme)
-- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (se trouve : Accueil du cabinet)
-- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (se trouve : Appartement de Claire)
+- Claire Morel (aussi appelé : Maître Morel) — Notaire de 34 ans, nouvelle associée du cabinet Delorme depuis ce lundi. Méthodique, voix posée, ne supporte pas le mensonge. Élevée seule par sa mère, elle n'a jamais connu son père. (lieu habituel : Bureau de Maître Delorme)
+- Paul Delorme (aussi appelé : Maître Delorme, Delorme) — Notaire de 63 ans, fondateur du cabinet. Courtois et lent, il cache ses émotions derrière des formules. Assis derrière son bureau en chêne. (lieu habituel : Bureau de Maître Delorme)
+- Hugo Delorme (aussi appelé : Hugo) — Fils de Paul Delorme, 28 ans, clerc de notaire au cabinet. Nerveux, maladroit, admire son père et le craint. (lieu habituel : Bureau de Maître Delorme)
+- Inès Barre (aussi appelé : Inès) — Secrétaire du cabinet depuis vingt ans, 41 ans. Efficace, curieuse, elle sait tout ce qui se dit au cabinet. Son poste est le comptoir de l'accueil. (lieu habituel : Accueil du cabinet)
+- Hélène Morel (aussi appelé : Hélène, maman) — Mère de Claire, 61 ans, professeure de piano à la retraite. Douce, mais évasive dès qu'on parle du passé. (lieu habituel : Appartement de Claire)
 Lieux :
 - Accueil du cabinet — Le comptoir d'Inès, trois chaises pour les clients ; au fond, la porte capitonnée du bureau de Maître Delorme.
 - Bureau de Maître Delorme — Grande pièce lambrissée : bureau en chêne face à la porte capitonnée, deux fauteuils pour les visiteurs, une bibliothèque de minutes, une fenêtre sur la Saône. Une seule porte, vers l'accueil ; fermée, elle étouffe les voix.
@@ -935,7 +821,7 @@ La situation s'emballe lorsque Émilie Vasseur elle-même fait irruption dans le
 L'interphone annonce alors l'arrivée de deux policiers dans l'accueil. Delorme pâlit et se dirige vers la porte capitonnée pour fermer le bureau, refusant de poursuivre la conversation en leur présence. Émilie révèle également l'existence d'une fondation au nom de "Fondation Morel" créée après la naissance d'un enfant, vers laquelle Antoine Vasseur aurait versé des sommes importantes. Claire apprend ainsi qu'elle a eu un père qu'elle n'a jamais connu et que le cabinet Delorme a protégé ce secret pendant des années.
 
 === CONSIGNE : RÉSUMÉ GLOBAL ===
-Rédige le nouveau résumé global de toute l'histoire en 6 à 10 phrases factuelles et chronologiques : garde l'essentiel de ce qui précède, ajoute ce chapitre, et termine sur la situation actuelle. N'invente rien. Réponds uniquement avec le résumé.
+Rédige le nouveau résumé global de toute l'histoire en 6 à 10 phrases factuelles et chronologiques : garde l'essentiel de ce qui précède, ajoute ce chapitre, et termine sur la situation actuelle. Garde tels quels les dates, sommes, chiffres et noms établis. N'invente rien. Réponds uniquement avec le résumé.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 

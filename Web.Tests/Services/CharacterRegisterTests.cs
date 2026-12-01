@@ -279,7 +279,7 @@ public sealed class CharacterRegisterTests
         CharacterRegister.DescribeForNarrator([ilse, Master]).Should().Be(
             "\n- Ilse Varn : porte haut = pull de laine gris ; accessoires = gants de laine"
             + " | personnalité (0 = pas du tout, 100 = extrêmement) : pudeur 80"
-            + " | où il en est : Elle ose davantage. | récemment : Deux ; Trois ; Quatre"
+            + " | où il en est : Elle ose davantage. | ces dernières pages : Deux ; Trois ; Quatre"
             + " | son secret (à faire sentir par des indices seulement — un silence, un geste, un détail ; jamais d'aveu, jamais le nom) : Elle dessine en dormant."
             + "\n- Le Maître cartographe (pas encore rencontré) : porte (rien de noté)");
         CharacterRegister.DescribeForNarrator([]).Should().BeNull();

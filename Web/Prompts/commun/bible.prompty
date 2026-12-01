@@ -55,7 +55,7 @@ Objectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : {{ objec
 Prologue (ce qui précède la page 1, déjà connu du lecteur) :
 {{ prologue }}{% endif %}{% if personnages %}
 Personnages :{% for c in personnages %}
-- {{ c.nom }}{% if c.alias %} (aussi appelé : {{ c.alias | join(", ") }}){% endif %}{% if c.portrait %} — {{ c.portrait }}{% endif %}{% if c.lieu %} (se trouve : {{ c.lieu }}{% if c.precision %}, {{ c.precision }}{% endif %}){% endif %}{% endfor %}{% endif %}{% if lieux %}
+- {{ c.nom }}{% if c.alias %} (aussi appelé : {{ c.alias | join(", ") }}){% endif %}{% if c.portrait %} — {{ c.portrait }}{% endif %}{% if c.lieu %} (lieu habituel : {{ c.lieu }}{% if c.precision %}, {{ c.precision }}{% endif %}){% endif %}{% endfor %}{% endif %}{% if lieux %}
 Lieux :{% for l in lieux %}
 - {{ l.nom }}{% if l.description %} — {{ l.description }}{% endif %}{% endfor %}{% endif %}{% if compteurs %}
 Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :{% for c in compteurs %}

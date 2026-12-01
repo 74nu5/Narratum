@@ -26,6 +26,6 @@ inputs:
 {% endif %}- Page {{ p.index }} : {{ p.resume }}{% endfor %}
 
 === CONSIGNE : RÉSUMÉ DE CHAPITRE ===
-Fusionne ces résumés en un résumé du chapitre de 4 à 6 phrases, factuel et chronologique. Garde les moments marquants, y compris ceux de la mise en place, les personnages, les objets et les lieux importants, et l'état dans lequel le chapitre laisse l'histoire. Réponds uniquement avec le résumé.
+Fusionne ces résumés en un résumé du chapitre de 4 à 6 phrases, factuel et chronologique. Garde les moments marquants, y compris ceux de la mise en place, les personnages, les objets et les lieux importants, et l'état dans lequel le chapitre laisse l'histoire. Garde tels quels les dates, sommes, chiffres et noms établis. Réponds uniquement avec le résumé.
 
 {{ francais }}
