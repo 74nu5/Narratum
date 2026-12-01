@@ -65,7 +65,7 @@ public record StoryWorld(
         => PromptTemplates.Text("commun/bible", new()
         {
             ["monde"] = this.WorldName,
-            ["genre"] = PromptTemplates.Blank(this.GenreStyle),
+            ["genre"] = Genres.Label(this.GenreStyle).ToLowerInvariant(),
             ["description"] = PromptTemplates.Blank(this.WorldDescription),
             ["style"] = PromptTemplates.Blank(this.NarrativeStyle),
             ["pointDeVue"] = Narration.PointOfView(this.PlayedCharacter, this.NarrationPerson) ?? string.Empty,

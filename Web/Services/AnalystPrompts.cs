@@ -27,7 +27,7 @@ public static class AnalystPrompts
     public static readonly string FrenchOnly = Text("commun/francais");
 
     /// <summary>The one system prompt of every analysis agent.</summary>
-    public static readonly string System = Text("analyste/systeme", new() { ["francais"] = FrenchOnly });
+    public static readonly string System = Text("analyste/systeme");
 
     /// <summary>
     /// How much of the previous page the analysts see: enough to check what the page continues

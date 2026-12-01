@@ -137,14 +137,7 @@
 @code {
     [Parameter] public string UniverseId { get; set; } = string.Empty;
 
-    private static readonly IReadOnlyList<KeyValuePair<string, string>> GenreOptions =
-    [
-        new("Fantasy", "Fantasy"),
-        new("SciFi", "Science-Fiction"),
-        new("Mystery", "Mystère"),
-        new("Horror", "Horreur"),
-        new("Historical", "Historique"),
-    ];
+    private static readonly IReadOnlyList<KeyValuePair<string, string>> GenreOptions = Genres.Options;
 
     private UniverseInfo? _universe;
     private bool _notFound;

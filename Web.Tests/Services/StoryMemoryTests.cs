@@ -263,7 +263,7 @@ public sealed class StoryMemoryTests : IDisposable
 
         await _service.CatchUpAsync(Slot, null, lastWrittenPage: 16, Runner(calls));
 
-        calls.Count(c => c.StartsWith("Résumé de la page")).Should().Be(17);
+        calls.Count(c => c.StartsWith("Résumé de la page")).Should().Be(16, "page 0 is the run's technical sheet, not a page of the story (P2, C11)");
         calls.Where(c => c.StartsWith("Chapitre")).Should().Equal("Chapitre 1", "Chapitre 2");
         (await _service.LoadAsync(Slot)).Chapters.Select(c => (c.FirstPage, c.LastPage)).Should().Equal((0, 8), (9, 14));
 

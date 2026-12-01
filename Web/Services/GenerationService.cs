@@ -633,8 +633,10 @@ public class GenerationService : IGenerationService
 
         // From here on, every agent runs on the analyst and opens its message with the same context
         // (bible › summary › intent › page): the model reads it once, then reuses it (design 2.E).
+        // Page 0 is the run's technical sheet, no previous page (P2, audit C11).
+        var previousText = latestPage.PageIndex > 0 ? latestPage.NarrativeText : null;
         var pageContext = AnalystPrompts.PageContext(
-            world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
+            world, summaryText, intentDescription, fullText, previousPage: previousText);
 
         // 3. Consistency agent (lot 10; decision Q15) — checks the page against the bible, the
         // previous page, the scene, what the characters wear and the facts gathered so far, and
@@ -667,7 +669,7 @@ public class GenerationService : IGenerationService
                 await _storyRepository.SavePageCorrectionsAsync(slotName, newPageIndex, JsonSerializer.Serialize(corrected.Applied), ct);
                 fullText = corrected.Text;
                 pageContext = AnalystPrompts.PageContext(
-                    world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
+                    world, summaryText, intentDescription, fullText, previousPage: previousText);
             }
             catch (Exception ex)
             {
@@ -1060,7 +1062,7 @@ public class GenerationService : IGenerationService
         var summary = _memory is null
             ? UsableOutput((await GetAgentTraceAsync(slotName, page.PageIndex, ct)).FirstOrDefault(t => t.Agent == "Résumé")?.Output)
             : (await _memory.LoadAsync(slotName, ct)).SummaryTextBefore(page.PageIndex);
-        var previous = page.PageIndex > 0 && await _storyRepository.LoadPageAsync(slotName, page.PageIndex - 1, ct)
+        var previous = page.PageIndex > 1 && await _storyRepository.LoadPageAsync(slotName, page.PageIndex - 1, ct)
             is Result<Core.PageSnapshot>.Success p
             ? p.Value.NarrativeText
             : null;

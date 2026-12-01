@@ -146,7 +146,7 @@ public sealed class UniverseServiceTests
     [Fact]
     public void TheBible_WithoutTheNewFields_IsUnchanged()
         => new StoryWorld("Monde", "Fantasy", "Décor").ToPromptSection()
-            .Should().Be("Monde : Monde (Fantasy)\nDécor");
+            .Should().Be("Monde : Monde (fantasy)\nDécor");
 
     [Fact]
     public void TheChoiceAgent_IsToldToHeadForTheObjective()

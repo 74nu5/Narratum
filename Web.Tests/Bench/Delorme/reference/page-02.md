@@ -5,15 +5,9 @@ Consigne : (aucune)
 ## 1 · Narrator · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 1200 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 0 à 2 notes, une par ligne, commençant par « - » : seulement si ta page prépare vraiment quelque chose pour la suite (une intention cachée d'un personnage, un indice à faire mûrir). Ce sont des idées, pas des faits : elles ne se réalisent pas dans cette page-ci, et aucune note quand rien ne se prépare. Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es un maître conteur qui écrit une narration immersive et vivante. Après ta page, écris une ligne seule « === NOTES CACHÉES === », puis 0 à 2 notes, une par ligne, commençant par « - » : seulement si ta page prépare vraiment quelque chose pour la suite (une intention cachée d'un personnage, un indice à faire mûrir). Ce sont des idées, pas des faits : elles ne se réalisent pas dans cette page-ci, et aucune note quand rien ne se prépare. Le lecteur ne les verra pas. Si la page vient de révéler un secret au lecteur, écris la note « - révélé : … ». Rien d'autre après les notes.
 ### message
-Tu es un maître conteur qui écrit le récit de « Le Cabinet Delorme (test) ».
-
-CONTEXTE :
-- Genre : Fantasy
-- Ton : Atmosphérique et prenant
-
-
+RÉCIT : « Le Cabinet Delorme (test) ».
 
 CONSIGNES D'ÉCRITURE :
 - Des détails sensoriels précis (vue, sons, odeurs, toucher)
@@ -24,12 +18,11 @@ CONSIGNES D'ÉCRITURE :
 - La voix active de préférence
 - Un récit fluide et naturel
 - Ni titre ni numéro de page : uniquement le texte du récit
-- Une page de 300 à 450 mots, qui se termine sur une phrase complète
 
 Écris une narration prenante qui fait avancer l'histoire pas à pas, en respectant les faits établis et la cohérence des personnages.
 
 BIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :
-Monde : Le Cabinet Delorme (test) (Mystery)
+Monde : Le Cabinet Delorme (test) (mystère)
 Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
 Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
 Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
@@ -51,13 +44,6 @@ Lieux :
 - Appartement de Claire — Deux pièces sous les toits de la Croix-Rousse, cuisine ouverte sur le salon, un piano droit hérité de sa mère.
 Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écris jamais dans la page) :
 - Soupçons — +1 chaque fois que Maître Delorme ment ou esquive une question de Claire. À 3, Claire confronte ouvertement Maître Delorme. (il ne baisse jamais)
-
-CHAPITRE EN COURS, PAGE PAR PAGE :
-- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
-
-La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
-
-Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
 
 PAGES RÉCENTES (texte intégral, de la plus ancienne à la plus récente — enchaîne après la dernière, ne la répète pas) :
 --- Page 1 ---
@@ -97,6 +83,8 @@ Reprends exactement là où s'arrête la page 1 — même lieu, même instant, m
 
 EN CAS DE CONFLIT ENTRE CES CONSIGNES : la consigne de l'auteur d'abord, puis le choix du joueur, puis les règles du monde, puis la continuité avec la page précédente.
 
+LONGUEUR : une page de 300 à 450 mots, qui se termine sur une phrase complète.
+
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
 
 Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 0 à 2 notes « - … », seulement sur ce que tu prépares vraiment.
@@ -104,10 +92,10 @@ Une fois la page finie, écris la ligne « === NOTES CACHÉES === » puis 0 à 2
 ## 2 · Consistency → ConsistencyReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.1 · tokens max 1000 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.
 ### message
 BIBLE DE L'UNIVERS (référence permanente) :
-Monde : Le Cabinet Delorme (test) (Mystery)
+Monde : Le Cabinet Delorme (test) (mystère)
 Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
 Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
 Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
@@ -132,11 +120,6 @@ Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écri
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
-- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
-
-La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
-
-Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
 - Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
 
 **Soupçons : 0**
@@ -201,10 +184,10 @@ IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la l
 ## 3 · Summary · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.3 · tokens max 400 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.
 ### message
 BIBLE DE L'UNIVERS (référence permanente) :
-Monde : Le Cabinet Delorme (test) (Mystery)
+Monde : Le Cabinet Delorme (test) (mystère)
 Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
 Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
 Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
@@ -229,11 +212,6 @@ Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écri
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
-- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
-
-La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
-
-Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
 - Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
 
 **Soupçons : 0**
@@ -285,10 +263,10 @@ IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la l
 ## 4 · Character → SceneUpdate · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.2 · tokens max 400 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.
 ### message
 BIBLE DE L'UNIVERS (référence permanente) :
-Monde : Le Cabinet Delorme (test) (Mystery)
+Monde : Le Cabinet Delorme (test) (mystère)
 Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
 Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
 Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
@@ -313,11 +291,6 @@ Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écri
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
-- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
-
-La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
-
-Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
 - Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
 
 **Soupçons : 0**
@@ -381,10 +354,10 @@ IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la l
 ## 5 · Character → CharacterReport · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.3 · tokens max 3000 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.
 ### message
 BIBLE DE L'UNIVERS (référence permanente) :
-Monde : Le Cabinet Delorme (test) (Mystery)
+Monde : Le Cabinet Delorme (test) (mystère)
 Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
 Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
 Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
@@ -409,11 +382,6 @@ Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écri
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
-- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
-
-La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
-
-Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
 - Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
 
 **Soupçons : 0**
@@ -487,10 +455,10 @@ IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la l
 ## 6 · Choice → ProposedChoices · lmstudio:thedrummer_cydonia-24b-v4.3@iq3_xxs
 température 0.8 · tokens max 600 · top-p 0.9 · top-k - · min-p - · répétition 1.05
 ### système
-Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle. IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien qui n'en découle.
 ### message
 BIBLE DE L'UNIVERS (référence permanente) :
-Monde : Le Cabinet Delorme (test) (Mystery)
+Monde : Le Cabinet Delorme (test) (mystère)
 Lyon, de nos jours, en novembre. Le cabinet de notaires Delorme occupe le deuxième étage d'un immeuble ancien de la presqu'île. On y entre par une seule porte, celle de l'accueil, où travaille Inès. Au fond de l'accueil, une porte capitonnée ouvre sur le bureau de Maître Delorme : fermée, elle étouffe les voix, on ne s'entend à travers que si l'on parle fort. Ambiance feutrée, dossiers, pluie sur la Saône. Une affaire occupe le cabinet : la succession d'Antoine Vasseur, ancien associé mort l'an dernier, dont le testament original a disparu du coffre.
 Style narratif à tenir : Présent de narration, phrases nettes, dialogues nombreux, ambiance feutrée.
 Point de vue : le joueur incarne Claire Morel ; raconte à la première personne : « je » est Claire Morel. On ne sait que ce que Claire Morel perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.
@@ -515,11 +483,6 @@ Compteurs (tenus par le code, qui en donne la valeur avec la scène ; ne l'écri
 
 RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
 CHAPITRE EN COURS, PAGE PAR PAGE :
-- Page 0 : Cette page est le prologue et les consignes de l'histoire. Elle présente le cadre du récit (Lyon, novembre, cabinet Delorme), les personnages principaux (Claire Morel, Paul Delorme, Hugo Delorme, Inès Barre, Hélène Morel), les lieux et les règles du monde à respecter.
-
-La page 0 expose également l'objectif de l'histoire : retrouver le testament Vasseur disparu et comprendre les raisons de sa disparition. Elle précise que Claire Morel commence sa première semaine comme associée du cabinet ce lundi 16 novembre.
-
-Rien ne se passe encore dans cette page : elle sert uniquement de cadre narratif et d'instructions pour les pages suivantes.
 - Page 1 : Maître Delorme expose à Claire et Hugo la disparition du testament original d'Antoine Vasseur, placé dans le coffre du cabinet l'an dernier après sa mort. Il demande leur aide pour enquêter discrètement avant d'alerter les autorités, expliquant qu'il préfère comprendre ce qui s'est passé avant de prévenir le greffe. Claire questionne sur la dernière vue du document, et Delorme propose de faire venir Inès pour plus de détails.
 
 **Soupçons : 0**

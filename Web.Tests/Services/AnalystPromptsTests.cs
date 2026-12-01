@@ -150,6 +150,8 @@ public sealed class AnalystPromptsTests
     public void System_IsInFrenchAndKeepsTheSafetyNet()
     {
         AnalystPrompts.System.Should().StartWith("Tu es l'analyste");
-        AnalystPrompts.System.Should().EndWith(AnalystPrompts.FrenchOnly);
+        // P2 (C14): the language order once, at the end of each message, no longer in the system prompt too.
+        AnalystPrompts.System.Should().NotContain(AnalystPrompts.FrenchOnly);
+        AnalystPrompts.Request("Contexte.", "Choix", "Consigne.").Should().EndWith(AnalystPrompts.FrenchOnly);
     }
 }

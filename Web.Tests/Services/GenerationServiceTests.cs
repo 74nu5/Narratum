@@ -886,7 +886,7 @@ public class GenerationServiceTests
         // The consistency agent checks against the characters' facts and the previous page.
         var consistency = fakeClient.Requests.First(r => AgentOf(r) == AgentType.Consistency).UserPrompt;
         consistency.Should().Contain("Livia Sombreverre : Marche pieds nus dans la cendre");
-        consistency.Should().Contain("FIN DE LA PAGE PRÉCÉDENTE :\nPrevious page");
+        consistency.Should().NotContain("FIN DE LA PAGE PRÉCÉDENTE", "page 0 is the run's technical sheet, not a page to continue (P2, C11)");
 
         // A character agent that returns nothing usable keeps the previous sheets.
         savedRoster.Should().Contain("Marche pieds nus dans la cendre");
