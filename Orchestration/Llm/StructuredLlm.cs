@@ -108,24 +108,43 @@ public static class StructuredLlm
         return end > start ? text[start..(end + 1)] : null;
     }
 
+    /// <summary>The response's metadata key that says the server stopped at the token cap.</summary>
+    public const string CutMetadataKey = "llm.cut";
+
+    /// <summary>
+    /// Whether a response stopped at its token cap: the server said so, or it used every token it
+    /// was allowed. Seen on 30/11/2026: the scene agent's JSON was cut three times in a row at
+    /// 1 200 tokens, and each retry was told « ce n'était pas un JSON valide ».
+    /// </summary>
+    public static bool WasCut(LlmResponse response, LlmRequest request)
+        => response.Metadata.TryGetValue(CutMetadataKey, out var cut) && cut is true
+           || (request.Parameters.MaxTokens > 0 && response.CompletionTokens >= request.Parameters.MaxTokens);
+
     /// <summary>
     /// Chemin par défaut : ajoute le schéma au prompt système, génère, puis parse de façon
-    /// tolérante. En cas d'échec, renforce l'instruction et retente une fois.
+    /// tolérante. En cas d'échec, renforce l'instruction et retente une fois ; une réponse coupée
+    /// par le plafond de tokens est relancée en demandant plus court.
     /// </summary>
+    /// <param name="cutBefore">The native attempt that came before was cut by the token cap.</param>
     public static async Task<Result<T>> GenerateViaPromptAsync<T>(
         ILlmClient client,
         LlmRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool cutBefore = false)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(request);
 
         var schema = BuildSchema<T>();
         var lastError = "no attempt made";
+        var cut = cutBefore;
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
-            var reinforcement = attempt == 1
+            var reinforcement = cut
+                ? "\n\nATTENTION : la réponse précédente a été coupée, elle était trop longue. " +
+                  "Réponds plus court : les listes au plus court, les passages cités en une phrase, le JSON SEUL."
+                : attempt == 1
                 ? string.Empty
                 : "\n\nATTENTION : la réponse précédente n'était pas un JSON valide. " +
                   "Réponds cette fois avec le JSON SEUL, sans aucun autre texte.";
@@ -149,11 +168,15 @@ public static class StructuredLlm
                     when TryDeserialize<T>(success.Value.Content, out var value):
                     return Result<T>.Ok(value!);
 
-                case Result<LlmResponse>.Success:
-                    lastError = "response was not valid JSON for the expected schema";
+                case Result<LlmResponse>.Success success:
+                    cut = WasCut(success.Value, structuredRequest);
+                    lastError = cut
+                        ? "response was cut by the token cap"
+                        : "response was not valid JSON for the expected schema";
                     break;
 
                 case Result<LlmResponse>.Failure failure:
+                    cut = false;
                     lastError = failure.Message;
                     break;
             }

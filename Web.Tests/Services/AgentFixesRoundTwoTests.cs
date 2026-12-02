@@ -25,7 +25,7 @@ public sealed class AgentFixesRoundTwoTests
     [InlineData("jours", 1, 1440)]
     [InlineData("parsecs", 3, StoryClock.MinPageMinutes)]
     public void TheClock_ReadsPluralAndShortUnits_AndAPageStillTakesItsTime(string unit, int amount, long expected)
-        => CharacterRegister.Apply(Input("Ilse attend."), new SceneReport(new SceneUpdate(amount, unit, null, ["Ilse Varn"]), null, null))
+        => CharacterRegister.Apply(Input("Ilse attend."), new SceneReport(new SceneUpdate(amount, unit, null, ["Ilse Varn"], TimeProof: "Ilse attend."), null, null))
             .Scene.ElapsedMinutes.Should().Be(expected);
 
     [Fact]

@@ -1,0 +1,33 @@
+@* How a universe's story moves (P3): its pace, and the counters the code keeps. *@
+
+<div class="dynamics-settings">
+    <label class="fld-label">Rythme du récit</label>
+    <select class="field" @bind="Draft.Pace">
+        <option value="@StoryDynamics.Slow">Lent : la scène prend son temps, au plus une avancée par page</option>
+        <option value="@StoryDynamics.Medium">Mesuré : une avancée par page, sans rebondissement forcé</option>
+        <option value="@StoryDynamics.Fast">Soutenu : une avancée nette ou une tension nouvelle à chaque page</option>
+    </select>
+
+    <label class="fld-label" style="margin-top:16px">Compteurs <span class="char-hint">— tenus par le code : un analyste lit chaque page selon la règle, le code compte et l'affiche sous la page ; le narrateur ne l'écrit pas</span></label>
+    @foreach (var counter in Draft.Counters)
+    {
+        <div class="counter-row">
+            <div class="counter-head">
+                <input class="field" @bind="counter.Name" placeholder="Nom (ex : Soupçons)" />
+                <input class="field counter-start" type="number" @bind="counter.Start" title="Valeur de départ" />
+                <label class="char-playable" title="Le compteur ne descend jamais">
+                    <input type="checkbox" @bind="counter.OnlyUp" /> Ne baisse jamais
+                </label>
+                <button class="btn btn-ghost btn-sm" @onclick="() => Draft.Counters.Remove(counter)">Retirer</button>
+            </div>
+            <textarea class="field" style="min-height:48px" @bind="counter.Rule"
+                      placeholder="Quand il change, et ce qui se passe à une valeur (ex : +1 chaque fois que Delorme ment ou esquive une question de Claire ; à 3, Claire le confronte ouvertement)"></textarea>
+        </div>
+    }
+    <button class="btn btn-dashed btn-sm" style="margin-top:8px" @onclick="() => Draft.Counters.Add(new CounterDraft())">+ Ajouter un compteur</button>
+</div>
+
+@code {
+    /// <summary>Gets or sets the dynamics being edited.</summary>
+    [Parameter, EditorRequired] public StoryDynamicsDraft Draft { get; set; } = new();
+}

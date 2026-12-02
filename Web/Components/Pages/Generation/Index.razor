@@ -149,7 +149,11 @@
                                 @if (ExpertMode.IsExpertModeEnabled && !_isGenerating && !string.IsNullOrWhiteSpace(_currentPageDirective))
                                 {
                                     <div class="page-directive" title="Donnée au narrateur pour cette page, hors de l'action du joueur">
-                                        <span class="eyebrow">🔒 Consigne cachée</span> @_currentPageDirective
+                                        <span class="eyebrow">🔒 Consigne cachée@(_currentPageDirectiveInfo is { Kind: not DirectiveKind.Evenement } shown ? $" · {AuthorDirective.Label(shown.Kind)}" : string.Empty)@(_currentPageDirectiveInfo?.Check is { } check ? $" · {check.Label}" : string.Empty)</span> @_currentPageDirective
+                                        @if (_currentPageDirectiveInfo?.Check?.Note is { } missing)
+                                        {
+                                            <div class="directive-check">@missing</div>
+                                        }
                                     </div>
                                 }
                             }
@@ -317,16 +321,79 @@
                     <div class="composer-hint">Un clic sur un choix la remplit, à envoyer telle quelle ou à retoucher ; un double-clic l'envoie directement.</div>
 
                     <label class="fld-label">Consigne cachée <span style="font-weight:400;color:var(--text-3)">(facultatif)</span></label>
+                    <div class="directive-kinds" role="radiogroup" aria-label="Nature de la consigne">
+                        @foreach (var kind in Enum.GetValues<DirectiveKind>())
+                        {
+                            <button type="button" class="kind-chip @(kind == _directiveKind ? "on" : null)" role="radio" aria-checked="@(kind == _directiveKind ? "true" : "false")"
+                                    title="@DirectiveHelp(kind)" disabled="@Busy" @onclick="() => SelectDirectiveKind(kind)">@AuthorDirective.Label(kind)</button>
+                        }
+                    </div>
                     <textarea class="field" style="min-height:52px" @bind="_authorDirective" @bind:event="oninput" disabled="@Busy"
-                              placeholder="Un contexte, une action cachée ou un événement que la page doit intégrer, sans l'annoncer…"></textarea>
-                    <label class="composer-keep">
-                        <input type="checkbox" @bind="_keepDirective" style="accent-color:var(--accent)" />
-                        Garder pour les pages suivantes
-                    </label>
+                              placeholder="@DirectivePlaceholder"></textarea>
+                    @if (_directiveKind == DirectiveKind.Saut)
+                    {
+                        <div class="jump-fields">
+                            <label class="jump-field">
+                                <span>Quand</span>
+                                @if (_runWorld?.Scene?.IsCalendar == true)
+                                {
+                                    <input class="field" type="datetime-local" @bind="_jumpDate" @bind:format="yyyy-MM-ddTHH:mm" disabled="@Busy" />
+                                }
+                                else
+                                {
+                                    <span class="jump-day">
+                                        <input class="field" type="number" min="1" @bind="_jumpDay" disabled="@Busy" aria-label="Jour" />
+                                        <select class="field" @bind="_jumpMoment" disabled="@Busy" aria-label="Moment de la journée">
+                                            @foreach (var moment in StoryClock.StartMoments)
+                                            {
+                                                <option value="@moment">@moment</option>
+                                            }
+                                        </select>
+                                    </span>
+                                }
+                            </label>
+                            <label class="jump-field">
+                                <span>Où</span>
+                                <select class="field" @bind="_jumpPlace" disabled="@Busy">
+                                    <option value="">Lieu inchangé</option>
+                                    @foreach (var place in _runWorld?.Locations ?? [])
+                                    {
+                                        <option value="@place.Name">@place.Name</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                    }
+                    @if (DirectiveWarning is { } directiveWarning)
+                    {
+                        <div class="composer-warning">⚠ @directiveWarning</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_authorDirective))
+                    {
+                        <label class="composer-keep" title="Les secrets marqués « quand une consigne le demande » ne sont transmis au narrateur que si cette case est cochée">
+                            <input type="checkbox" @bind="_allowsReveal" style="accent-color:var(--accent)" />
+                            Cette consigne autorise une révélation de secret
+                        </label>
+                    }
+                    @if (_directiveKind == DirectiveKind.Contexte)
+                    {
+                        <label class="composer-keep">
+                            <input type="checkbox" @bind="_keepDirective" style="accent-color:var(--accent)" />
+                            Garder pour les pages suivantes
+                        </label>
+                    }
+                    else
+                    {
+                        <div style="height:18px"></div>
+                    }
 
                     <div class="composer-actions">
                         <button class="btn btn-accent" @onclick="() => RequestGenerate(_userIntent)" disabled="@(Busy || string.IsNullOrWhiteSpace(_userIntent))">✦ Générer la suite</button>
                         <button class="btn btn-ghost" @onclick="() => RequestGenerate(AutoContinueIntent)" disabled="@Busy" title="Le récit continue sans action de votre part (la consigne cachée s'applique quand même)">↷ Continuer seul</button>
+                        @if (ExpertMode.IsExpertModeEnabled)
+                        {
+                            <button class="btn btn-quiet" @onclick="OpenPromptPreviewAsync" disabled="@(Busy || _previewing)" title="Ce que le narrateur lirait pour la page suivante, avec l'action tapée (ou « Continuer seul ») et la consigne — sans rien générer">@(_previewing ? "Aperçu…" : "👁 Aperçu du prompt")</button>
+                        }
                     </div>
                 </div>
 
@@ -667,8 +734,66 @@
     </div>
 }
 
+@* Prompt preview (expert, P6): what the narrator would read, nothing generated *@
+@if (_preview is not null && ExpertMode.IsExpertModeEnabled)
+{
+    <div class="overlay overlay-top" @onclick="() => _preview = null">
+        <div class="modal" style="max-width:860px;overflow:hidden" @onclick:stopPropagation="true">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 28px 18px;border-bottom:1px solid var(--border)">
+                <div>
+                    <div class="modal-title">Aperçu du prompt du narrateur</div>
+                    <div style="font-size:13px;color:var(--text-2);margin-top:5px;max-width:620px;line-height:1.5">Ce qu'il lirait pour la page suivante, tel quel. Rien n'est généré ; un résumé encore à faire le sera au moment d'écrire la page.</div>
+                </div>
+                <button class="icon-btn" @onclick="() => _preview = null" style="font-size:19px">×</button>
+            </div>
+            <div style="padding:16px 28px 28px;max-height:72vh;overflow:auto;display:flex;flex-direction:column;gap:9px">
+                @foreach (var warning in _preview.Warnings)
+                {
+                    <div class="composer-warning">⚠ @warning</div>
+                }
+                <div class="trace-body">@_preview.Plan</div>
+                <div class="trace-body">Contexte : @_preview.Context<br />Paramètres : @_preview.Parameters</div>
+                <details class="trace">
+                    <summary><span class="trace-name">Système</span><span class="trace-role">@_preview.System.Length caractères</span></summary>
+                    <pre class="prompt-preview">@_preview.System</pre>
+                </details>
+                <details class="trace" open>
+                    <summary><span class="trace-name">Message</span><span class="trace-role">@_preview.User.Length caractères</span></summary>
+                    <pre class="prompt-preview">@_preview.User</pre>
+                </details>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     [Parameter] public string SlotName { get; set; } = string.Empty;
+
+    private NarratorPromptPreview? _preview;
+    private bool _previewing;
+
+    /// <summary>Builds the narrator's prompt for the next page as the composer stands, without generating (P6).</summary>
+    private async Task OpenPromptPreviewAsync()
+    {
+        _previewing = true;
+        try
+        {
+            var directive = ComposedDirective();
+            _preview = await GenService.PreviewNextPromptAsync(
+                SlotName,
+                string.IsNullOrWhiteSpace(_userIntent) ? AutoContinueIntent : _userIntent,
+                _selectedModel,
+                _sampling.ToOverride(),
+                directive?.Text,
+                directive?.Kind ?? DirectiveKind.Evenement,
+                directive?.Jump,
+                directive?.AllowsReveal ?? false);
+        }
+        finally
+        {
+            _previewing = false;
+        }
+    }
 
     /// <summary>
     /// Loads the setting this run started from, and compares it to the universe as it stands now.
@@ -859,6 +984,75 @@
         => ExpertMode.IsExpertModeEnabled ? _characters : [.. _characters.Where(c => c.Met || !c.FromUniverse)];
     private string _authorDirective = string.Empty;
     private bool _keepDirective;
+    private bool _allowsReveal;
+    private DirectiveKind _directiveKind = DirectiveKind.Evenement;
+    private AuthorDirective? _currentPageDirectiveInfo;
+    private DateTime? _jumpDate;
+    private int _jumpDay = 1;
+    private string _jumpMoment = "matin";
+    private string _jumpPlace = string.Empty;
+
+    /// <summary>What each kind of directive does, for its button (étape 2 of « conception-prompts »).</summary>
+    private static string DirectiveHelp(DirectiveKind kind) => kind switch
+    {
+        DirectiveKind.Sujet => "Toute la page est cette scène : personne n'arrive, rien ne l'interrompt, seuls ceux qu'elle nomme parlent.",
+        DirectiveKind.Saut => "La page commence ailleurs ou plus tard : l'horloge et le lieu changent avant qu'elle soit écrite.",
+        DirectiveKind.Contexte => "Un état du monde qui vaut jusqu'à nouvel ordre ; c'est la seule consigne que l'on peut garder d'une page à l'autre.",
+        _ => "Quelque chose arrive au cours de la scène, sans en changer le lieu ni le moment.",
+    };
+
+    private string DirectivePlaceholder => _directiveKind switch
+    {
+        DirectiveKind.Sujet => "Ce dont toute la page parle : qui, de quoi, jusqu'où…",
+        DirectiveKind.Saut => "Ce qui a changé : « Le soir même, Claire est rentrée chez elle. Sa mère arrive. »",
+        DirectiveKind.Contexte => "Un état du monde qui dure : « Il pleut sans arrêt sur la ville »…",
+        _ => "Un événement que la page doit faire arriver, sans l'annoncer…",
+    };
+
+    private void SelectDirectiveKind(DirectiveKind kind)
+    {
+        _directiveKind = kind;
+        if (kind != DirectiveKind.Contexte)
+            _keepDirective = false;
+        if (kind != DirectiveKind.Saut)
+            return;
+
+        // A jump starts from where the story stands.
+        var settings = _runWorld?.Scene ?? SceneSettings.Default;
+        _jumpDate = StoryClock.DateAt(settings, _currentScene?.ElapsedMinutes);
+        (_jumpDay, _jumpMoment) = StoryClock.DayAndMoment(settings, _currentScene?.ElapsedMinutes);
+        _jumpPlace = string.Empty;
+    }
+
+    /// <summary>Where and when a jump lands, from its fields; null when they stay as the story stands.</summary>
+    private SceneJump? ComposedJump()
+    {
+        if (_directiveKind != DirectiveKind.Saut)
+            return null;
+
+        var settings = _runWorld?.Scene ?? SceneSettings.Default;
+        long? elapsed = null;
+        if (settings.IsCalendar)
+        {
+            if (_jumpDate is { } date && date != StoryClock.DateAt(settings, _currentScene?.ElapsedMinutes))
+                elapsed = StoryClock.ElapsedAt(settings, date);
+        }
+        else if ((_jumpDay, _jumpMoment) != StoryClock.DayAndMoment(settings, _currentScene?.ElapsedMinutes))
+        {
+            elapsed = StoryClock.ElapsedAt(settings, _jumpDay, _jumpMoment);
+        }
+
+        return new SceneJump(elapsed, string.IsNullOrWhiteSpace(_jumpPlace) ? null : _jumpPlace);
+    }
+
+    /// <summary>The directive as the composer holds it, or null.</summary>
+    private AuthorDirective? ComposedDirective() => AuthorDirective.From(_authorDirective, _directiveKind, ComposedJump(), _allowsReveal);
+
+    /// <summary>What the page's plan would warn about, shown before the page is written.</summary>
+    private string? DirectiveWarning
+        => ComposedDirective() is { } directive
+            ? PagePlanner.Build(AutoContinueIntent, _currentNarrative, directive, _currentScene ?? new SceneState(), _characters, _runWorld?.PlayedCharacter).Warnings.FirstOrDefault()
+            : null;
 
     /// A pending destructive action, shown in the confirmation modal.
     private sealed record ConfirmPrompt(string Title, string Body, string ConfirmLabel, Func<Task> Action);
@@ -1121,6 +1315,7 @@
         _editing = false;
         _currentPageIntent = string.Empty;
         _currentPageDirective = null;
+        _currentPageDirectiveInfo = null;
         _imagePromptOpen = false;
         _imagePrompt = string.Empty;
         _notice = null;
@@ -1344,12 +1539,12 @@
                 {
                     await GenService.TruncateAfterAsync(SlotName, from);
                     await LoadPageHistory();
-                    await RunGenerationAsync(intent, _authorDirective, directiveFromField: true);
+                    await RunGenerationAsync(intent, ComposedDirective(), directiveFromField: true);
                 });
             return;
         }
 
-        await RunGenerationAsync(intent, _authorDirective, directiveFromField: true);
+        await RunGenerationAsync(intent, ComposedDirective(), directiveFromField: true);
     }
 
     /// <summary>A click on a choice prepares it in the action field, to send as is or retouch first.</summary>
@@ -1374,13 +1569,13 @@
 
         var index = _currentPageIndex;
         var intent = string.IsNullOrWhiteSpace(_currentPageIntent) ? AutoContinueIntent : _currentPageIntent;
-        var directive = _currentPageDirective;
+        var directive = _currentPageDirectiveInfo;
         var following = _pageHistory.Max() - index;
 
         _confirm = new ConfirmPrompt(
             "Régénérer cette page ?",
             $"La page {index} sera réécrite à partir de la même intention"
-            + (string.IsNullOrWhiteSpace(directive) ? "." : " et de la même consigne cachée.")
+            + (directive is null ? "." : " et de la même consigne cachée.")
             + (following > 0 ? $" Les {following} page{(following > 1 ? "s" : "")} suivante{(following > 1 ? "s" : "")} seront supprimées." : string.Empty)
             + " Cette action est irréversible.",
             "Régénérer",
@@ -1571,6 +1766,7 @@
                 _currentPageModel = page.ModelUsed;
                 _currentPageIntent = page.IntentDescription;
                 _currentPageDirective = page.AuthorDirective;
+                _currentPageDirectiveInfo = page.Directive;
                 // The selector keeps the writer chosen by the author (decision D4): browsing pages
                 // must not switch it to whatever model an older page happened to use.
                 return string.Empty;
@@ -1598,6 +1794,8 @@
             parts.Add($"📍 {scene.Place}");
         if (scene.Present is { Count: > 0 } present)
             parts.Add($"👥 {string.Join(", ", present)}");
+        foreach (var (name, value) in scene.CounterValues(_runWorld?.Dynamics))
+            parts.Add($"🔢 {name} : {value}");
         return parts;
     }
 
@@ -1605,7 +1803,7 @@
     /// <param name="directive">The hidden directive for this page, if any.</param>
     /// <param name="directiveFromField">True when it comes from the composer: the field is then
     /// emptied after the page, unless the author asked to keep it.</param>
-    private async Task RunGenerationAsync(string intent, string? directive, bool directiveFromField)
+    private async Task RunGenerationAsync(string intent, AuthorDirective? directive, bool directiveFromField)
     {
         // One page at a time, whatever asked for it (a click, the opening page, a confirmation).
         if (_isGenerating)
@@ -1636,7 +1834,7 @@
             var pageSettings = ExpertMode.IsExpertModeEnabled ? _sampling.ToOverride() : null;
             await foreach (var chunk in GenService.GenerateNextPageStreamingAsync(
                 SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice, AnalystOrNull, OnProgress,
-                string.IsNullOrWhiteSpace(directive) ? null : directive))
+                directive?.Text, directive?.Kind ?? DirectiveKind.Evenement, directive?.Jump, directive?.AllowsReveal ?? false))
             {
                 _currentNarrative += chunk;
 
@@ -1664,7 +1862,11 @@
             _currentPageModel = _selectedModel; // the page just generated used this model
             _userIntent = string.Empty; // Clear input
             if (directiveFromField && !_keepDirective)
+            {
                 _authorDirective = string.Empty;
+                _directiveKind = DirectiveKind.Evenement;
+                _allowsReveal = false;
+            }
             await LoadPageHistory();    // Refresh timeline
             if (_pageHistory.Any())
                 _currentPageIndex = _pageHistory.Max();
@@ -1684,6 +1886,7 @@
                 _currentNarrative = saved.Value.NarrativeText;
                 _currentPageIntent = saved.Value.IntentDescription;
                 _currentPageDirective = saved.Value.AuthorDirective;
+                _currentPageDirectiveInfo = saved.Value.Directive;
             }
 
             // Reflect the new page count in the sidebar.

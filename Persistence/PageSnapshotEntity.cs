@@ -99,6 +99,12 @@ public record PageSnapshotEntity
     public string? AuthorDirective { get; init; }
 
     /// <summary>
+    /// Nature de la consigne cachée (événement, sujet de la page, saut, contexte permanent) et, pour
+    /// un saut, où et quand la page commence (JSON) ; rejouées si la page est régénérée.
+    /// </summary>
+    public string? SerializedDirective { get; init; }
+
+    /// <summary>
     /// État de la scène à la fin de la page (lot 7) : temps écoulé depuis le début de la partie,
     /// lieu, personnages présents (JSON). Revenir à une page rend sa scène.
     /// </summary>

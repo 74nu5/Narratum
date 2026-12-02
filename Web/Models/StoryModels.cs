@@ -1,5 +1,7 @@
 namespace Narratum.Web.Models;
 
+using Narratum.Web.Services.Prompting;
+
 /// <summary>
 /// Données collectées par le Wizard pour créer une nouvelle histoire.
 /// </summary>
@@ -19,7 +21,8 @@ public record StoryCreationRequest(
     IReadOnlyList<string>? PersonalityTraits = null,
     SceneSettings? Scene = null,
     string? NarrationPerson = null,
-    string? PlayedCharacter = null)
+    string? PlayedCharacter = null,
+    StoryDynamics? Dynamics = null)
 {
     /// <summary>
     /// Les fiches complètes quand elles sont connues (une partie d'univers), sinon celles tirées de
@@ -48,68 +51,53 @@ public record StoryWorld(
     IReadOnlyList<string>? PersonalityTraits = null,
     SceneSettings? Scene = null,
     string? NarrationPerson = null,
-    string? PlayedCharacter = null)
+    string? PlayedCharacter = null,
+    StoryDynamics? Dynamics = null)
 {
     /// <summary>Rendu lisible pour un prompt : rien n'est émis quand la bible est vide.</summary>
+    /// <remarks>
+    /// The wording is in <c>Prompts/commun/bible.prompty</c>. The played character and the person
+    /// of the story (lot 4) are in the bible, so every agent knows who « je » or « tu » is. The
+    /// characters' stable part (names, summary, description, where to find them) is here; their
+    /// state in the scene comes at the end of the narrator's prompt, page by page (lot 5).
+    /// </remarks>
     public string ToPromptSection()
-    {
-        var sb = new System.Text.StringBuilder();
-        sb.Append("Monde : ").Append(this.WorldName);
-
-        if (!string.IsNullOrWhiteSpace(this.GenreStyle))
-            sb.Append(" (").Append(this.GenreStyle).Append(')');
-
-        if (!string.IsNullOrWhiteSpace(this.WorldDescription))
-            sb.Append('\n').Append(this.WorldDescription);
-
-        if (!string.IsNullOrWhiteSpace(this.NarrativeStyle))
-            sb.Append("\nStyle narratif à tenir : ").Append(this.NarrativeStyle);
-
-        // The played character and the person of the story (lot 4): in the bible, so every agent knows
-        // who « je » or « tu » is.
-        if (Narration.PointOfView(this.PlayedCharacter, this.NarrationPerson) is { } pointOfView)
-            sb.Append('\n').Append(pointOfView);
-
-        if (!string.IsNullOrWhiteSpace(this.NarratorRules))
-            sb.Append("\nRègles du monde et consignes, à respecter impérativement :\n").Append(this.NarratorRules.Trim());
-
-        if (!string.IsNullOrWhiteSpace(this.Objective))
-            sb.Append("\nObjectif de l'histoire (le récit y tend, sans l'atteindre trop vite) : ").Append(this.Objective.Trim());
-
-        if (!string.IsNullOrWhiteSpace(this.Prologue))
-            sb.Append("\nPrologue (ce qui précède la page 1, déjà connu du lecteur) :\n").Append(this.Prologue.Trim());
-
-        var characters = (this.Characters ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Name)).ToList();
-        if (characters.Count > 0)
+        => PromptTemplates.Text("commun/bible", new()
         {
-            // Name, other names, summary, description and where to find them: the stable part. The state
-            // of the characters in the scene (appearance, personality, secret) comes at the end of the
-            // narrator's prompt, page by page (lot 5).
-            sb.Append("\nPersonnages :");
-            foreach (var c in characters)
-            {
-                sb.Append("\n- ").Append(c.Name);
-                if (c.Aliases is { Count: > 0 } aliases)
-                    sb.Append(" (aussi appelé : ").Append(string.Join(", ", aliases)).Append(')');
-                if (c.Portrait() is { Length: > 0 } portrait)
-                    sb.Append(" — ").Append(portrait);
-                if (!string.IsNullOrWhiteSpace(c.Place))
-                    sb.Append(" (se trouve : ").Append(c.Place.Trim())
-                      .Append(string.IsNullOrWhiteSpace(c.PlaceDetail) ? string.Empty : $", {c.PlaceDetail.Trim()}").Append(')');
-            }
-        }
-
-        var places = (this.Locations ?? []).Where(l => !string.IsNullOrWhiteSpace(l.Name)).ToList();
-        if (places.Count > 0)
-        {
-            sb.Append("\nLieux :");
-            foreach (var l in places)
-                sb.Append("\n- ").Append(l.Name)
-                  .Append(string.IsNullOrWhiteSpace(l.Description) ? string.Empty : $" — {l.Description}");
-        }
-
-        return sb.ToString();
-    }
+            ["monde"] = this.WorldName,
+            ["genre"] = Genres.Label(this.GenreStyle).ToLowerInvariant(),
+            ["description"] = PromptTemplates.Blank(this.WorldDescription),
+            ["style"] = PromptTemplates.Blank(this.NarrativeStyle),
+            ["pointDeVue"] = Narration.PointOfView(this.PlayedCharacter, this.NarrationPerson) ?? string.Empty,
+            ["regles"] = PromptTemplates.Trimmed(this.NarratorRules),
+            ["objectif"] = PromptTemplates.Trimmed(this.Objective),
+            ["prologue"] = PromptTemplates.Trimmed(this.Prologue),
+            ["personnages"] = PromptTemplates.List(
+                (this.Characters ?? []).Where(c => !string.IsNullOrWhiteSpace(c.Name)),
+                c => new Dictionary<string, object?>
+                {
+                    ["nom"] = c.Name,
+                    ["alias"] = PromptTemplates.List(c.Aliases, a => a),
+                    ["portrait"] = c.Portrait(),
+                    ["lieu"] = PromptTemplates.Trimmed(c.Place),
+                    ["precision"] = PromptTemplates.Trimmed(c.PlaceDetail),
+                }),
+            ["lieux"] = PromptTemplates.List(
+                (this.Locations ?? []).Where(l => !string.IsNullOrWhiteSpace(l.Name)),
+                l => new Dictionary<string, object?>
+                {
+                    ["nom"] = l.Name,
+                    ["description"] = PromptTemplates.Blank(l.Description),
+                }),
+            ["compteurs"] = PromptTemplates.List(
+                this.Dynamics?.NamedCounters,
+                c => new Dictionary<string, object?>
+                {
+                    ["nom"] = c.Name,
+                    ["regle"] = PromptTemplates.Trimmed(c.Rule),
+                    ["baisse"] = !c.OnlyUp,
+                }),
+        });
 
     /// <summary>The bible as discrete statements, for the consistency agent's fact list.</summary>
     public IEnumerable<string> ToFacts()
@@ -152,14 +140,15 @@ public record UniverseInfo(
     IReadOnlyList<string>? AppearanceFields = null,
     IReadOnlyList<string>? PersonalityTraits = null,
     SceneSettings? Scene = null,
-    string? NarrationPerson = null)
+    string? NarrationPerson = null,
+    StoryDynamics? Dynamics = null)
 {
     /// <summary>La bible telle qu'elle est injectée dans les prompts.</summary>
     public StoryWorld ToWorld()
         => new(
             this.Name, this.GenreStyle, this.Description, this.NarrativeStyle, this.Characters, this.Locations,
             this.Prologue, this.Objective, this.NarratorRules, this.AppearanceFields, this.PersonalityTraits, this.Scene,
-            this.NarrationPerson);
+            this.NarrationPerson, Dynamics: this.Dynamics);
 
     /// <summary>The characters a run may be played as.</summary>
     public IReadOnlyList<WorldCharacter> Playable => [.. this.Characters.Where(c => c.Playable && !string.IsNullOrWhiteSpace(c.Name))];
@@ -179,6 +168,7 @@ public record UniverseInfo(
 /// <param name="Secret">Ce que le narrateur sait et le joueur non.</param>
 /// <param name="Personality">La personnalité de départ : trait → score de 0 à 100.</param>
 /// <param name="Appearance">L'apparence de départ : champ → texte.</param>
+/// <param name="SecretPolicy">Jusqu'où le narrateur peut aller avec le secret (P3).</param>
 public record WorldCharacter(
     string Name,
     string? Description = null,
@@ -189,7 +179,8 @@ public record WorldCharacter(
     string? PlaceDetail = null,
     string? Secret = null,
     IReadOnlyDictionary<string, int>? Personality = null,
-    IReadOnlyDictionary<string, string>? Appearance = null)
+    IReadOnlyDictionary<string, string>? Appearance = null,
+    Narratum.Orchestration.Models.SecretPolicy SecretPolicy = Narratum.Orchestration.Models.SecretPolicy.ParIndices)
 {
     /// <summary>Le résumé puis la description, pour la bible : « Apprentie. Myope, gants de laine. ».</summary>
     public string Portrait()

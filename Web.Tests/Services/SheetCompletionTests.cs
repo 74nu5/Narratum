@@ -30,12 +30,25 @@ public sealed class SheetCompletionTests
             .Select(c => c.Name).Should().Equal("Ilse Varn", "Le Maître");
 
     [Fact]
-    public void NeedingCompletion_Later_TakesOnlyTheCharactersJustMet()
+    public void NeedingCompletion_Later_TakesOnlyTheCharactersJustMet_InTheScene()
     {
         var newcomer = Master with { Name = "Garde", Met = true };
+        var takenOff = Ilse with { History = [new RegisterChange(3, "apparence", "chaussures", "bottes", null, Proof: "Elle retire ses bottes.")] };
 
-        CharacterRegister.NeedingCompletion([Master, Full, Ilse, newcomer], [Master, Full, Ilse], 4, Traits, Fields, [], null)
+        CharacterRegister.NeedingCompletion([Master, Full, takenOff, newcomer], [Master, Full, takenOff], 4, Traits, Fields, ["Garde", "Ilse Varn"], null)
             .Select(c => c.Name).Should().Equal(["Garde"], "Ilse, met before, keeps a value emptied since");
+        CharacterRegister.NeedingCompletion([newcomer], [], 4, Traits, Fields, [], null)
+            .Should().BeEmpty("only named, not in the scene: nothing to dress yet");
+    }
+
+    [Fact]
+    public void NeedingCompletion_TakesSomeoneOnlyNamedBefore_WhenTheyFirstComeIntoTheScene()
+    {
+        // The live bench of 01/12/2026: heirs named in a conversation were dressed from nothing.
+        var namedBefore = Master with { Name = "Sophie Vasseur", Met = true };
+
+        CharacterRegister.NeedingCompletion([namedBefore], [namedBefore], 7, Traits, Fields, ["Sophie Vasseur"], null)
+            .Select(c => c.Name).Should().Equal("Sophie Vasseur");
     }
 
     [Fact]

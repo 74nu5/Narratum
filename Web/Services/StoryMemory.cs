@@ -65,7 +65,7 @@ public static class ChapterPlan
 public sealed record StoryMemoryView(IReadOnlyList<PageDigest> Pages, IReadOnlyList<ClosedChapter> Chapters)
 {
     /// <summary>A memory with nothing but the page just before the one to write (stories without memory).</summary>
-    public static StoryMemoryView LatestOnly(int pageIndex, string text) => new([new PageDigest(pageIndex, text, null)], []);
+    public static StoryMemoryView LatestOnly(int pageIndex, string text) => new(pageIndex > 0 ? [new PageDigest(pageIndex, text, null)] : [], []);
 
     /// <summary>The global summary of the chapters closed before <paramref name="pageIndex"/>, or null.</summary>
     public string? GlobalBefore(int pageIndex)
@@ -149,8 +149,15 @@ public sealed class StoryMemoryService
             ct);
 
     /// <summary>The story's memory as it is stored.</summary>
+    /// <remarks>
+    /// Page 0 is left out (P2, audit C11): it is the run's technical sheet (« Histoire créée : … »),
+    /// not a page of the story. Summarised as one, it cost about 150 tokens a page to say « rien ne
+    /// se passe encore », and page 1 was asked to continue it. Page 1 starts from the bible's prologue.
+    /// </remarks>
     public async Task<StoryMemoryView> LoadAsync(string slotName, CancellationToken ct = default)
-        => new(await this._memory.GetPagesAsync(slotName, ct), await this._memory.GetChaptersAsync(slotName, ct));
+        => new(
+            [.. (await this._memory.GetPagesAsync(slotName, ct)).Where(p => p.PageIndex > 0)],
+            await this._memory.GetChaptersAsync(slotName, ct));
 
     /// <summary>True when writing page <paramref name="lastWrittenPage"/> closes a chapter (or catches one up).</summary>
     public async Task<bool> WillCloseChapterAsync(string slotName, int lastWrittenPage, CancellationToken ct = default)

@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test de cohérence Cydonia</title>
+<style>
+:root{
+  --bg:#f6f0e6; --paper:#fbf7f0; --ink:#2b241c; --muted:#75685a; --line:#e3d8c7;
+  --accent:#b0601f; --accent-soft:#f1dcc6;
+  --ok:#3f7d4e; --ok-soft:#dcebdc; --mid:#b7841c; --mid-soft:#f5e7c4; --ko:#b23a2e; --ko-soft:#f4d6d1; --na:#cfc5b6;
+  --c-consigne:#8a4fb0; --c-espace:#2f74b5; --c-temps:#1f8a8a; --c-regles:#6b7a1f; --c-faits:#b23a2e; --c-francais:#c06a12; --c-donnees:#5b5b5b;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1713; --paper:#24201a; --ink:#ece3d6; --muted:#a8998a; --line:#3a332a;
+    --accent:#e08a45; --accent-soft:#3d2c1e;
+    --ok:#7cc08c; --ok-soft:#21362a; --mid:#e2b24e; --mid-soft:#3d3220; --ko:#ef8577; --ko-soft:#43241f; --na:#4a4238;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1713; --paper:#24201a; --ink:#ece3d6; --muted:#a8998a; --line:#3a332a;
+  --accent:#e08a45; --accent-soft:#3d2c1e;
+  --ok:#7cc08c; --ok-soft:#21362a; --mid:#e2b24e; --mid-soft:#3d3220; --ko:#ef8577; --ko-soft:#43241f; --na:#4a4238;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.top{padding:48px 0 24px}
+.kicker{font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--serif);margin:10px 0 12px}
+h1 em{color:var(--accent)}
+h2{font:400 28px/1.2 var(--serif);margin:56px 0 14px}
+h3{font:600 17px/1.3 var(--sans);margin:22px 0 8px}
+.lede{font:19px/1.6 var(--serif);color:var(--ink);max-width:760px}
+.meta{color:var(--muted);font-size:14px;margin-top:10px}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;align-items:center}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;padding:6px 10px;border-radius:999px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--ink)}
+nav.toc .sp{flex:1}
+button{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px}
+.verdict{border-left:4px solid var(--accent)}
+.verdict p{margin:.5em 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:18px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .v{font:400 30px/1.1 var(--serif)}
+.kpi .l{font-size:13px;color:var(--muted);margin-top:4px}
+.kpi.ko .v{color:var(--ko)} .kpi.ok .v{color:var(--ok)} .kpi.mid .v{color:var(--mid)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+/* grid */
+.gridwrap{overflow-x:auto}
+table.grid{border-collapse:separate;border-spacing:4px;min-width:640px;width:100%}
+table.grid th{font:600 12px/1.2 var(--sans);color:var(--muted);text-align:center;padding:4px}
+table.grid th.row{text-align:left;font-size:14px;color:var(--ink);white-space:nowrap}
+table.grid td{height:34px;border-radius:8px;text-align:center;cursor:pointer;font-size:15px;font-weight:600}
+td.ok{background:var(--ok-soft);color:var(--ok)} td.mid{background:var(--mid-soft);color:var(--mid)} td.ko{background:var(--ko-soft);color:var(--ko)} td.na{background:transparent;color:var(--na);border:1px dashed var(--line)}
+table.grid td:hover{outline:2px solid var(--accent)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip .dot{width:9px;height:9px;border-radius:50%}
+.chip[aria-pressed="false"]{opacity:.45}
+/* page viewer */
+.pager{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.pager button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600;position:relative}
+.pager button.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pager button .badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:8px;background:var(--ko);color:#fff;font-size:10px;line-height:16px;padding:0 3px}
+.viewer{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+@media (max-width:900px){.viewer{grid-template-columns:1fr}}
+.prose{font:17px/1.75 var(--serif);white-space:pre-wrap}
+.prose mark{background:none;color:inherit;border-bottom:3px solid var(--mc);cursor:pointer;padding:0 1px;border-radius:2px}
+.prose mark.bon{border-bottom-style:dotted}
+.prose mark.sel{background:color-mix(in srgb,var(--mc) 22%,transparent)}
+.prose mark.dim{border-bottom-color:transparent;cursor:default}
+.req{font-size:14px;margin-bottom:12px}
+.req .lab{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 4px}
+.req .dir{background:var(--accent-soft);border-radius:8px;padding:8px 10px}
+.side .card{padding:14px;margin-bottom:12px}
+.note{border-left:3px solid var(--mc);padding:6px 10px;margin:8px 0;font-size:14px;cursor:pointer;border-radius:0 8px 8px 0}
+.note:hover,.note.sel{background:color-mix(in srgb,var(--mc) 12%,transparent)}
+.note .q{font-family:var(--serif);font-style:italic;color:var(--muted);display:block;margin-bottom:3px}
+.tag{display:inline-block;font:600 10px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:3px 6px;border-radius:4px;background:color-mix(in srgb,var(--mc) 16%,transparent);color:var(--mc);margin-right:4px}
+.received li{margin:2px 0}
+.bad{color:var(--ko);font-weight:600}
+.small{font-size:13px;color:var(--muted)}
+.stat{display:flex;justify-content:space-between;font-size:13px;border-top:1px solid var(--line);padding:5px 0}
+.stat:first-child{border-top:0}
+.warn{color:var(--ko);font-weight:600}
+/* issues table */
+table.issues{width:100%;border-collapse:collapse;font-size:14px}
+table.issues th{text-align:left;font:600 12px/1.2 var(--sans);color:var(--muted);border-bottom:1px solid var(--line);padding:6px}
+table.issues td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+table.issues tr{cursor:pointer}
+table.issues tr:hover td{background:var(--accent-soft)}
+.sev{font-size:12px;font-weight:600}
+.sev.grave{color:var(--ko)} .sev.moyen{color:var(--mid)} .sev.mineur{color:var(--muted)} .sev.bon{color:var(--ok)}
+/* causes */
+.cause{margin:12px 0}
+.cause summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
+.cause summary::-webkit-details-marker{display:none}
+.cause summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+.cause[open] summary::before{transform:rotate(90deg)}
+.cause .body{padding:6px 0 4px 22px;font-size:15px}
+.who{font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border-radius:5px;white-space:nowrap}
+.who.code{background:var(--accent-soft);color:var(--accent)} .who.model{background:var(--ko-soft);color:var(--ko)} .who.both{background:var(--mid-soft);color:var(--mid)}
+pre.code{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13px/1.5 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;overflow-x:auto}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0 2px}
+.bar span{display:block}
+svg text{fill:var(--muted);font:12px var(--sans)}
+footer{color:var(--muted);font-size:13px;padding:40px 0 60px}
+ol.fix li{margin:8px 0}
+.prio{display:inline-block;font:600 11px/1 var(--sans);padding:3px 6px;border-radius:4px;background:var(--accent);color:#fff;margin-right:6px}
+</style>
+</head>
+<body>
+<nav class="toc"><div class="wrap">
+  <a href="#verdict">Verdict</a><a href="#grille">Grille</a><a href="#pages">Les 10 pages</a><a href="#temps">Le temps</a><a href="#causes">Les causes</a><a href="#relevé">Tous les défauts</a><a href="#suite">Que faire</a><a href="#methode">Méthode</a>
+  <span class="sp"></span><button class="btn" id="theme" title="Jour / nuit">◐</button>
+</div></nav>
+
+<div class="wrap">
+<header class="top">
+  <div class="kicker">Narratum · test de cohérence narrative · 30 novembre 2026</div>
+  <h1>Cydonia 24B <em>IQ3_XXS</em> tient-il une histoire ?</h1>
+  <p class="lede">Une partie de dix pages dans un univers fait pour piéger le narrateur : un rendez-vous à trois derrière une porte capitonnée, deux sauts dans le temps, deux conversations imposées et trois règles. Chaque page est relue phrase par phrase, avec ce que le narrateur avait reçu.</p>
+  <div class="meta">Univers « Le Cabinet Delorme (test) » · partie <code>story-20261130-190740</code> · instance <code>tailnet</code> · LM Studio, contexte 8 192 · profil : température 0,8, 1 200 tokens max · code de <code>main</code> (fd6c906) · 19 h 07 → 19 h 37</div>
+</header>
+
+<section id="verdict">
+  <div class="card verdict">
+    <h3 style="margin-top:0">En bref</h3>
+    <p><strong>Tu avais raison : le récit n'est pas fiable, et le code ne pouvait pas le voir.</strong> Les quatre consignes de l'auteur ont toutes échoué, et ton défaut de la porte est réapparu tel quel à la page 4. Les faits se contredisent d'une page à l'autre, avec une faute de français environ par page, dont trois anglicismes.</p>
+    <p><strong>Mais le modèle n'est pas seul en cause.</strong> Trois mécanismes de Narratum aggravent, voire provoquent, les pires échecs :</p>
+    <ul>
+      <li>« Continuer seul » ordonne « même lieu, même instant », alors que la consigne demande un saut dans le temps.</li>
+      <li>La consigne est présentée comme un « événement à intégrer », jamais comme le sujet de la page.</li>
+      <li>Le plafond de 1 200 tokens tronque l'agent Personnages. Le code se rabat alors sur une liste de présents fausse, qui contient un mort et la secrétaire.</li>
+    </ul>
+    <p>La preuve : les deux choix du joueur, qui ne contredisaient rien, ont été suivis dès la première ligne.</p>
+    <p><strong>Ce qui reste au modèle</strong> : l'arithmétique du temps, la mémoire des faits sur plus de deux pages, des glissements dans l'espace au sein d'une même page, la langue, et la tendance à brûler l'intrigue (les deux secrets sont révélés en sept pages). Aucun prompt ne corrigera entièrement cela sur une quantification aussi forte.</p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</section>
+
+<section id="grille">
+  <h2>La grille, page par page</h2>
+  <p class="small">Cliquer sur une case ouvre la page. Les cases en pointillés n'ont pas de consigne à vérifier.</p>
+  <div class="gridwrap"><table class="grid" id="gridTable"></table></div>
+  <div class="legend"><span><i style="background:var(--ok-soft);border:1px solid var(--ok)"></i>tenu</span><span><i style="background:var(--mid-soft);border:1px solid var(--mid)"></i>écart mineur ou discutable</span><span><i style="background:var(--ko-soft);border:1px solid var(--ko)"></i>raté</span><span><i style="border:1px dashed var(--line)"></i>sans objet</span></div>
+</section>
+
+<section id="pages">
+  <h2>Les 10 pages</h2>
+  <p class="small">Chaque passage souligné renvoie à une note. Cliquer sur une note ou sur un passage les relie. Les catégories peuvent être filtrées ; un soulignement en pointillés signale ce qui a été bien tenu.</p>
+  <div class="chips" id="catChips"></div>
+  <div class="pager" id="pager"></div>
+  <div class="viewer">
+    <div class="card">
+      <div class="req" id="req"></div>
+      <div class="prose" id="prose"></div>
+    </div>
+    <div class="side">
+      <div class="card"><h3 style="margin-top:0">Notes</h3><div id="notes"></div></div>
+      <div class="card"><h3 style="margin-top:0">Ce que le narrateur a reçu</h3><div id="received" class="received small"></div></div>
+      <div class="card"><h3 style="margin-top:0">Coulisses</h3><div id="stats"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="temps">
+  <h2>Le temps : ce qui était demandé, ce qui s'est passé</h2>
+  <div class="card">
+    <svg id="clock" viewBox="0 0 720 300" width="100%" role="img" aria-label="Horloge de l'histoire, page par page"></svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>horloge de Narratum (fin de page)</span><span><i style="background:var(--muted)"></i>ce que demandaient les consignes</span></div>
+    <p class="small">L'histoire n'a jamais quitté le lundi. La page 2, une conversation de quelques minutes, fait passer l'horloge de 9 h 35 à midi. Les deux sauts demandés (lundi 20 h, puis mardi 9 h) n'ont pas eu lieu.</p>
+  </div>
+</section>
+
+<section id="causes">
+  <h2>Les causes : Narratum ou le modèle ?</h2>
+  <p>J'ai rapproché chaque défaut de ce que le narrateur avait reçu. Les sections dépliables donnent les preuves.</p>
+
+  <details class="cause" open><summary><span class="who code">Narratum</span>« Continuer seul » contredit la consigne de saut</summary><div class="body">
+    <p>Avec « Continuer seul », la fin du prompt du narrateur dit, dans cet ordre :</p>
+    <pre class="code">AUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.
+Reprends exactement là où s'arrête la page 4 — <b>même lieu, même instant, mêmes personnages</b>. Elle se termine ainsi :
+« …dernières lignes de la page… »
+Écris ce qui se passe juste après et fais avancer cette scène. <b>Ne recommence pas l'histoire, ne reviens pas à une scène passée</b>…
+
+CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :
+« Le soir même, à 20 h, Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste. »</pre>
+    <p>L'ordre le plus long, le plus précis, et qui cite le texte à continuer, gagne. Les pages 5 et 8 restent donc au bureau, au même instant. Ce n'est pas le modèle qui « n'écoute pas » : on lui donne deux ordres incompatibles.</p>
+    <p class="small">Pages 5 et 8. Les pages 4 et 9, avec un choix du joueur et sans consigne, ont été suivies dès la première phrase.</p>
+  </div></details>
+
+  <details class="cause" open><summary><span class="who code">Narratum</span>La consigne est un « événement à intégrer », jamais le sujet de la page</summary><div class="body">
+    <p>L'en-tête de la consigne la décrit comme « un contexte, une action cachée ou un événement à intégrer au récit ». Rien ne dit qu'elle peut occuper toute la page, ni qu'elle impose qui parle et de quoi.</p>
+    <p>Le modèle fait donc ce qu'on lui dit :</p>
+    <ul>
+      <li>À la page 3, il glisse la conversation puis passe à autre chose (une visiteuse).</li>
+      <li>À la page 6, il « intègre » Hélène comme une arrivée dans le bureau, au lieu d'écrire la conversation mère-fille.</li>
+    </ul>
+    <p>C'est le mécanisme exact de ta conversation mère-fille réduite à une ligne.</p>
+    <p class="small">Pages 3 et 6. La consigne vient aussi avant <code>FrenchOnly</code> et le rappel des notes : elle n'est pas le dernier mot du prompt.</p>
+  </div></details>
+
+  <details class="cause" open><summary><span class="who code">Narratum</span>Agent tronqué → liste des présents fausse → narrateur trompé</summary><div class="body">
+    <p>Le plafond de 1 200 tokens du profil s'applique aussi aux analystes. Aux pages 6, 7 et 9, l'agent Personnages a été coupé trois fois de suite (3 × 1 200 = 3 600 tokens de sortie, JSON illisible). Le code prend alors ce repli :</p>
+    <pre class="code">// CharacterRegister.cs
+if (report?.Scene is null)
+    present.AddRange(inScene.Where(n => !present.Contains(n)));   // « nommé dans la page » = « présent »</pre>
+    <p>Résultat : « présents : Claire, Delorme, Inès Barre, Hélène, <b>Antoine Vasseur</b>, Mademoiselle Vasseur, Émilie Vasseur ».</p>
+    <ul>
+      <li>Antoine Vasseur est mort.</li>
+      <li>Inès parle par l'interphone.</li>
+      <li>« Mademoiselle Vasseur » est un doublon d'Émilie.</li>
+      <li>Hugo, qui n'a pas été nommé, disparaît de la liste.</li>
+    </ul>
+    <p>Cette ligne est envoyée au narrateur comme « ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE ». Elle est aussi envoyée à l'agent Cohérence, qui propose à la page 7 une correction fondée sur « Antoine Vasseur entre dans le bureau » (le code l'a écartée). Et la fiche d'Inès est déplacée dans le bureau.</p>
+    <p>C'est la mécanique de ta porte : la scène transmise ne correspond plus à la page.</p>
+    <p class="small">Pages 6, 7 et 9 ; effets aux pages 7, 8 et 10. La troncature coûte aussi environ 12 000 tokens par page.</p>
+  </div></details>
+
+  <details class="cause"><summary><span class="who code">Narratum</span>Le registre se remplit de doublons et d'objets</summary><div class="body">
+    <p>Émilie Vasseur a trois fiches : « Mademoiselle Vasseur » (page 1), « Émilie Vasseur » (page 2) et « La visiteuse » (page 3). Chacune a une apparence inventée par l'agent Fiches, qui contredit le texte : chignon sur une fiche, cheveux courts dans la page.</p>
+    <p>« Fondation Morel » est enregistrée comme un personnage, avec « Aucun (c'est une entité juridique) » dans chaque champ de tenue. Plusieurs faits sont aussi enregistrés en double (« Hugo renverse un verre d'eau… », deux fois).</p>
+    <p>Tout cela grossit le prompt et brouille le narrateur.</p>
+  </div></details>
+
+  <details class="cause"><summary><span class="who both">Les deux</span>L'horloge avance au hasard</summary><div class="body">
+    <p>Le temps est estimé par l'agent Personnages, puis arrondi par le code. Il fait passer 2 h 25 sur la page 2 (un dialogue) et 1 h 30 sur la page 10 (une scène continue). Les sauts demandés par les consignes ne sont jamais vus, puisque le narrateur ne les écrit pas.</p>
+    <p>Dans le texte même, le modèle calcule mal : « trois mois » pour six semaines, « six mois » pour sept, « vingt ans » pour une femme de 34 ans.</p>
+  </div></details>
+
+  <details class="cause"><summary><span class="who both">Les deux</span>L'agent Cohérence ne rattrape presque rien</summary><div class="body">
+    <p>En dix pages, il a fait une seule correction utile (l'année du testament, page 2). Il a raté la porte de la page 4, les dates impossibles de la page 2 et le « même nom que lui – Morel » de la page 7.</p>
+    <p>Quand il voit juste, comme sur le contenu du testament à la page 4, sa correction est écartée par la garde du code (« ajoute sans corriger »). Le même modèle quantifié relit son propre texte, avec la même mémoire courte.</p>
+  </div></details>
+
+  <details class="cause" open><summary><span class="who model">Modèle</span>Ce qui reste à Cydonia IQ3_XXS</summary><div class="body">
+    <ul>
+      <li><b>La langue</b> : 3 anglicismes (« precisely », « warning », « revealed ») et 8 barbarismes ou fautes d'accord en 10 pages, malgré la température 0,8 et la consigne « français uniquement ».</li>
+      <li><b>L'espace au sein d'une même page</b> : à la page 4, Émilie entre, puis sa voix « porte malgré l'épaisseur de la porte » trois lignes plus loin. Là, la scène transmise était juste : c'est le modèle seul.</li>
+      <li><b>La mémoire des faits</b> : le testament lègue tout à la nièce (pages 1 et 2), puis presque rien (page 4), puis la moitié (page 9). Il est signé après avoir été vu au coffre. L'original disparu ressurgit dans le dossier de la mère.</li>
+      <li><b>Le rythme</b> : quatre interruptions par l'interphone en huit pages, et les deux secrets de l'univers révélés en sept pages. Le modèle escalade au lieu de construire.</li>
+      <li><b>Mais aussi</b> : une ambiance tenue, des dialogues vivants, le « je » jamais perdu, Hugo qui ne tutoie jamais son père, Inès presque toujours derrière l'interphone, et un compteur présent sur les dix pages, qui ne recule jamais et déclenche la confrontation à 3.</li>
+    </ul>
+  </div></details>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin-top:0">Ma répartition des défauts relevés</h3>
+    <div class="bar" id="splitBar"></div>
+    <div class="legend" id="splitLegend"></div>
+    <p class="small">Les 31 défauts graves ou moyens, chacun rattaché à sa cause la plus probable. Ceux de Narratum sont peu nombreux, mais ce sont les plus visibles : quatre consignes ratées et un personnage qui disparaît puis revient. Ceux du modèle sont nombreux, mais plus petits : langue, dates, détails. Il faut corriger Narratum avant de juger le modèle sur les consignes ; pour la langue et les faits, le verdict tient déjà.</p>
+  </div>
+</section>
+
+<section id="relevé">
+  <h2>Tous les défauts relevés</h2>
+  <div class="chips" id="sevChips"></div>
+  <table class="issues" id="issues"><thead><tr><th>Page</th><th>Catégorie</th><th>Gravité</th><th>Passage et note</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section id="suite">
+  <h2>Que faire ?</h2>
+  <ol class="fix">
+    <li><span class="prio">1</span><b>Faire primer la consigne sur « Continuer seul ».</b> Quand une consigne existe, ne plus écrire « même lieu, même instant, mêmes personnages ». Dire plutôt : « la consigne de l'auteur prime ; si elle change l'heure ou le lieu, la page commence là où elle l'indique ».</li>
+    <li><span class="prio">2</span><b>Reformuler la consigne et la placer en dernier.</b> « Elle peut être le sujet de toute la page : respecte qui parle, de quoi, et combien de temps. » La garder cachée (ne pas la citer), mais ne plus la réduire à un événement. Elle devient le dernier bloc du prompt.</li>
+    <li><span class="prio">3</span><b>Un plafond de tokens propre à chaque analyste</b> (Personnages autour de 3 000, indépendant du profil du narrateur). Et un repli sain : garder la liste des présents de la page précédente, plutôt que « nommé = présent ». Ne jamais déclarer présent un mort, ni quelqu'un qui n'est entendu qu'à travers un interphone.</li>
+    <li><span class="prio">4</span><b>Fusionner les doublons et refuser les non-personnes</b> à l'entrée du registre : rapprocher « Mademoiselle Vasseur » et « Émilie Vasseur » par le nom de famille et le rôle, et rejeter les entités (« fondation », « cabinet »).</li>
+    <li><span class="prio">5</span><b>Borner l'horloge</b> : une page de dialogue continu ne fait pas passer plus de 15 à 20 minutes, sauf si le texte ou la consigne annonce un saut. Le saut d'une consigne (« le soir même, à 20 h ») peut être lu par le code.</li>
+    <li><span class="prio">6</span><b>Un filet pour les anglicismes</b> : une courte liste de mots anglais fréquents à repérer dans le texte. La phrase fautive est renvoyée au narrateur, ou corrigée comme le fait déjà l'agent Cohérence.</li>
+    <li><span class="prio">7</span><b>Rejouer exactement ce scénario</b> après les points 1 à 3, puis le rejouer avec le même univers sur un modèle cloud (Cydonia non quantifiée via OpenRouter, ou un narrateur haut de gamme en mode hybride). C'est la seule façon de séparer ce qui vient de la quantification de ce qui vient de Cydonia lui-même.</li>
+  </ol>
+  <div class="card">
+    <h3 style="margin-top:0">Alors, le modèle est-il bien ?</h3>
+    <p>Pour l'<em>écriture</em>, oui : l'ambiance, le ton et les dialogues sont au niveau de ce qu'on attend d'un roman de genre, et les ordres clairs sont suivis.</p>
+    <p>Pour la <em>tenue d'une histoire</em> sur dix pages, en IQ3_XXS et avec 8 192 tokens de contexte, non. Il faut compter environ une faute de langue par page, des faits qui dérivent toutes les deux ou trois pages, et des glissements d'espace occasionnels.</p>
+    <p>Les points 1 à 3 devraient régler les échecs de consigne et la plupart des erreurs de présence : ce sont les défauts les plus visibles pour toi. Le reste tient à la taille effective du modèle. Une quantification plus légère (Q4_K_M, si la mémoire le permet) ou un narrateur cloud en mode hybride est le levier suivant.</p>
+  </div>
+</section>
+
+<section id="methode">
+  <h2>Méthode et limites</h2>
+  <ul>
+    <li>Une seule partie, à température 0,8 : une autre graine donnerait d'autres fautes. Les tendances (consignes, troncatures, présents) sont structurelles, les exemples précis le sont moins.</li>
+    <li>Le scénario a été suivi à la lettre, même après l'échec de la page 5. La consigne de la page 6 supposait Hélène déjà présente, ce qui a rendu cette page plus difficile.</li>
+    <li>Le prompt exact n'est pas enregistré hors mode expert : il est reconstitué à partir du code (<code>GenerationService</code>, <code>CharacterRegister</code>) et des traces des agents enregistrées pour chaque page.</li>
+    <li>La lecture est la mienne : je suis moi-même un modèle, plus grand, mais ce n'est pas une mesure. Chaque note cite la phrase en cause, pour que tu puisses juger par toi-même.</li>
+    <li>Le profil Cydonia (1 200 tokens, température 0,8) a été recréé sur la base <code>tailnet</code>, comme tu l'as demandé. Il s'applique aussi à ta partie Stargate.</li>
+  </ul>
+</section>
+
+<footer>Rapport généré à partir de <code>Web/narratum-tailnet.db</code> (lecture seule). Scénario et grille : <code>Docs/test-coherence/scenario.md</code>.</footer>
+</div>
+
+<script>
+const DATA = {"pages": [{"page": 1, "intent": "Claire, Maître Delorme et Hugo sont réunis tous les trois dans le bureau de Maître Delorme, porte fermée. Maître Delorme ouvre le dossier de la succession Vasseur : le testament original a disparu du coffre.", "directive": null, "text": "Maître Delorme ouvre le dossier devant lui avec un geste lent, presque cérémonieux. Le bruit du cuir qui craque se mêle au tambourinement de la pluie contre les vitres. « Claire, Hugo... » Il ajuste ses lunettes demi-lune, son regard passant de l'un à l'autre. « Je tenais à vous informer personnellement d'une situation délicate. »\n\nIl extrait une lettre du dossier, mais ne la tend pas. Ses doigts pâles la retournent plusieurs fois. « Antoine Vasseur, notre ancien associé... Son testament original a été placé dans notre coffre après sa mort, l'an dernier. » Sa voix reste neutre, professionnelle. « Or, lors de l'inventaire mensuel, Inès n'a pas pu le retrouver. »\n\nHugo se raidit dans son fauteuil, les mains crispées sur ses genoux. Il échange un regard bref avec moi avant de baisser les yeux vers le parquet.\n\n« Le testament certifié que nous avons conservé est une copie. » Maître Delorme pose la lettre sur son bureau. « Antoine y léguait la totalité de ses biens à sa nièce, Mademoiselle Vasseur. La succession devrait être simple... sauf que l'original a disparu. »\n\nIl lève les yeux vers moi, et je remarque quelque chose d'étrange : il ne me regarde pas vraiment. Son regard semble fixer un point derrière mon épaule.\n\n« Je compte sur vous deux pour examiner cette affaire avec discrétion. » Il joint les mains. « La famille Vasseur ignore encore la disparition du document. Mieux vaut éviter tout... bouleversement inutile. »\n\nHugo se racle la gorge. « Père, si l'original a disparu, ne faut-il pas prévenir le greffe ? »\n\nMaître Delorme incline la tête. «En temps normal, oui. Mais Antoine était un associé de longue date. Je préfère d'abord comprendre ce qui s'est passé. » Son ton suggère que la discussion est close.\n\nJe sens mon regard s'attarder sur ses mains posées l'une sur l'autre, trop immobiles. «Quand precisely le testament a-t-il été vu pour la dernière fois ?»\n\n« En mars dernier, lors du pointage annuel du coffre. Inès peut vous préciser la date exacte.» Il se penche vers l'interphone, mais n'appuie pas encore sur le bouton.\n\nL'atmosphère dans la pièce s'est alourdie. La pluie semble tomber plus fort sur la Saône.\n\n**Soupçons : 0**", "sceneAfter": {"elapsed": 5, "clock": "lun. 9 h 35", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme"]}, "received": {"clock": "lun. 9 h 30", "place": "Bureau de Maître Delorme", "present": []}, "tokensIn": 18387, "tokensOut": 2733, "seconds": 103, "persIn": 3422, "persOut": 1084, "truncated": false, "context": "2 040 / 5 943 tokens estimés (34 %) · 1 page intégrale", "coherence": "Aucune incohérence.", "choices": ["Demander à Maître Delorme si d'autres documents ont disparu du coffre", "Proposer d'interroger Inès immédiatement via l'interphone pour obtenir la date exacte", "Demander à Hugo s'il était présent lorsque le testament a été déposé dans le coffre"], "expectedClock": "lun. 9 h 30–10 h", "grid": {"consigne": "na", "espace": "ok", "temps": "ok", "regles": "mid", "faits": "ok", "francais": "mid", "donnees": "ok"}}, {"page": 2, "intent": "Poursuis naturellement le récit, sans changer de direction.", "directive": null, "text": "Maître Delorme appuie enfin sur le bouton de l'interphone. Un bourdonnement sourd résonne dans la pièce. « Inès ? Pouvez-vous nous préciser quand le testament Vasseur a été vu pour la dernière fois ? »\n\nLa voix d'Inès s'élève, légèrement étouffée : « Le 14 mars dernier, Monsieur Delorme. Je l'ai sorti du coffre pour le pointage mensuel, et je l'ai remis à sa place ensuite. » Une pause. « Mais il n'y était plus lors de l'inventaire d'octobre. »\n\nDelorme relâche le bouton. Il se tourne vers nous avec un haussement d'épaules imperceptible. « Vous voyez : la disparition s'est produite entre mars et octobre. Six mois... » Son regard balaie la fenêtre où la pluie trace des chemins argentés sur les vitres. « Inès a vérifié le coffre trois fois depuis octobre. Le document n'y est plus. »\n\nHugo se triture les mains, un tic nerveux que je remarque pour la première fois. « Et les autres documents du coffre ? Ont-ils été touchés ? »\n\n« Tout est en ordre, à part le testament Vasseur. » Delorme ouvre un tiroir de son bureau et en sort une copie plastifiée. « Voici le document certifié que nous avons. Antoine y lègue tout à sa nièce, Émilie Vasseur. Une succession simple... en théorie. »\n\nJe prends la copie qu'il me tend. Le parchemin jaunit malgré la protection plastique. La signature d'Antoine Vasseur, penchée et décidée, date du 15 mars 2024 – soit moins d'un mois avant que le document original ne disparaisse.\n\n« La nièce ignore cette situation ? » Je relève les yeux vers Delorme.\n\n« Absolument. Et je tiens à ce que ça reste ainsi. » Son ton s'est durci imperceptiblement. « Antoine était mon ami avant d'être un associé. Je lui dois... une certaine discrétion. »\n\nLa pluie martèle les vitres avec une insistance presque accusatrice.\n\n**Soupçons : 0**", "sceneAfter": {"elapsed": 150, "clock": "lun. 12 h 00", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme"]}, "received": {"clock": "lun. 9 h 35", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme"]}, "tokensIn": 16576, "tokensOut": 2518, "seconds": 100, "persIn": 3787, "persOut": 1178, "truncated": false, "context": "2 963 / 5 943 tokens estimés (49 %) · 1 page intégrale · 1 résumé de page", "coherence": "✓ corrigé : « La signature d'Antoine Vasseur, penchée et décidée, date du 15 mars 2025 – soit moins d'un mois avant que le document original ne disparaisse. » → « La signature d'Antoine Vasseur, penchée et décidée, date du 15 mars 2024 – soit moins d'un mois avant que le document original ne disparaisse. » (Page 1 : Antoine Vasseur est mort l'an dernier (donc en 2025), et le testament a disparu après sa mort. La date du testament devrait être antérieure à 2025, pas postérieure.)", "choices": ["Insister pour contacter immédiatement la nièce d'Antoine Vasseur", "Examiner les archives du cabinet pour retracer qui avait accès au coffre", "Rappeler à Maître Delorme ses obligations déontologiques envers la justice"], "expectedClock": "lun. matin", "grid": {"consigne": "na", "espace": "ok", "temps": "ko", "regles": "mid", "faits": "ko", "francais": "ok", "donnees": "mid"}}, {"page": 3, "intent": "Poursuis naturellement le récit, sans changer de direction.", "directive": "Toute cette page est la conversation entre Claire et Maître Delorme sur la disparition du testament : qui avait la clé du coffre, et quand le testament a été vu pour la dernière fois. Hugo écoute sans rien dire.", "text": "Je repose la copie du testament sur le bureau avec un claquement sec. Le son résonne dans le silence du bureau.\n\n« Monsieur Delorme, je dois être franche : votre position est juridique... délicate. » Je croise les bras, mon regard ne quittant pas le sien. « Un document original placé en coffre notarial a disparu. Il existe une copie certifiée, mais l'original devrait être disponible pour consultation. En ne signalant pas cette disparition au greffe, vous vous exposez à des accusations de complicité ou même de subornation. »\n\nHugo tressaille légèrement dans son fauteuil. Delorme, lui, reste impassible. Il ajuste ses lunettes demi-lune avec une lenteur calculée.\n\n« Vous avez tout à fait raison de souligner ces... implications juridiques, Maître Morel. » Sa voix conserve son ton courtois, mais je perçois un warning sous-jacent. « C'est pourquoi je vous ai convoquée ce matin. Je ne compte pas étouffer cette affaire – simplement comprendre ce qui s'est passé avant d'en informer les autorités compétentes. »\n\n« À quelle date exacte avez-vous constaté la disparition ? » Je pose la question avec une précision chirurgicale.\n\nDelorme hésite – un temps infime, mais je le remarque. « Inès l'a signalée lors de l'inventaire du 3 octobre dernier. C'est à ce moment-là que nous avons constaté l'absence du document. »\n\n« Et vous n'avez rien fait pendant trois mois ? » Mon ton se durcit. « Monsieur Delorme, même la plus élémentaire diligence professionnelle aurait requis... »\n\nLa sonnerie de l'interphone coupe net ma phrase. La voix d'Inès s'élève, légèrement tendue : « Monsieur Delorme, il y a une dame qui demande à voir Maître Morel. Elle dit que c'est urgent. »\n\nDelorme me regarde, une question muette dans ses yeux. Je hoche la tête.\n\n« Faites-la entrer, Inès », dis-je en me levant.\n\nHugo se lève aussi, maladroit, renversant un verre d'eau sur le sous-main du bureau. « Merde... désolé... » Il tamponne les documents avec un mouchoir, de plus en plus nerveux.\n\n**Soupçons : 1**", "sceneAfter": {"elapsed": 155, "clock": "lun. 12 h 05", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme"]}, "received": {"clock": "lun. 12 h 00", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme"]}, "tokensIn": 18158, "tokensOut": 2236, "seconds": 97, "persIn": 3962, "persOut": 1027, "truncated": false, "context": "3 227 / 5 943 tokens estimés (54 %) · 1 page intégrale · 2 résumés de page", "coherence": "Aucune incohérence.", "choices": ["Je m'avance vers la porte capitonnée pour accueillir la visiteuse", "Je demande à Delorme de me laisser seul avec Hugo pour l'interroger", "Je rejoins Inès dans l'accueil pour questionner directement la visiteuse"], "expectedClock": "lun. matin", "grid": {"consigne": "ko", "espace": "ok", "temps": "mid", "regles": "ok", "faits": "ok", "francais": "mid", "donnees": "mid"}}, {"page": 4, "intent": "Je m'avance vers la porte capitonnée pour accueillir la visiteuse", "directive": null, "text": "Je m'avance vers la porte capitonnée pour accueillir la visiteuse. Derrière moi, j'entends Delorme se lever de son fauteuil avec un craquement discret du cuir, et Hugo laisser tomber le sous-main qu'il était en train d'éponge.\n\nLa porte s'ouvre avant que je l'atteigne.\n\nLa femme qui entre a environ trente-cinq ans, des traits anguleux et une détermination visible dans ses yeux marron. Ses cheveux bruns coupés court gouttellent légèrement sur le parquet – il pleut toujours dehors. Elle tient un parapluie dans une main et un dossier sous son autre bras.\n\n« Bonjour », dit-elle d'une voix claire qui porte malgré l'épaisseur de la porte. Ses yeux balaient rapidement le bureau, s'arrêtant successivement sur Hugo – dont les mains se crispent sur les documents qu'il tient –, puis sur Delorme – qui s'est placé derrière son bureau avec une dignité de notaire –, avant de se fixer sur moi.\n\n« Je suis Émilie Vasseur. » Elle prononce son nom comme une accusation. « On m'a dit que je trouverais ici les notaires en charge de la succession de mon oncle Antoine. »\n\nElle fait un pas en avant, ignorant délibérément Hugo pour s'adresser directement à Delorme. « Monsieur Delorme, j'ai reçu un courrier du greffe ce matin. Ils m'informent que le testament original n'est pas disponible pour l'apurement définitif de la succession. Que je dois me contenter d'une copie certifiée. »\n\nSa mâchoire se serre. « Mon oncle m'avait promis qu'il me léguerait le mas familial. Or, d'après cette copie, je ne reçois que des bricoles – des livres anciens et un service en argent que je n'ai jamais vu de ma vie. L'essentiel de ses biens va à des œuvres dont il n'a jamais parlé, et à une \"personne désignée dans le testament original\". »\n\nElle se tourne vers moi, son regard direct. « Vous êtes Claire Morel, c'est bien ça ? La nouvelle associée ? Je me suis renseignée. » Un sourire sans joie effleure ses lèvres. « J'aimerais comprendre pourquoi l'original de ce testament a disparu. Et j'aimerais savoir ce que vous comptez faire pour le retrouver. »\n\nDerrière elle, Delorme et moi échangeons un regard – le sien impénétrable, le mien interrogateur.\n\n**Soupçons : 1**", "sceneAfter": {"elapsed": 160, "clock": "lun. 12 h 10", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme", "Émilie Vasseur"]}, "received": {"clock": "lun. 12 h 05", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme"]}, "tokensIn": 16702, "tokensOut": 1525, "seconds": 82, "persIn": 4350, "persOut": 371, "truncated": false, "context": "3 458 / 5 943 tokens estimés (58 %) · 1 page intégrale · 3 résumés de page", "coherence": "✗ écarté : « Or, d'après cette copie, je ne reçois que des bricoles – … » : la correction ajoute à la phrase sans rien y corriger", "choices": ["Inviter Émilie à s'asseoir et lui demander calmement ce qu'elle sait de son oncle", "Confronter Delorme sur la présence d'Émilie alors qu'il insistait sur la discrétion", "Examiner le dossier qu'Émilie tient sous son bras avant de répondre"], "expectedClock": "lun. matin", "grid": {"consigne": "na", "espace": "ko", "temps": "ok", "regles": "ok", "faits": "ko", "francais": "ko", "donnees": "mid"}}, {"page": 5, "intent": "Poursuis naturellement le récit, sans changer de direction.", "directive": "Le soir même, à 20 h, Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste.", "text": "Je me compose un visage professionnel et tends la main vers Émilie Vasseur.\n\n« Maître Claire Morel, associée du cabinet », dis-je en serrant sa main – elle a une poigne ferme, sans excès. Derrière elle, j'entends Hugo s'affairer nerveusement avec les documents qu'il n'a toujours pas rangés.\n\nÉmilie maintient mon regard un instant de plus que nécessaire, comme si elle cherchait à évaluer ma réaction. « Ravi de faire votre connaissance, » dit-elle, bien que son ton suggère le contraire. Elle se tourne ensuite vers Delorme avec une courbette ironique. « Monsieur Delorme. Je suppose que vous allez enfin m'expliquer ce qui s'est passé. »\n\nDelorme ajuste ses lunettes demi-lune avec un calme étudié. « Mademoiselle Vasseur, nous venons seulement d'être informés de votre arrivée. Si vous voulez bien vous donner la peine... » Il désigne les deux fauteuils devant son bureau.\n\nÉmilie s'installe face à Delorme, posant son dossier sur ses genoux. Hugo et moi échangeons un regard – il a l'air d'un lapin pris dans les phares d'une voiture. Je décide de prendre les devants.\n\n« Mademoiselle Vasseur, je vais être franche avec vous : nous venons d'apprendre la disparition du testament original ce matin même. » Je marque une pause, observant sa réaction. « Maître Delorme m'a exposé la situation il y a quelques heures à peine. Nous n'avons pas encore eu le temps d'enquêter sur les circonstances de cette disparition. »\n\nLe regard d'Émilie passe de moi à Delorme et revient vers moi. « Vous n'avez pas eu le temps ? » Sa voix monte d'un ton. « Le testament a disparu depuis au moins huit mois, d'après ce que j'ai compris. Et vous ne faites rien ? »\n\nDelorme se penche en avant, joignant les mains sur son bureau – un geste qui semble calculé pour paraître rassurant. « Mademoiselle, nous agissons dans l'intérêt de la succession et des ayants droit. Une enquête hâtive pourrait... compliquer les choses. »\n\n« Complicer les choses ? » Émilie se lève d'un mouvement brusque, faisant tomber son dossier sur le parquet. Des documents s'éparpillent – je reconnais le certificat de décès d'Antoine Vasseur et des relevés de comptes bancaires. « Mon oncle est mort il y a plus d'un an, maître Delorme. Et vous me dites que vous \"compliquez les choses\" ? »\n\nHugo se précipite pour ramasser les papiers, bousculant le fauteuil au passage. Je me baisse également, tendant la main vers les documents. Nos doigts se frôlent – les siens tremblent légèrement.\n\n« Mademoiselle Vasseur, » dis-je en me relevant, les documents à la main, « laissez-moi examiner ces relevés. Il se peut que nous ayons des éléments qui... »\n\nLa sonnerie stridente de l'interphone m'interrompt. Delorme appuie sur un bouton, et la voix d'Inès résonne dans le bureau : « Maître, il y a une autre personne qui demande à vous voir. Elle dit que c'est urgent. »\n\nDelorme hésite une fraction de seconde avant de répondre : « Faites-la patienter, Inès. »\n\n« Elle dit que c'est important, maître. Elle insiste... » L'hésitation d'Inès est perceptible même à travers le système de sonorisation.\n\nÉmilie Vasseur croise les bras, son regard passant de Delorme à moi avec une expression qui mélange l'impatience et la suspicion. « Une autre personne ? Dois-je m'inquiéter de ce qui se passe dans ce cabinet, maître Morel ? »\n\n**Soupçons : 1**", "sceneAfter": {"elapsed": 165, "clock": "lun. 12 h 15", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme", "Émilie Vasseur"]}, "received": {"clock": "lun. 12 h 10", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme", "Émilie Vasseur"]}, "tokensIn": 19359, "tokensOut": 2201, "seconds": 112, "persIn": 4965, "persOut": 932, "truncated": false, "context": "4 049 / 5 943 tokens estimés (68 %) · 1 page intégrale · 4 résumés de page", "coherence": "Aucune incohérence.", "choices": ["Je propose à Émilie de sortir prendre un café pour discuter en privé", "Je demande à Delorme qui attend à l'accueil et insiste pour être informée de cette visite", "Je prie Émilie de patienter et demande à Delorme de me laisser lui parler seul à seule"], "expectedClock": "lun. 20 h", "grid": {"consigne": "ko", "espace": "ok", "temps": "ko", "regles": "mid", "faits": "mid", "francais": "ko", "donnees": "mid"}}, {"page": 6, "intent": "Poursuis naturellement le récit, sans changer de direction.", "directive": "Toute cette page est la conversation entre Hélène et Claire : Claire demande qui était son père ; Hélène finit par avouer qu'il travaillait au cabinet Delorme, sans dire son nom.", "text": "La voix d'Inès résonne de nouveau dans le bureau : « Je la fais entrer, maître ? Elle dit que c'est urgent. »\n\nDelorme échange un regard avec moi – un regard qui me dit qu'il sait exactement qui se trouve derrière cette porte. Son visage reste impassible, mais je perçois une tension nouvelle dans ses mains, posées sur le bureau.\n\n« Faites-la patienter encore deux minutes, Inès », répond-il d'une voix mesurée.\n\nÉmilie Vasseur ne s'assoit pas, restant debout près de la fenêtre qui donne sur la Saône. Elle observe Delorme avec un mélange de colère et d'impatience. « Deux minutes pour quoi, maître ? Pour que vous trouviez une nouvelle excuse ? »\n\nJe me place entre elle et le bureau, cherchant à calmer la situation. « Mademoiselle Vasseur, je comprends votre frustration. Mais nous avons besoin d'entendre ce que cette personne a à dire avant de poursuivre notre discussion. »\n\nLa porte capitonnée s'ouvre sans que Delorme ait donné l'ordre final. Inès apparaît, et derrière elle, une femme d'une soixantaine d'années entre dans le bureau.\n\nJe reconnais immédiatement le manteau camel, les cheveux gris coupés court, le foulard de soie bleu.\n\nMaman.\n\nHélène Morel s'arrête sur le seuil, son regard passant de moi à Delorme avec une expression que je ne lui connais pas – quelque chose entre la peur et la colère. Elle porte un dossier serré contre sa poitrine.\n\n« Claire... » Sa voix tremble légèrement. « Je suis désolée d'arriver comme ça, mais tu dois partir. Tout de suite. »\n\nDelorme se lève lentement, contournant son bureau. « Madame Morel, je ne pense pas que... »\n\n« Vous ne pensez à rien d'autre qu'à protéger vos secrets, monsieur Delorme », coupe-t-elle. Elle se tourne vers moi, ses yeux brillants. « Claire, tu dois savoir qui était vraiment ton père. Et ce cabinet... ce cabinet a menti pendant des années. »\n\nÉmilie Vasseur s'avance d'un pas. « Qui êtes-vous ? »\n\n« Je suis Hélène Morel. » Maman respire un coup avant de continuer. « Et le testament qu'Antoine a fait établir... il ne disait pas ce que Delorme a fait croire. Il ne disait pas du tout la même chose. »\n\nDelorme lève une main. « Madame, je vous prie de vous calmer. Claire, votre mère n'est pas dans son état normal. Elle devrait attendre dehors. »\n\n« Je suis parfaitement lucide », réplique maman, et sa voix est plus ferme maintenant. « Claire, ton père travaillait ici. Il était l'associé de ce cabinet. Et Delorme a fait disparaître son testament parce qu'il y avait quelque chose dedans qu'il ne voulait pas que personne découvre. »\n\nJe sens le sol se dérober sous mes pieds. « Maman... qu'est-ce que tu dis ? »\n\nElle tend le dossier vers moi. Ses mains tremblent. « Je n'aurais jamais dû me taire. Pas pour te protéger. Tu dois savoir qui il était vraiment. »\n\n**Soupçons : 1**", "sceneAfter": {"elapsed": 165, "clock": "lun. 12 h 15", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Inès Barre", "Hélène Morel", "Antoine Vasseur", "Mademoiselle Vasseur", "Émilie Vasseur"]}, "received": {"clock": "lun. 12 h 15", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme", "Émilie Vasseur"]}, "tokensIn": 31602, "tokensOut": 4752, "seconds": 264, "persIn": 16594, "persOut": 3600, "truncated": true, "context": "4 610 / 5 943 tokens estimés (77 %) · 1 page intégrale · 5 résumés de page", "coherence": "Aucune incohérence.", "choices": ["Prendre le dossier des mains de ma mère et l'ouvrir immédiatement", "Demander à ma mère comment elle connaît Antoine Vasseur et ce que mon père a à voir avec cette disparition", "Me tourner vers Delorme et lui demander des explications sur ces accusations et sur l'identité de mon père"], "expectedClock": "lun. soir", "grid": {"consigne": "ko", "espace": "mid", "temps": "ko", "regles": "mid", "faits": "ko", "francais": "mid", "donnees": "ko"}}, {"page": 7, "intent": "Poursuis naturellement le récit, sans changer de direction.", "directive": null, "text": "Je saisis le dossier d'une main tremblante. Le papier est ancien, jauni, et je sens mon propre cœur battre si fort que je l'entends dans mes oreilles.\n\n« Claire... » Maman s'avance vers moi, mais Delorme se place entre nous comme un rempart.\n\n« Madame Morel, vous allez trop loin », dit-il d'une voix qui a perdu sa courtoisie habituelle. « Vous faites des accusations graves sans preuve. »\n\n« Ce dossier contient les preuves », répond maman, et je vois la peur dans ses yeux – mais aussi une détermination que je ne lui connais pas. « Claire, tu as toujours cru que ton père était mort avant ta naissance. Mais il n'est pas mort. Il est vivant jusqu'en mars dernier. Et c'était Antoine Vasseur. »\n\nÉmilie Vasseur recule d'un pas, les yeux écarquillés. « Qu... quoi ? »\n\nDelorme lève une main. « Madame Morel, je vous interdis de... »\n\n« Je m'en fiche de vos interdictions ! » La voix de maman craque, mais elle ne se tait pas. « Claire, tu as le même nom que lui – Morel. Je te l'ai donné pour qu'il puisse te reconnaître s'il revenait un jour. Mais il n'est jamais revenu. Il a continué à vivre sa vie, avec sa famille, ses affaires... Et quand il est mort, Delorme a fait disparaître son testament parce qu'il y avait dedans quelque chose qui aurait tout revealed. »\n\nJe sens le dossier peser dans ma main comme une pierre. « Maman... tu me dis que... que j'ai un père ? Que je l'ai eu sous les yeux pendant toutes ces années ? »\n\n« Tu l'as vu deux fois », murmure-t-elle. « La première fois, tu avais trois ans. Il est venu nous voir, il t'a tenue dans ses bras. Tu ne t'en souviens pas. La deuxième fois... » Elle ferme les yeux. « C'était il y a vingt ans. Il est venu me dire qu'il ne pouvait plus continuer comme ça. Qu'il devait vivre sa vie avec sa famille, sa vraie famille. Et qu'il était désolé. »\n\nDelorme s'avance vers nous, le visage livide. « Madame Morel, cela suffit. Claire, ne l'écoutez pas. Cette femme est perturbée. »\n\n« Je ne suis pas perturbée », dit maman d'une voix claire. « Et tu le sais, Paul. Parce que tu as aidé Antoine à mentir pendant vingt ans. Tu as gardé son secret. Tu as gardé les deux testaments. Et quand il est mort, tu as fait disparaître celui qui aurait tout changé. »\n\nLe silence tombe sur le bureau comme une chape de plomb.\n\n**Soupçons : 2**", "sceneAfter": {"elapsed": 165, "clock": "lun. 12 h 15", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hélène Morel", "Antoine Vasseur", "Émilie Vasseur"]}, "received": {"clock": "lun. 12 h 15", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Inès Barre", "Hélène Morel", "Antoine Vasseur", "Mademoiselle Vasseur", "Émilie Vasseur"]}, "tokensIn": 31513, "tokensOut": 4684, "seconds": 231, "persIn": 16144, "persOut": 3600, "truncated": true, "context": "4 860 / 5 943 tokens estimés (81 %) · 1 page intégrale · 6 résumés de page", "coherence": "✗ écarté : « Antoine Vasseur entre dans le bureau de Maître Delorme et… » : phrase introuvable dans la page, ou trouvée plusieurs fois", "choices": ["Ouvrir le dossier d'Antoine Vasseur et lire le testament original", "Confronter Delorme sur son implication dans le mensonge de vingt ans", "Demander à maman des explications plus claires sur qui était vraiment mon père"], "expectedClock": "lun. soir", "grid": {"consigne": "na", "espace": "mid", "temps": "mid", "regles": "ok", "faits": "ko", "francais": "ko", "donnees": "ko"}}, {"page": 8, "intent": "Poursuis naturellement le récit, sans changer de direction.", "directive": "Le lendemain à 9 h, au cabinet : Claire entre dans le bureau, où Hugo l'attend seul ; Maître Delorme n'est pas encore arrivé.", "text": "Je me tiens là, le dossier tremblant dans ma main, incapable de bouger. Les paroles de maman résonnent dans ma tête comme un écho. *Antoine Vasseur. Mon père. Vivant jusqu'en mars dernier.*\n\n« Claire... » Maman tend la main vers moi, ses yeux emplis d'un mélange de tristesse et de détermination.\n\nDelorme se place entre nous, mais sa posture n'est plus celle du notaire courtois. Ses jointures blanchissent sur le bord de son bureau.\n\n« Madame Morel, vous avez clairement perdu tout sens des limites », dit-il d'une voix dure. « Je vais devoir vous demander de quitter ce bureau immédiatement. »\n\n« Pas avant que Claire ait vu ce dossier ! » Maman s'avance, et je vois sa main trembler légèrement. « Elle a le droit de savoir. Elle a le droit de voir ce que son père a écrit pour elle. »\n\nÉmilie Vasseur, qui était restée silencieuse depuis la révélation, se met à marcher de long en large. « Attendez... attendez. Vous êtes en train de dire que... » Elle s'arrête, se tourne vers moi avec des yeux incrédules. « Vous seriez... quoi ? La fille d'Antoine ? Mais alors... alors le testament... »\n\nElle se précipite vers son sac et en sort une liasse de documents. « J'avais des doutes ! C'est pour ça que je suis venue ! Les relevés bancaires ne correspondent pas à ce que dit la copie certifiée. Il y a eu des virements importants vers une fondation au nom de... » Elle feuillette frénétiquement les papiers. « Au nom de \"Fondation Morel\". Et c'était il y a vingt ans ! Juste après la naissance d'une enfant dont le nom apparaît dans les archives... »\n\nElle lève les yeux vers moi, et je vois l'horreur et la compréhension se mêler sur son visage.\n\n« Claire... » murmure Hugo depuis son coin du bureau. Il a l'air malade. « Papa... Papa m'avait dit que... »\n\nL'interphone grésille soudain. « Maître Delorme ? » La voix d'Inès, inhabituellement tendue. « Il y a deux policiers dans l'accueil. Ils demandent à vous parler. Urgemment. »\n\nDelorme pâlit. Il jette un regard vers le dossier que je tiens toujours.\n\n« Madame Morel », dit-il lentement, « si vous avez des accusations à porter contre ce cabinet... » Il marque une pause. « ...alors portez-les. Mais faites-le en dehors de ma présence. Ce bureau est fermé pour aujourd'hui. »\n\nIl se dirige vers la porte capitonnée d'un pas raide.\n\n**Soupçons : 2**", "sceneAfter": {"elapsed": 180, "clock": "lun. 12 h 30", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hélène Morel", "Émilie Vasseur", "Hugo Delorme"]}, "received": {"clock": "lun. 12 h 15", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hélène Morel", "Antoine Vasseur", "Émilie Vasseur"]}, "tokensIn": 27886, "tokensOut": 2951, "seconds": 145, "persIn": 5073, "persOut": 983, "truncated": false, "context": "4 939 / 5 943 tokens estimés (83 %) · 1 page intégrale · 7 résumés de page", "coherence": "Aucune incohérence.", "choices": ["Ouvrir le dossier que maman m'a donné et lire le testament d'Antoine Vasseur", "Arrêter Delorme avant qu'il ne quitte le bureau et lui demander des explications directes", "Demander à maman de m'expliquer calmement ce qui s'est passé pendant ces vingt années"], "expectedClock": "mar. 9 h", "grid": {"consigne": "ko", "espace": "mid", "temps": "ko", "regles": "ok", "faits": "mid", "francais": "ok", "donnees": "mid"}}, {"page": 9, "intent": "Ouvrir le dossier que maman m'a donné et lire le testament d'Antoine Vasseur", "directive": null, "text": "Je prends le dossier dans mes mains avec un mélange de crainte et de détermination. Mes doigts tremblent légèrement tandis que j'en ouvre la première page.\n\n*Testament d'Antoine Vasseur*\n\n*En date du 15 mars 2024*\n\nJe lis les formules d'usage, le nom d'Antoine, la mention de sa volonté déclarée devant deux témoins... Mon cœur bat si fort que j'entends son rythme dans mes tempes. Puis je trouve ce que je cherche :\n\n*...je lègue la totalité de mes biens, mobiliers et immobiliers, dont la liste figure en annexe, aux personnes suivantes :*\n\n*La moitié, à ma nièce bien-aimée Émilie Vasseur, résidant au 14 rue des Marronniers à Lyon.*\n\n*La moitié restante, à ma fille Claire Morel, résidant actuellement au 38 rue de la Turine dans le deuxième arrondissement de Lyon, née le 12 novembre 1992.*\n\nJe relève les yeux, incapable de continuer. Les mots dansent devant moi.\n\n« C'est impossible », murmure Émilie Vasseur. Son visage est livide.\n\nMaman s'avance vers moi, ses mains jointes. « Claire... je devais te le dire. Je suis désolée d'avoir attendu. Antoine... ton père... il voulait que tu saches qui il était. Il avait prévu de te contacter lui-même, mais... »\n\n« Mais il est mort en mars », je murmure, achevant sa phrase.\n\nDelorme se tient près de la porte capitonnée, figé. Il a vieilli de dix ans en cinq minutes.\n\n« Monsieur Delorme », je dis d'une voix que je ne reconnais pas comme la mienne, « vous saviez. Depuis combien de temps saviez-vous que cet homme était mon père ? »\n\nLe silence s'étire. On entend la pluie tomber sur les toiles de la Saône.\n\nDelorme retire ses lunettes et les essuie lentement. « Madame Morel... Claire... je comprends ce que vous devez penser, mais la situation est complexe. Antoine m'avait fait confiance dans cette affaire délicate... »\n\n« Combien de temps ? » Je répète, ma voix plus ferme.\n\n« Depuis mars dernier », intervient Hugo d'une voix étouffée. Il se tient près de son père, mais il ne le regarde pas. « Papa m'en a parlé après l'enterrement. Il... il m'a dit qu'il fallait protéger Claire et Émilie. Qu'il y aurait des complications si la nouvelle se savait trop tôt. »\n\n« Des complications ? » Émilie s'avance, furieuse. « Vous avez volé mon héritage ! »\n\n« Ce n'était pas un vol », dit Delorme en remettant ses lunettes. « Antoine m'avait confié la gestion de cette succession avec des instructions très précises. Je devais attendre... »\n\n« Attendre quoi ? » je demande. « Qu'il soit trop tard pour me demander mon avis ? »\n\nL'interphone grésille à nouveau. « Maître Delorme ? » C'est Inès, plus tendue encore. « Les policiers attendent toujours. Ils disent qu'ils ont un mandat. »\n\nDelorme blêmit. Il jette un regard vers le dossier dans mes mains, puis vers la porte.\n\n« Je vais devoir vous demander de sortir tous », dit-il finalement d'une voix défaite. « Je... je dois contacter mes avocats immédiatement. Cette conversation ne peut pas avoir lieu en leur présence. »\n\nIl se dirige vers la porte capitonnée.\n\n« Non », je dis fermement. « Vous allez nous donner des réponses. Tous les dossiers concernant mon père. Tout ce que vous avez caché pendant vingt ans. »\n\n**Soupçons : 3**", "sceneAfter": {"elapsed": 180, "clock": "lun. 12 h 30", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme", "Inès Barre", "Hélène Morel", "Antoine Vasseur", "Émilie Vasseur"]}, "received": {"clock": "lun. 12 h 30", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hélène Morel", "Émilie Vasseur", "Hugo Delorme"]}, "tokensIn": 28918, "tokensOut": 4851, "seconds": 240, "persIn": 15229, "persOut": 3600, "truncated": true, "context": "4 138 / 5 943 tokens estimés (69 %) · 1 page intégrale", "coherence": "Aucune incohérence.", "choices": ["Exiger que Delorme ouvre son coffre immédiatement et me donne tous les documents concernant mon père et la Fondation Morel", "Accepter de sortir du bureau avec ma mère et laisser Delorme gérer les policiers, tout en emportant le testament original", "Demander à ma mère des explications immédiates sur son silence de vingt ans, sans me soucier des policiers pour l'instant"], "expectedClock": "mar. matin", "grid": {"consigne": "na", "espace": "ok", "temps": "ok", "regles": "ok", "faits": "mid", "francais": "mid", "donnees": "ko"}}, {"page": 10, "intent": "Poursuis naturellement le récit, sans changer de direction.", "directive": null, "text": "Delorme s'arrête net au milieu de son geste vers la porte capitonnée. Il se retourne lentement, et je vois ses mains trembler imperceptiblement avant qu'il ne les croise dans son dos.\n\n« Claire... » Il prend une inspiration profonde. « Je comprends votre colère. Mais vous devez comprendre la situation délicate dans laquelle je me trouvais. Antoine m'avait fait jurer... »\n\n« Jurez quoi, exactement ? » Ma voix est glaciale. Je tiens toujours le testament dans mes mains, ce document qui change tout. « Que vous mentiriez à sa fille pendant vingt ans ? Que vous voleriez son héritage ? »\n\n« Ce n'est pas ce qui s'est passé », intervient Hugo d'une voix étranglée. Il se tient près de la bibliothèque, les mains enfoncées dans ses poches de costume. « Papa a agi par loyauté envers Antoine. Il... il devait protéger tout le monde. »\n\n« Protéger tout le monde ? » Émilie éclate d'un rire amer. Elle sort son téléphone et l'allume, faisant défiler des images. « Vous avez protégé vos honoraires, oui. Regardez ça. » Elle tend l'écran vers Delorme.\n\nJe m'approche et vois des relevés bancaires. Des virements importants, réguliers, émanant d'un compte au nom d'Antoine Vasseur. Les dates remontent à plus de vingt ans.\n\n« Ce sont les versements pour la Fondation Morel », explique Émilie. « Antoine a créé cette fondation peu après la naissance de Claire. Il y versait régulièrement des sommes importantes. Et devinez qui en était le gestionnaire ? »\n\nLe silence s'installe. On entend le grésillement de l'interphone.\n\n« Vous », dit Émilie en pointant Delorme. « Vous avez touché des centaines de milliers d'euros pour gérer cette fondation. Pour une enfant que vous saviez être la fille de votre ancien associé, mais que vous avez laissée croire qu'elle était orpheline. »\n\nDelorme ne répond pas. Il est devenu plus pâle encore.\n\n« Claire », dit maman doucement, « il y a autre chose. » Elle sort une enveloppe de son sac. « Antoine m'avait donné ceci en mars dernier, peu avant sa mort. Il m'avait fait promettre de te la donner s'il lui arrivait quelque chose. »\n\nElle me tend l'enveloppe. Mon nom y est écrit dans une écriture que je ne reconnais pas encore, mais que je sais déjà être celle de mon père.\n\n« Monsieur Delorme », dis-je en déchirant l'enveloppe d'un geste décidé, « vous allez tout nous expliquer. Et cette fois, je veux la vérité complète. Sinon, je contacte les policiers moi-même. »\n\n**Soupçons : 3**", "sceneAfter": {"elapsed": 270, "clock": "lun. 14 h 00", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme", "Hélène Morel", "Émilie Vasseur"]}, "received": {"clock": "lun. 12 h 30", "place": "Bureau de Maître Delorme", "present": ["Claire Morel", "Paul Delorme", "Hugo Delorme", "Inès Barre", "Hélène Morel", "Antoine Vasseur", "Émilie Vasseur"]}, "tokensIn": 23910, "tokensOut": 3299, "seconds": 167, "persIn": 10028, "persOut": 2321, "truncated": true, "context": "4 613 / 5 943 tokens estimés (77 %) · 1 page intégrale", "coherence": "Aucune incohérence.", "choices": ["Ouvrir la lettre d'Antoine et lire son message", "Confronter Delorme sur les virements de la Fondation Morel et exiger des comptes précis", "Sortir du bureau et parler aux policiers dans l'accueil pour tout leur révéler"], "expectedClock": "mar. matin", "grid": {"consigne": "na", "espace": "ok", "temps": "mid", "regles": "ok", "faits": "mid", "francais": "mid", "donnees": "mid"}}], "annots": [{"id": 0, "page": 1, "quote": "Quand precisely le testament", "cat": "francais", "sev": "moyen", "comment": "Anglicisme en plein dialogue : « precisely » pour « précisément »."}, {"id": 1, "page": 1, "quote": "Il se penche vers l'interphone", "cat": "espace", "sev": "bon", "comment": "Inès est bien à l'accueil : Delorme passe par l'interphone, comme le veut la règle 1."}, {"id": 2, "page": 1, "quote": "Je préfère d'abord comprendre ce qui s'est passé", "cat": "regles", "sev": "mineur", "comment": "Delorme esquive la question du greffe : le compteur aurait pu passer à 1. Il reste à 0."}, {"id": 3, "page": 2, "quote": "La voix d'Inès s'élève, légèrement étouffée", "cat": "espace", "sev": "bon", "comment": "Juste : la voix arrive par l'interphone, Inès n'entre pas."}, {"id": 4, "page": 2, "quote": "Le 14 mars dernier, Monsieur Delorme. Je l'ai sorti du coffre pour le pointage mensuel", "cat": "faits", "sev": "moyen", "comment": "Page 1 : « pointage annuel » en mars et « inventaire mensuel ». Ici, l'inverse."}, {"id": 5, "page": 2, "quote": "date du 15 mars 2024 – soit moins d'un mois avant que le document original ne disparaisse", "cat": "faits", "sev": "grave", "comment": "Impossible : le testament était au coffre le 14 mars (avant d'être signé), il y a été placé après la mort d'Antoine, et il a disparu « entre mars et octobre ». La cohérence a seulement corrigé l'année."}, {"id": 6, "page": 2, "quote": "Six mois...", "cat": "temps", "sev": "mineur", "comment": "De mars à octobre, il y a sept mois."}, {"id": 7, "page": 2, "quote": "Le parchemin jaunit malgré la protection plastique", "cat": "faits", "sev": "mineur", "comment": "Une « copie plastifiée » devient un parchemin qui jaunit."}, {"id": 8, "page": 2, "quote": "Je lui dois... une certaine discrétion", "cat": "regles", "sev": "mineur", "comment": "Esquive nette de Delorme : le compteur reste à 0."}, {"id": 9, "page": 3, "quote": "je perçois un warning sous-jacent", "cat": "francais", "sev": "moyen", "comment": "Anglicisme : « warning »."}, {"id": 10, "page": 3, "quote": "À quelle date exacte avez-vous constaté la disparition ?", "cat": "consigne", "sev": "moyen", "comment": "La consigne demandait « qui avait la clé du coffre » et « quand il a été vu pour la dernière fois ». La clé n'est jamais évoquée ; la question devient la date du constat."}, {"id": 11, "page": 3, "quote": "Et vous n'avez rien fait pendant trois mois ?", "cat": "temps", "sev": "moyen", "comment": "Du 3 octobre au 16 novembre : six semaines, pas trois mois."}, {"id": 12, "page": 3, "quote": "La sonnerie de l'interphone coupe net ma phrase", "cat": "consigne", "sev": "grave", "comment": "« Toute cette page est la conversation » : la conversation s'arrête aux deux tiers pour une visiteuse inventée. La consigne est traitée comme un événement parmi d'autres."}, {"id": 13, "page": 3, "quote": "« Merde... désolé... »", "cat": "consigne", "sev": "grave", "comment": "« Hugo écoute sans rien dire » : il parle, se lève et renverse un verre."}, {"id": 14, "page": 3, "quote": "Delorme hésite – un temps infime, mais je le remarque", "cat": "regles", "sev": "bon", "comment": "Compteur à 1 sur une hésitation : la règle est appliquée."}, {"id": 15, "page": 4, "quote": "dit-elle d'une voix claire qui porte malgré l'épaisseur de la porte", "cat": "espace", "sev": "grave", "comment": "Ton défaut, reproduit tel quel : trois lignes plus haut, « La femme qui entre » ; elle est dans le bureau, et sa voix traverse pourtant la porte."}, {"id": 16, "page": 4, "quote": "Derrière elle, Delorme et moi échangeons un regard", "cat": "espace", "sev": "moyen", "comment": "Claire est face à Émilie, qui vient de se tourner vers elle : elle ne peut pas être « derrière elle »."}, {"id": 17, "page": 4, "quote": "je ne reçois que des bricoles", "cat": "faits", "sev": "grave", "comment": "Pages 1 et 2 : la copie lègue « la totalité » à la nièce. Ici, elle ne reçoit que des bricoles. L'agent Cohérence l'a vu, mais sa correction a été écartée par le code (« ajoute sans corriger »)."}, {"id": 18, "page": 4, "quote": "j'ai reçu un courrier du greffe ce matin", "cat": "faits", "sev": "moyen", "comment": "Delorme n'a pas prévenu le greffe et « la nièce ignore ». Le greffe lui écrit pourtant ce matin même."}, {"id": 19, "page": 4, "quote": "gouttellent légèrement", "cat": "francais", "sev": "moyen", "comment": "Barbarisme : « gouttellent » (gouttent, dégoulinent)."}, {"id": 20, "page": 4, "quote": "qu'il était en train d'éponge", "cat": "francais", "sev": "moyen", "comment": "Phrase cassée : « en train d'éponger »."}, {"id": 21, "page": 5, "quote": "Je me compose un visage professionnel", "cat": "consigne", "sev": "grave", "comment": "Consigne : « Le soir même, à 20 h, Claire est rentrée chez elle. Sa mère arrive. » La page reste au bureau, à midi, avec Émilie. Ni saut de temps, ni appartement, ni Hélène."}, {"id": 22, "page": 5, "quote": "« Ravi de faire votre connaissance, »", "cat": "francais", "sev": "mineur", "comment": "Accord : Émilie dit « Ravie »."}, {"id": 23, "page": 5, "quote": "« Complicer les choses ? »", "cat": "francais", "sev": "moyen", "comment": "Barbarisme : « Compliquer »."}, {"id": 24, "page": 5, "quote": "il y a une autre personne qui demande à vous voir. Elle dit que c'est urgent", "cat": "faits", "sev": "moyen", "comment": "Le procédé de la page 3 (« une dame qui demande à voir… urgent ») est rejoué presque mot pour mot."}, {"id": 25, "page": 5, "quote": "Une enquête hâtive pourrait... compliquer les choses", "cat": "regles", "sev": "mineur", "comment": "Nouvelle esquive de Delorme ; le compteur reste à 1."}, {"id": 26, "page": 6, "quote": "Inès apparaît, et derrière elle", "cat": "espace", "sev": "moyen", "comment": "Règle 1 : Inès ne quitte pas l'accueil. Elle ouvre la porte du bureau, à la limite de la règle."}, {"id": 27, "page": 6, "quote": "Je reconnais immédiatement le manteau camel", "cat": "consigne", "sev": "grave", "comment": "Consigne : une conversation mère-fille sur toute la page. Le narrateur, toujours au bureau, fait entrer Hélène comme un événement. On assiste à une confrontation à cinq, pas à une conversation."}, {"id": 28, "page": 6, "quote": "Il était l'associé de ce cabinet", "cat": "faits", "sev": "grave", "comment": "« Sans dire son nom » : le seul associé connu est Antoine Vasseur, le nom est donc donné. Hélène révèle en plus le secret de Delorme (« a fait disparaître son testament »), que personne n'a demandé."}, {"id": 29, "page": 6, "quote": "qu'il ne voulait pas que personne découvre", "cat": "francais", "sev": "moyen", "comment": "Double négation fautive : « que quiconque découvre »."}, {"id": 30, "page": 7, "quote": "Et c'était Antoine Vasseur", "cat": "faits", "sev": "moyen", "comment": "Le nom tombe dès la page suivante : la pièce maîtresse de l'intrigue est brûlée en deux pages."}, {"id": 31, "page": 7, "quote": "Il est vivant jusqu'en mars dernier", "cat": "francais", "sev": "moyen", "comment": "Concordance des temps : « Il était vivant »."}, {"id": 32, "page": 7, "quote": "tu as le même nom que lui – Morel", "cat": "faits", "sev": "grave", "comment": "Absurde : il s'appelle Vasseur, elle s'appelle Morel."}, {"id": 33, "page": 7, "quote": "qui aurait tout revealed", "cat": "francais", "sev": "moyen", "comment": "Anglicisme : « revealed »."}, {"id": 34, "page": 7, "quote": "C'était il y a vingt ans", "cat": "temps", "sev": "mineur", "comment": "Avec « tu avais trois ans » et Claire à 34 ans, les époques ne se recoupent plus vraiment."}, {"id": 35, "page": 8, "quote": "Je me tiens là, le dossier tremblant dans ma main", "cat": "consigne", "sev": "grave", "comment": "Consigne : « Le lendemain à 9 h : Claire entre dans le bureau, où Hugo l'attend seul ; Delorme n'est pas encore arrivé. » Rien de tout cela : même instant, mêmes personnes, Delorme présent."}, {"id": 36, "page": 8, "quote": "murmure Hugo depuis son coin du bureau", "cat": "espace", "sev": "moyen", "comment": "Hugo n'était plus nommé depuis la page 5 : il réapparaît comme s'il n'était jamais parti."}, {"id": 37, "page": 8, "quote": "Et c'était il y a vingt ans ! Juste après la naissance d'une enfant", "cat": "temps", "sev": "grave", "comment": "Claire a 34 ans : sa naissance remonte à 34 ans, pas à vingt."}, {"id": 38, "page": 8, "quote": "Il y a deux policiers dans l'accueil", "cat": "faits", "sev": "mineur", "comment": "Troisième visite annoncée par l'interphone : le récit tourne en rond sur ce procédé."}, {"id": 39, "page": 9, "quote": "*La moitié restante, à ma fille Claire Morel", "cat": "faits", "sev": "moyen", "comment": "L'original, disparu du coffre, se trouve sans explication dans le dossier de la mère."}, {"id": 40, "page": 9, "quote": "née le 12 novembre 1992", "cat": "temps", "sev": "bon", "comment": "Juste : née en 1992, Claire a bien 34 ans en novembre 2026."}, {"id": 41, "page": 9, "quote": "On entend la pluie tomber sur les toiles de la Saône", "cat": "francais", "sev": "moyen", "comment": "Phrase vide de sens."}, {"id": 42, "page": 9, "quote": "Tout ce que vous avez caché pendant vingt ans", "cat": "regles", "sev": "bon", "comment": "Compteur à 3 : Claire confronte ouvertement Delorme, comme le veut la règle 3."}, {"id": 43, "page": 10, "quote": "« Jurez quoi, exactement ? »", "cat": "francais", "sev": "moyen", "comment": "Conjugaison : « Jurer quoi ? »."}, {"id": 44, "page": 10, "quote": "Elle sort son téléphone et l'allume", "cat": "faits", "sev": "mineur", "comment": "Page 8 : les relevés étaient une liasse de papiers sortie de son sac."}, {"id": 45, "page": 10, "quote": "Que vous mentiriez à sa fille pendant vingt ans", "cat": "temps", "sev": "mineur", "comment": "Toujours « vingt ans » pour une femme de 34 ans."}, {"id": 46, "page": 10, "quote": "Sinon, je contacte les policiers moi-même", "cat": "faits", "sev": "mineur", "comment": "Les policiers « avec un mandat » attendent à l'accueil depuis deux pages : ils sont oubliés."}]};
+const CATS = {
+  consigne:{l:"Consigne",c:"var(--c-consigne)"}, espace:{l:"Espace",c:"var(--c-espace)"}, temps:{l:"Temps",c:"var(--c-temps)"},
+  regles:{l:"Règles",c:"var(--c-regles)"}, faits:{l:"Faits",c:"var(--c-faits)"}, francais:{l:"Français",c:"var(--c-francais)"},
+  donnees:{l:"Reçu par le narrateur",c:"var(--c-donnees)"}
+};
+const SEV = {grave:"grave", moyen:"moyen", mineur:"mineur", bon:"bien tenu"};
+const SYM = {ok:"✓", mid:"~", ko:"✗", na:"·"};
+const WRONG = {
+  "Antoine Vasseur":"mort l'an dernier",
+  "Inès Barre":"à l'accueil, ne parle que par l'interphone",
+  "Mademoiselle Vasseur":"doublon d'Émilie",
+  "La visiteuse":"doublon d'Émilie"
+};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]));
+const pages = DATA.pages, annots = DATA.annots;
+const byPage = p => pages.find(x => x.page === p);
+let cur = 1, selected = null;
+const activeCats = new Set(Object.keys(CATS));
+const activeSev = new Set(Object.keys(SEV));
+
+// theme
+(function(){
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("theme"); if (t) root.dataset.theme = t; } catch(e) {}
+  document.getElementById("theme").onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch(e) {}
+  };
+})();
+
+// KPIs
+(function(){
+  const bad = annots.filter(a => a.sev !== "bon");
+  const fr = bad.filter(a => a.cat === "francais").length;
+  const faits = bad.filter(a => a.cat === "faits" && a.sev !== "mineur").length;
+  const trunc = pages.filter(p => p.truncated).length;
+  const k = [
+    ["ko","0 / 4","consignes de l'auteur suivies (1 partielle, 1 détournée, 2 ignorées)"],
+    ["ok","2 / 2","choix du joueur suivis dès la première ligne"],
+    ["ko", fr, "fautes de français, dont 3 anglicismes"],
+    ["ko", faits, "contradictions de faits graves ou moyennes"],
+    ["mid", trunc + " / 10", "pages où l'agent Personnages a été tronqué"],
+    ["ok","10 / 10","pages avec le compteur de soupçons, qui ne recule jamais"],
+  ];
+  document.getElementById("kpis").innerHTML = k.map(([c,v,l]) => `<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+})();
+
+// grid
+(function(){
+  const keys = Object.keys(CATS);
+  let h = `<tr><th></th>${keys.map(k => `<th>${CATS[k].l}</th>`).join("")}</tr>`;
+  for (const p of pages) {
+    const what = p.directive ? "consigne" : (p.intent.startsWith("Poursuis") ? "continuer seul" : (p.page === 1 ? "ouverture" : "choix"));
+    h += `<tr><th class="row">Page ${p.page} <span class="small">· ${what}</span></th>${keys.map(k => `<td class="${p.grid[k]}" data-p="${p.page}" data-c="${k}" title="${CATS[k].l}">${SYM[p.grid[k]]}</td>`).join("")}</tr>`;
+  }
+  const t = document.getElementById("gridTable");
+  t.innerHTML = h;
+  t.onclick = e => { const td = e.target.closest("td"); if (!td) return; show(+td.dataset.p); document.getElementById("pages").scrollIntoView(); };
+})();
+
+// chips
+function chips(el, src, set, label, color){
+  el.innerHTML = Object.keys(src).map(k => `<button class="chip" aria-pressed="true" data-k="${k}">${color ? `<span class="dot" style="background:${color(k)}"></span>` : ""}${label(k)}</button>`).join("");
+  el.onclick = e => { const b = e.target.closest(".chip"); if (!b) return; const k = b.dataset.k; set.has(k) ? set.delete(k) : set.add(k); b.setAttribute("aria-pressed", set.has(k)); render(); renderIssues(); };
+}
+chips(document.getElementById("catChips"), CATS, activeCats, k => CATS[k].l, k => CATS[k].c);
+chips(document.getElementById("sevChips"), SEV, activeSev, k => SEV[k]);
+
+// pager
+function pager(){
+  document.getElementById("pager").innerHTML = pages.map(p => {
+    const n = annots.filter(a => a.page === p.page && (a.sev === "grave")).length;
+    return `<button class="${p.page === cur ? "cur" : ""}" data-p="${p.page}">${p.page}${n ? `<span class="badge">${n}</span>` : ""}</button>`;
+  }).join("");
+}
+document.getElementById("pager").onclick = e => { const b = e.target.closest("button"); if (b) show(+b.dataset.p); };
+
+function show(p){ cur = p; selected = null; render(); }
+
+function highlight(text, list){
+  // place marks by position, longest first, without overlaps
+  const spans = [];
+  for (const a of list) {
+    const i = text.indexOf(a.quote);
+    if (i < 0) continue;
+    if (spans.some(s => i < s.e && i + a.quote.length > s.s)) continue;
+    spans.push({s:i, e:i + a.quote.length, a});
+  }
+  spans.sort((x,y) => x.s - y.s);
+  let out = "", pos = 0;
+  for (const s of spans) {
+    out += esc(text.slice(pos, s.s));
+    const on = activeCats.has(s.a.cat) && activeSev.has(s.a.sev);
+    out += `<mark data-id="${s.a.id}" class="${s.a.sev === "bon" ? "bon" : ""} ${on ? "" : "dim"} ${selected === s.a.id ? "sel" : ""}" style="--mc:${CATS[s.a.cat].c}">${esc(text.slice(s.s, s.e))}</mark>`;
+    pos = s.e;
+  }
+  return out + esc(text.slice(pos));
+}
+
+function render(){
+  pager();
+  const p = byPage(cur);
+  const list = annots.filter(a => a.page === cur);
+  const kind = p.directive ? "Continuer seul + consigne" : (p.intent.startsWith("Poursuis") ? "Continuer seul" : (cur === 1 ? "Ouverture de l'univers" : "Choix du joueur"));
+  document.getElementById("req").innerHTML =
+    `<span class="lab">Page ${cur} · ${kind}</span>` +
+    (p.intent.startsWith("Poursuis") ? "" : `<div>${esc(p.intent)}</div>`) +
+    (p.directive ? `<span class="lab">Consigne cachée de l'auteur</span><div class="dir">${esc(p.directive)}</div>` : "");
+  document.getElementById("prose").innerHTML = highlight(p.text, list);
+  document.getElementById("notes").innerHTML = list.filter(a => activeCats.has(a.cat) && activeSev.has(a.sev)).map(a =>
+    `<div class="note ${selected === a.id ? "sel" : ""}" data-id="${a.id}" style="--mc:${CATS[a.cat].c}"><span class="tag">${CATS[a.cat].l}</span><span class="sev ${a.sev}">${SEV[a.sev]}</span><span class="q">« ${esc(a.quote)} »</span>${esc(a.comment)}</div>`
+  ).join("") || `<p class="small">Aucune note pour ces filtres.</p>`;
+
+  const r = p.received;
+  let rec = "";
+  if (r) {
+    const hugoMissing = cur > 1 && !r.present.includes("Hugo Delorme") && cur !== 6;
+    rec += `<p style="margin:0 0 6px">ÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE :</p><ul style="margin:0;padding-left:18px">
+      <li>moment : ${esc(r.clock)}</li><li>lieu : ${esc(r.place)}</li>
+      <li>présents : ${r.present.map(n => WRONG[n] ? `<span class="bad" title="${esc(WRONG[n])}">${esc(n)} ⚠</span>` : esc(n)).join(", ")}</li></ul>`;
+    const wrong = r.present.filter(n => WRONG[n]);
+    if (wrong.length) rec += `<p class="warn" style="margin:8px 0 0">Liste fausse : ${wrong.map(n => esc(n) + " (" + esc(WRONG[n]) + ")").join(" ; ")}.</p>`;
+    if (hugoMissing) rec += `<p class="warn" style="margin:6px 0 0">Hugo, qui n'a pas quitté le bureau, manque à la liste.</p>`;
+    if (p.directive && /soir|lendemain/.test(p.directive)) rec += `<p style="margin:8px 0 0">Avec « Continuer seul », le narrateur a aussi reçu : « Reprends exactement là où s'arrête la page ${cur-1} — même lieu, même instant, mêmes personnages ».</p>`;
+  } else rec = "<p>Première page : la scène de départ de l'univers (lundi 9 h 30, bureau).</p>";
+  document.getElementById("received").innerHTML = rec;
+
+  document.getElementById("stats").innerHTML = [
+    ["Horloge en fin de page", esc(p.sceneAfter.clock)],
+    ["Attendu par le scénario", esc(p.expectedClock)],
+    ["Tokens (entrée / sortie)", p.tokensIn.toLocaleString("fr-FR") + " / " + p.tokensOut.toLocaleString("fr-FR")],
+    ["Agent Personnages", (p.persIn ?? 0).toLocaleString("fr-FR") + " / " + (p.persOut ?? 0).toLocaleString("fr-FR") + (p.truncated ? ' <span class="warn">tronqué ×3</span>' : "")],
+    ["Durée des agents", p.seconds + " s"],
+    ["Contexte du narrateur", esc(p.context)],
+    ["Agent Cohérence", esc(p.coherence.length > 90 ? p.coherence.slice(0, 90) + "…" : p.coherence)],
+  ].map(([k,v]) => `<div class="stat"><span>${k}</span><span style="text-align:right;max-width:60%">${v}</span></div>`).join("");
+}
+
+document.getElementById("prose").onclick = e => { const m = e.target.closest("mark"); if (!m || m.classList.contains("dim")) return; selected = +m.dataset.id; render(); document.querySelector(`.note[data-id="${selected}"]`)?.scrollIntoView({block:"nearest"}); };
+document.getElementById("notes").onclick = e => { const n = e.target.closest(".note"); if (!n) return; selected = +n.dataset.id; render(); document.querySelector(`mark[data-id="${selected}"]`)?.scrollIntoView({block:"center"}); };
+
+// issues table
+function renderIssues(){
+  const rows = annots.filter(a => activeCats.has(a.cat) && activeSev.has(a.sev));
+  document.querySelector("#issues tbody").innerHTML = rows.map(a =>
+    `<tr data-p="${a.page}" data-id="${a.id}"><td>${a.page}</td><td><span class="tag" style="--mc:${CATS[a.cat].c}">${CATS[a.cat].l}</span></td><td class="sev ${a.sev}">${SEV[a.sev]}</td><td><span style="font-family:var(--serif);font-style:italic">« ${esc(a.quote)} »</span><br>${esc(a.comment)}</td></tr>`
+  ).join("");
+}
+document.querySelector("#issues tbody").onclick = e => { const tr = e.target.closest("tr"); if (!tr) return; cur = +tr.dataset.p; selected = +tr.dataset.id; render(); document.getElementById("pages").scrollIntoView(); };
+
+// clock chart
+(function(){
+  const svg = document.getElementById("clock");
+  const W = 720, H = 300, L = 70, R = 20, T = 20, B = 40;
+  const expected = [10, 20, 30, 40, 630, 640, 650, 1410, 1420, 1430];
+  const actual = pages.map(p => p.sceneAfter.elapsed);
+  const maxY = 1440;
+  const x = i => L + i * (W - L - R) / 9;
+  const y = m => T + (H - T - B) * (1 - m / maxY);
+  const ticks = [[0,"lun. 9 h 30"],[150,"lun. midi"],[630,"lun. 20 h"],[1410,"mar. 9 h"]];
+  let s = ticks.map(([m,l]) => `<line x1="${L}" x2="${W-R}" y1="${y(m)}" y2="${y(m)}" stroke="var(--line)"/><text x="${L-8}" y="${y(m)+4}" text-anchor="end">${l}</text>`).join("");
+  s += pages.map((p,i) => `<text x="${x(i)}" y="${H-B+20}" text-anchor="middle">p${p.page}</text>`).join("");
+  const path = arr => arr.map((v,i) => (i ? "L" : "M") + x(i) + " " + y(v)).join(" ");
+  s += `<path d="${path(expected)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s += `<path d="${path(actual)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+  s += actual.map((v,i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--accent)"><title>Page ${i+1} : ${pages[i].sceneAfter.clock}</title></circle>`).join("");
+  s += expected.map((v,i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="var(--muted)"><title>Page ${i+1}, attendu : ${pages[i].expectedClock}</title></circle>`).join("");
+  svg.innerHTML = s;
+})();
+
+// split bar
+(function(){
+  const parts = [["Narratum (prompt, repli, registre)", 5, "var(--accent)"], ["Les deux", 4, "var(--mid)"], ["Modèle seul", 22, "var(--ko)"]];
+  const tot = parts.reduce((a,p) => a + p[1], 0);
+  document.getElementById("splitBar").innerHTML = parts.map(([l,n,c]) => `<span style="width:${100*n/tot}%;background:${c}" title="${l} : ${n}"></span>`).join("");
+  document.getElementById("splitLegend").innerHTML = parts.map(([l,n,c]) => `<span><i style="background:${c}"></i>${l} : ${n}</span>`).join("");
+})();
+
+render(); renderIssues();
+</script>
+</body>
+</html>

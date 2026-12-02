@@ -88,8 +88,35 @@ public sealed class StructuredLlmTests
         fake.CallCount.Should().Be(2, "the default path retries once before giving up");
     }
 
+    [Fact]
+    public async Task GenerateViaPromptAsync_AsksShorter_WhenTheAnswerWasCutByTheCap()
+    {
+        // Seen on 30/11/2026: the scene agent's JSON, cut at 1 200 tokens, was retried with « ce
+        // n'était pas un JSON valide » — same cause, same failure.
+        var fake = new FakeLlmClient(_ => "{\"text\":\"Atten", completionTokens: 300);
+        ILlmClient client = fake;
+
+        var request = new LlmRequest("Système.", "Utilisateur.", LlmParameters.Default with { MaxTokens = 300 });
+        var result = await client.GenerateStructuredAsync<Choice>(request);
+
+        result.Should().BeOfType<Result<Choice>.Failure>().Which.Message.Should().Contain("cut by the token cap");
+        fake.LastSystemPrompt.Should().Contain("a été coupée").And.Contain("Réponds plus court");
+    }
+
+    [Fact]
+    public void WasCut_ReadsTheServerFlagOrAFullCap()
+    {
+        var request = new LlmRequest("S.", "U.", LlmParameters.Default with { MaxTokens = 100 });
+
+        StructuredLlm.WasCut(new LlmResponse(request.RequestId, "x", completionTokens: 100), request).Should().BeTrue();
+        StructuredLlm.WasCut(new LlmResponse(request.RequestId, "x", completionTokens: 99), request).Should().BeFalse();
+        StructuredLlm.WasCut(
+            new LlmResponse(request.RequestId, "x", metadata: new Dictionary<string, object> { [StructuredLlm.CutMetadataKey] = true }),
+            request).Should().BeTrue();
+    }
+
     /// <summary>Minimal ILlmClient returning canned text, to drive the default structured path.</summary>
-    private sealed class FakeLlmClient(Func<LlmRequest, string> respond) : ILlmClient
+    private sealed class FakeLlmClient(Func<LlmRequest, string> respond, int completionTokens = 0) : ILlmClient
     {
         public int CallCount { get; private set; }
         public string? LastSystemPrompt { get; private set; }
@@ -99,7 +126,7 @@ public sealed class StructuredLlmTests
         {
             this.CallCount++;
             this.LastSystemPrompt = request.SystemPrompt;
-            var response = new LlmResponse(request.RequestId, respond(request));
+            var response = new LlmResponse(request.RequestId, respond(request), completionTokens: completionTokens);
             return Task.FromResult(Result<LlmResponse>.Ok(response));
         }
 

@@ -335,6 +335,9 @@ public record UniverseEntity
 
     /// <summary>Personne du récit quand une partie incarne un personnage : « je », « tu » ou « il ».</summary>
     public string? NarrationPerson { get; init; }
+
+    /// <summary>Le rythme de l'univers et les compteurs tenus par le code (JSON ; null : rythme moyen, aucun compteur).</summary>
+    public string? SerializedDynamics { get; init; }
 }
 
 /// <summary>

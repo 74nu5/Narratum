@@ -1,0 +1,14 @@
+---
+name: personnages
+description: "L'état des personnages en scène, pour la fin du message du narrateur (lot 5)."
+# Vu le 29/11/2026 : ne sachant pas ce que portait Ilse, le narrateur a écrit « ses doigts gantés » deux phrases après qu'elle eut ôté ses gants.
+inputs:
+  personnages:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, pasRencontre, porte [champ, valeur, suppose], personnalite [trait, score], evolution, faits, secret, politique (ParIndices, SurConsigne, Revele ; un secret Verrouille n'est jamais envoyé, un secret SurConsigne seulement si la consigne autorise une révélation)"
+---
+{% for c in personnages %}
+- {{ c.nom }}{% if c.pasRencontre %} (pas encore rencontré){% endif %} : porte {% if c.porte %}{% for a in c.porte %}{% if not loop.first %} ; {% endif %}{{ a.champ }} = {{ a.valeur }}{% if a.suppose %} (supposé){% endif %}{% endfor %}{% else %}(rien de noté){% endif %}{% if c.personnalite %} | personnalité (0 = pas du tout, 100 = extrêmement) : {% for t in c.personnalite %}{% if not loop.first %}, {% endif %}{{ t.trait }} {{ t.score }}{% endfor %}{% endif %}{% if c.evolution %} | où il en est : {{ c.evolution }}{% endif %}{% if c.faits %} | ces dernières pages : {{ c.faits | join(" ; ") }}{% endif %}{% if c.secret %}{% if c.politique == "Revele" %} | déjà su du lecteur : {{ c.secret }}{% elif c.politique == "SurConsigne" %} | son secret (la consigne de l'auteur pour cette page permet de le révéler : seulement ce qu'elle dit, et jusqu'où elle le dit) : {{ c.secret }}{% else %} | son secret (à faire sentir par des indices seulement — un silence, un geste, un détail ; jamais d'aveu, jamais le nom) : {{ c.secret }}{% endif %}{% endif %}{% endfor %}

@@ -1,0 +1,42 @@
+---
+name: compteurs
+description: "Consigne de l'agent Compteurs : de combien la page fait bouger chaque compteur de l'univers, passage à l'appui ; le code compte."
+model:
+  options:
+    temperature: 0.2
+    maxOutputTokens: 900
+# Vu au banc du 01/12/2026 : demandé en fin de consigne de l'agent Scène, « Soupçons » restait à 0 sur dix pages alors
+# que Delorme esquivait nettement ; et sans le secret de Delorme, un mensonge ne se reconnaît pas. Un appel à part, qui
+# reçoit ce que l'auteur sait (jamais transmis au narrateur). Puis, au banc suivant, appelé à part mais prié de donner
+# le chiffre avant le passage, il a répondu 0 sans passage aux dix pages : il cite d'abord, juge chaque passage, et le
+# code fait le compte. Au banc d'après, il comptait les mensonges d'Hélène et d'Hugo pour une règle qui vise Delorme :
+# il dit de qui il s'agit, et le code écarte ceux que la règle ne nomme pas. Le banc suivant comptait n'importe quelle
+# phrase de Delorme (« Soupçons » à 12) : pour une règle qui porte sur une réponse, il cite d'abord la question.
+inputs:
+  compteurs:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, valeur (au début de la page), regle, baisse (bool)"
+  secrets:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, secret : ce que l'auteur sait des personnages de la page"
+---
+COMPTEURS À TENIR (valeur au début de la page) :{% for c in compteurs %}
+- {{ c.nom }} = {{ c.valeur }}{% if c.regle %} — règle : {{ c.regle }}{% endif %}{% if not c.baisse %} (il ne baisse jamais){% endif %}{% endfor %}{% if secrets %}
+
+CE QUE L'AUTEUR SAIT ET QUE LA PAGE NE DIT PAS (pour reconnaître un mensonge ou une esquive ; tu ne le cites jamais) :{% for s in secrets %}
+- {{ s.nom }} : {{ s.secret }}{% endfor %}{% endif %}
+
+Relis la DERNIÈRE PAGE passage par passage et relève chaque endroit où une règle peut jouer, même discrètement : une réponse évasive, un sujet détourné, une phrase interrompue ou un « je ne peux pas vous le dire » sont des esquives ; une affirmation que ce que sait l'auteur contredit est un mensonge. Ne relève rien que la page ne montre pas.
+« Counters » : pour chaque compteur, « Name » (son nom) et « Moments » : les passages de la page où sa règle peut jouer (5 au plus), chacun avec, dans cet ordre :
+- « Passage » : une phrase de la page, recopiée mot pour mot ;
+- « Who » : le personnage dont il s'agit (celui qui ment, esquive…), sous son nom de fiche ; une règle qui nomme un personnage ne vaut que pour lui ;
+- « Reason » : en quelques mots, ce que fait ce passage (esquive, mensonge, réponse franche…) ;
+- « Change » : ce que la règle donne pour ce passage (0 si elle ne vaut pas).
+- « Question » (écrite en premier) : si la règle porte sur des réponses (« une question de Claire »), la question à laquelle ce passage répond, recopiée mot pour mot de la page ; un passage qui ne répond à aucune question de la page ne compte pas ; vide si la règle ne parle pas de question.
+Le code fait le compte. Aucun passage si la règle ne joue nulle part.

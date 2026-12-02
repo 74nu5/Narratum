@@ -23,7 +23,7 @@ public sealed class PlayedCharacterTests
     public void WithoutAPlayedCharacter_ThereIsNoPointOfView_AndTheBibleIsUnchanged()
     {
         Narration.PointOfView(null, "je").Should().BeNull();
-        new StoryWorld("Monde", "Fantasy", "Décor", NarrationPerson: "je").ToPromptSection().Should().Be("Monde : Monde (Fantasy)\nDécor");
+        new StoryWorld("Monde", "Fantasy", "Décor", NarrationPerson: "je").ToPromptSection().Should().Be("Monde : Monde (fantasy)\nDécor");
     }
 
     [Fact]

@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion des prompts</title>
+<style>
+:root{
+  --bg:#f6f0e6; --paper:#fbf7f0; --ink:#2b241c; --muted:#75685a; --line:#e3d8c7;
+  --accent:#b0601f; --accent-soft:#f1dcc6;
+  --ok:#3f7d4e; --ok-soft:#dcebdc; --mid:#b7841c; --mid-soft:#f5e7c4; --ko:#b23a2e; --ko-soft:#f4d6d1;
+  --l1:#2f74b5; --l2:#8a4fb0; --l3:#1f8a8a; --l4:#b0601f; --l5:#6b7a1f;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1713; --paper:#24201a; --ink:#ece3d6; --muted:#a8998a; --line:#3a332a;
+    --accent:#e08a45; --accent-soft:#3d2c1e;
+    --ok:#7cc08c; --ok-soft:#21362a; --mid:#e2b24e; --mid-soft:#3d3220; --ko:#ef8577; --ko-soft:#43241f;
+    --l1:#6aa8e0; --l2:#c08ae0; --l3:#5cc2c2; --l4:#e08a45; --l5:#a9b85a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1713; --paper:#24201a; --ink:#ece3d6; --muted:#a8998a; --line:#3a332a;
+  --accent:#e08a45; --accent-soft:#3d2c1e;
+  --ok:#7cc08c; --ok-soft:#21362a; --mid:#e2b24e; --mid-soft:#3d3220; --ko:#ef8577; --ko-soft:#43241f;
+  --l1:#6aa8e0; --l2:#c08ae0; --l3:#5cc2c2; --l4:#e08a45; --l5:#a9b85a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+a{color:var(--accent)}
+code{font:.9em var(--mono)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header.top{padding:48px 0 18px}
+.kicker{font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--serif);margin:10px 0 12px}
+h1 em{color:var(--accent)}
+h2{font:400 28px/1.2 var(--serif);margin:60px 0 10px}
+h3{font:600 17px/1.3 var(--sans);margin:18px 0 8px}
+.lede{font:19px/1.6 var(--serif);max-width:780px}
+.small,.meta{color:var(--muted);font-size:14px}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;align-items:center}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;padding:6px 10px;border-radius:999px}
+nav.toc a:hover{background:var(--accent-soft);color:var(--ink)}
+nav.toc .sp{flex:1}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px}
+.verdict{border-left:4px solid var(--accent)}
+.verdict p{margin:.55em 0}
+ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:4px 0}
+pre.code{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;white-space:pre-wrap;font:13px/1.55 var(--mono);overflow-x:auto}
+/* families */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fams{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.fam{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column}
+.fam h4{margin:0 0 4px;font:600 16px/1.3 var(--sans)}
+.fam .who{font-size:13px;color:var(--muted);margin-bottom:8px}
+.fam .idea{font-size:14px;margin:4px 0}
+.fam .keep{font-size:14px;background:var(--accent-soft);border-radius:8px;padding:8px 10px;margin-top:8px}
+.fam .src{font-size:12px;margin-top:8px;color:var(--muted)}
+.tag{display:inline-block;font:600 11px/1 var(--sans);padding:3px 6px;border-radius:5px;margin-right:4px}
+.tag.oui{background:var(--ok-soft);color:var(--ok)} .tag.partiel{background:var(--mid-soft);color:var(--mid)} .tag.non{background:var(--line);color:var(--muted)}
+/* pipeline */
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:6px 0 12px}
+.toggle button{border:0;background:var(--paper);padding:7px 14px;cursor:pointer;font-size:14px}
+.toggle button.on{background:var(--accent);color:#fff}
+.layers{display:grid;gap:10px}
+.layer{border:1px solid var(--line);border-left:6px solid var(--lc);border-radius:12px;background:var(--paper);padding:12px 16px;cursor:pointer}
+.layer h4{margin:0;font:600 16px/1.3 var(--sans);display:flex;gap:10px;align-items:baseline}
+.layer h4 small{font-weight:400;color:var(--muted);font-size:13px}
+.layer .body{display:none;margin-top:8px;font-size:14px}
+.layer.open .body{display:block}
+.arrow{text-align:center;color:var(--muted);font-size:18px;line-height:1}
+.mess{border:2px dashed var(--ko);border-radius:12px;padding:14px;background:var(--ko-soft)}
+/* simulator */
+.sim{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}
+@media (max-width:860px){.sim{grid-template-columns:1fr}}
+.form label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.form select,.form input,.form textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 9px;font-size:14px}
+.form textarea{min-height:70px}
+.slots{display:flex;flex-direction:column;gap:5px;margin:8px 0}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) 70px 90px;gap:8px;align-items:center;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--paper)}
+.slot .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.slot .bar i{display:block;height:100%;background:var(--accent)}
+.slot.drop{opacity:.45;text-decoration:line-through}
+.slot.shrink .st{color:var(--mid)} .slot.keep .st{color:var(--ok)} .slot.drop .st{color:var(--ko)}
+.plan{font:13px/1.6 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap}
+.out{font:13px/1.6 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;max-height:340px;overflow:auto}
+.note-ok{color:var(--ok);font-size:13px} .note-ko{color:var(--ko);font-size:13px}
+/* options */
+.tablewrap{overflow-x:auto}
+table.opt{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+table.opt th{text-align:left;font:600 12px/1.2 var(--sans);color:var(--muted);border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:bottom}
+table.opt td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:top}
+table.opt tr.reco td{background:var(--accent-soft)}
+.dots{white-space:nowrap;letter-spacing:2px}
+.dots .on{color:var(--accent)} .dots .off{color:var(--line)}
+/* matrix */
+table.mx{border-collapse:separate;border-spacing:3px;font-size:13px;min-width:640px}
+table.mx th{font:600 12px/1.2 var(--sans);color:var(--muted);padding:4px 6px}
+table.mx th.l{text-align:left;color:var(--ink);font-weight:400;white-space:nowrap}
+table.mx td{width:70px;height:24px;border-radius:5px;text-align:center}
+td.y{background:var(--ok-soft);color:var(--ok);font-weight:700} td.n{border:1px dashed var(--line)}
+/* roadmap */
+.steps{counter-reset:s}
+.step{position:relative;padding:14px 16px 14px 58px;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin:10px 0}
+.step::before{counter-increment:s;content:counter(s,decimal);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font:600 14px/28px var(--sans);text-align:center}
+.step:first-child::before{content:"0"}
+.step h4{margin:0 0 4px;font:600 16px/1.3 var(--sans)}
+.step .meta{margin-top:6px}
+footer{color:var(--muted);font-size:13px;padding:40px 0 60px}
+ol.src li{margin:4px 0;font-size:14px}
+</style>
+</head>
+<body>
+<nav class="toc"><div class="wrap">
+  <a href="#bref">En bref</a><a href="#diagnostic">Le problème de fond</a><a href="#autres">Comment font les autres</a><a href="#archi">L'architecture proposée</a><a href="#simu">Simulateur</a><a href="#prompty">Prompty</a><a href="#maf">Agent Framework</a><a href="#options">Options comparées</a><a href="#couverture">Ce que ça règle</a><a href="#route">Feuille de route</a><a href="#sources">Sources</a>
+  <span class="sp"></span><button class="btn" id="theme" title="Jour / nuit">◐</button>
+</div></nav>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">Narratum · conception · 30 novembre 2026</div>
+  <h1>Gérer les prompts <em>autrement</em></h1>
+  <p class="lede">Faut-il seulement réécrire les prompts, ou changer la façon de les construire ? Ce document regarde comment font les autres (applications de fiction interactive, bibliothèques de prompts, recherche), puis propose une architecture pour Narratum, avant d'entrer dans le plan P1–P6.</p>
+  <div class="meta">Suite de l'<a href="test-coherence/audit-prompts-2026-11-30.html">audit des prompts</a> et du <a href="test-coherence/rapport-2026-11-30.html">test de cohérence</a>. Aucune modification du code.</div>
+</header>
+
+<section id="bref">
+  <div class="card verdict">
+    <h3 style="margin-top:0">En bref</h3>
+    <p><strong>Oui, il faut changer la façon de faire, et pas seulement les textes.</strong> Aujourd'hui, trois choses sont mêlées dans le même code :</p>
+    <ul class="tight">
+      <li><b>ce qui est vrai</b> : l'état de l'histoire ;</li>
+      <li><b>ce que doit être cette page</b> : la décision ;</li>
+      <li><b>les mots envoyés au modèle</b> : la formulation.</li>
+    </ul>
+    <p>Les décisions se prennent sans le dire, par l'ordre des concaténations et les <code>if</code>. Quand deux ordres se contredisent, personne ne tranche avant l'envoi, et c'est le modèle qui tranche, mal.</p>
+    <p><strong>Ce que font les autres converge vers quatre idées :</strong></p>
+    <ol>
+      <li>Des emplacements fixes et un budget de tokens réparti par priorité (SillyTavern, NovelAI, AI Dungeon, Priompt chez Cursor, prompt-tsx chez VS Code).</li>
+      <li>Des prompts sortis du code, en fichiers versionnés (Prompty, Semantic Kernel, POML, Langfuse).</li>
+      <li>Le code tient l'état et le modèle propose (la recherche sur la narration interactive).</li>
+      <li>On mesure par des tests de régression (promptfoo, DSPy).</li>
+    </ol>
+    <p><strong>Ma recommandation : une architecture en quatre couches, plus un banc d'essai.</strong></p>
+    <ul class="tight">
+      <li><b>État</b> : ce que le code tient pour vrai.</li>
+      <li><b>Plan de page</b> : un objet qui décide, et résout les conflits avant d'écrire le moindre mot.</li>
+      <li><b>Rendu par emplacements</b> : des gabarits, et un budget réparti par priorité.</li>
+      <li><b>Contrôle</b> : des analystes réglés un par un, et la vérification que la page a suivi le plan.</li>
+    </ul>
+    <p>Le plan P1–P6 reste juste : il devient le contenu de cette architecture.</p>
+    <p><strong>Aucun framework à adopter tel quel.</strong> Les meilleurs sont en TypeScript ou en Python. Prompty, lui, existe en .NET (Prompty.Core 2.1.0, stable) et mérite d'être utilisé pour la formulation : voir <a href="#prompty">la section dédiée</a>. Les autres idées se transposent en C# en peu de code.</p>
+  </div>
+</section>
+
+<section id="diagnostic">
+  <h2>Le problème de fond</h2>
+  <p>Voici, dans <code>GenerationService</code>, le cœur du prompt du narrateur :</p>
+  <pre class="code">var narratorTail = SceneSection(sceneLine)
+    + SceneCharactersSection(CharacterRegister.DescribeForNarrator(sceneCharacters))
+    + NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)   // continuer OU choix
+    + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly
+    + "\n\n" + NarratorNotes.Reminder;</pre>
+  <div class="card">
+    <p style="margin-top:0">Chaque morceau est correct seul. Mais :</p>
+    <ul class="tight">
+      <li><b>La combinaison n'est jamais vue en entier</b> avant l'envoi. « Continuer seul » et une consigne de saut s'assemblent sans que rien ne remarque « même instant » contre « le soir même ».</li>
+      <li><b>La décision est implicite.</b> Où est Claire ? Qui est présent ? Le secret d'Hélène peut-il sortir ? Rien ne le décide. Le modèle déduit tout de 4 000 tokens qui ne disent pas la même chose.</li>
+      <li><b>Le budget n'est géré que pour la mémoire</b> (<code>StoryContextAssembler</code>). Le reste passe toujours, même quand il ne sert à rien (la page 0, les doublons).</li>
+      <li><b>Le texte, la position et les réglages sont dispersés</b> dans six fichiers C#. La température d'un analyste est dans <code>AgentTemperatureConfig</code>, son plafond dans le profil du modèle, sa consigne dans <code>AnalystPrompts</code>.</li>
+      <li><b>Rien ne mesure.</b> Chaque correction a été faite pour un défaut vu en direct, sans pouvoir vérifier qu'elle n'en créait pas un autre ailleurs.</li>
+    </ul>
+    <p style="margin-bottom:0">La recherche confirme que c'est particulièrement coûteux pour un petit modèle. Le respect des instructions baisse avec leur nombre, et le prompt du narrateur en contient une trentaine (IFScale). Le milieu d'un long prompt est le moins bien lu, et c'est là que sont les règles du monde (« Lost in the Middle »). Et sans hiérarchie explicite, un modèle traite toutes les instructions à égalité (Instruction Hierarchy).</p>
+  </div>
+</section>
+
+<section id="autres">
+  <h2>Comment font les autres</h2>
+  <p class="small">Filtrer par pertinence pour Narratum. Chaque carte dit l'idée, puis ce qu'on en retient.</p>
+  <div class="chips" id="famChips"></div>
+  <div class="fams" id="fams"></div>
+</section>
+
+<section id="archi">
+  <h2>L'architecture proposée</h2>
+  <div class="toggle" id="archToggle"><button data-v="avant">Aujourd'hui</button><button data-v="apres" class="on">Proposé</button></div>
+  <div id="archView"></div>
+</section>
+
+<section id="simu">
+  <h2>Simulateur : du plan de page au prompt</h2>
+  <p class="small">Une démonstration simplifiée sur la scène de la page 5 du test : bureau de Delorme, lundi 12 h 10, avec Claire, Delorme, Hugo et Émilie. Choisir une action, une consigne et sa nature, puis la taille du contexte. Le code résout le plan, puis les emplacements se remplissent par priorité. Les tailles de tokens sont proches de celles de la page 8 du test (sept résumés en mémoire).</p>
+  <div class="sim">
+    <div class="card form">
+      <label for="sAction">Action du joueur</label>
+      <select id="sAction">
+        <option value="continuer">Continuer seul</option>
+        <option value="choix">Choix : « Inviter Émilie à s'asseoir et lui demander ce qu'elle sait »</option>
+        <option value="libre">Action libre</option>
+      </select>
+      <div id="sLibreBox" style="display:none"><label for="sLibre">Texte libre</label><input id="sLibre" value="Je demande à Hugo de sortir avec moi dans le couloir."></div>
+      <label for="sKind">Nature de la consigne</label>
+      <select id="sKind">
+        <option value="aucune">Aucune consigne</option>
+        <option value="evenement">Événement à glisser</option>
+        <option value="sujet">Sujet de toute la page</option>
+        <option value="saut" selected>Saut de temps ou de lieu</option>
+        <option value="contexte">Contexte permanent</option>
+      </select>
+      <div id="sDirBox"><label for="sDir">Consigne</label><textarea id="sDir">Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste.</textarea></div>
+      <div id="sJumpBox"><label for="sWhen">Quand (champ du saut)</label><input id="sWhen" value="lundi 16 novembre, 20 h 00"><label for="sWhere">Où</label><select id="sWhere"><option>Appartement de Claire</option><option>Accueil du cabinet</option><option>Bureau de Maître Delorme</option></select></div>
+      <label for="sSecret">Secret d'Hélène (politique de l'univers)</label>
+      <select id="sSecret"><option value="verrou">Verrouillé</option><option value="indices">Par indices</option><option value="consigne" selected>Révélable si une consigne le demande</option></select>
+      <label for="sCtx">Contexte du modèle</label>
+      <select id="sCtx"><option value="8192" selected>8 192 (Cydonia local)</option><option value="32768">32 768</option><option value="128000">128 000 (cloud)</option></select>
+    </div>
+    <div>
+      <h3 style="margin-top:0">1. Le plan de page, résolu par le code</h3>
+      <div class="plan" id="sPlan"></div>
+      <div id="sChecks" style="margin-top:6px"></div>
+      <h3>2. Les emplacements, remplis par priorité</h3>
+      <div class="small" id="sBudget"></div>
+      <div class="slots" id="sSlots"></div>
+      <h3>3. Fin du prompt envoyée au narrateur</h3>
+      <div class="out" id="sOut"></div>
+    </div>
+  </div>
+</section>
+
+<section id="prompty">
+  <h2>Prompty en détail : qu'apporterait-il à Narratum ?</h2>
+  <p class="small">Lu le 30/11/2026 : le dépôt GitHub, le code C# de <code>Prompty.Core</code> et <code>Prompty.OpenAI</code>, la spécification et les pages NuGet.</p>
+  <div class="card verdict">
+    <h3 style="margin-top:0">En bref</h3>
+    <p><strong>Oui, c'est une bonne chose, à une condition : l'utiliser pour ce qu'il fait bien, la formulation.</strong> Prompty est un <em>format de fichier</em> et un <em>moteur de rendu</em>. Il ne fournit ni budget à priorités, ni plan de page, ni mesure. Il prend donc naturellement la couche 3 (rendu) de l'architecture proposée, et rien d'autre.</p>
+    <p><strong>Ma correction</strong> : j'avais écrit « alpha ». <code>Prompty.Core</code> 2.1.0 est publié en version stable, sous licence MIT, et maintenu (2.0.0 en septembre, 2.1.0 le 21 octobre 2026). Ce qui reste instable : la spécification du format (« 0.1.0-draft ») et le paquet <code>Microsoft.SemanticKernel.Prompty</code> (1.82.0-beta).</p>
+    <p><strong>Le point qui décide</strong> : Prompty n'exécute pas les appels par <code>IChatClient</code> (Microsoft.Extensions.AI), mais par le SDK OpenAI en direct. Or tout ce qui fait marcher Narratum avec LM Studio est dans notre propre chemin d'exécution : le streaming, les notes cachées coupées à la volée, l'anti-boucle, la sortie structurée avec repli, la pénalité de répétition, les compteurs de tokens et l'ordre pensé pour le cache. On n'utiliserait donc que <code>Pipeline.PrepareAsync</code> (rendu et découpage en messages, sans aucun appel au modèle), puis on convertirait les messages pour notre propre client.</p>
+  </div>
+
+  <h3>Ce qu'est un fichier .prompty</h3>
+  <p>Un en-tête YAML (nom, modèle et options, entrées typées, sorties, outils) puis un corps en Markdown découpé par des marqueurs de rôle (<code>system:</code>, <code>user:</code>…) et écrit dans un sous-ensemble de Jinja (variables, <code>if</code>, <code>for</code>, six filtres). Voici ce que donnerait l'agent « Résumé de page » de Narratum :</p>
+  <pre class="code">---
+name: resume-de-page
+description: Résume la dernière page pour la mémoire de l'histoire.
+model:
+  options:
+    temperature: 0.3          # aujourd'hui dans AgentTemperatureConfig
+    maxOutputTokens: 300      # aujourd'hui : le plafond du profil (1 200), commun à tous
+inputs:
+  contexte:
+    kind: string
+    required: true
+    description: Contexte commun des analystes (bible › résumé › fin de page › intention › page), rendu une seule fois
+---
+system:
+Tu es l'analyste d'un récit interactif écrit en français. Tu n'écris pas l'histoire : tu l'examines et tu réponds
+exactement à la consigne placée à la fin du message. Tu t'appuies uniquement sur le texte fourni et tu n'inventes rien.
+
+user:
+{{ contexte }}
+
+=== CONSIGNE : RÉSUMÉ DE PAGE ===
+Résume la DERNIÈRE PAGE en 2 à 3 phrases factuelles, à la troisième personne : qui agit, ce qui se passe, où,
+et ce qui change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page.
+Réponds uniquement avec le résumé, sans titre.
+
+IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français.</pre>
+  <p class="small">Une esquisse : les noms exacts de certains champs de l'en-tête seront à vérifier sur la version 2.1.0.</p>
+
+  <h3>Ce que cela apporterait</h3>
+  <div class="tablewrap"><table class="opt">
+    <thead><tr><th>Apport</th><th>Pour Narratum</th><th>Points de l'audit</th></tr></thead>
+    <tbody>
+      <tr><td><b>Un fichier par agent</b>, avec ses réglages dans l'en-tête</td><td>Texte, température et plafond de tokens au même endroit. Aujourd'hui, ils sont dispersés dans trois classes, et le plafond du profil s'applique à tous les agents.</td><td>C18, C14</td></tr>
+      <tr><td><b>Des textes hors du C#</b>, lisibles et comparables</td><td>Tu peux relire et retoucher un prompt sans lire de code, et un changement de texte se voit tel quel dans un diff.</td><td>C4, C13, C16, C20</td></tr>
+      <tr><td><b>Des entrées déclarées et validées</b></td><td>Chaque gabarit dit ce qu'il attend (obligatoire, valeur par défaut, description). Un oubli lève une erreur au lieu de produire un prompt troué.</td><td>—</td></tr>
+      <tr><td><b>Des conditions et des boucles lisibles</b></td><td>Les fins de prompt par mode (continuer, choix, saut, sujet…) s'écrivent en <code>{% if mode == "saut" %}</code> dans un seul fichier, au lieu d'être réparties dans des méthodes C#.</td><td>C1, C2, C3 (avec le plan de page)</td></tr>
+      <tr><td><b>L'extension VS Code</b></td><td>Voir le prompt rendu à partir de valeurs d'exemple, et l'essayer contre LM Studio, pendant qu'on écrit.</td><td>outillage (P6)</td></tr>
+      <tr><td><b>Un format standard</b> (Python, TypeScript, Rust…)</td><td>Les prompts pourraient servir à un outil d'évaluation ou à un script externe sans réécriture.</td><td>banc d'essai</td></tr>
+    </tbody></table></div>
+
+  <h3>Ce qu'il n'apporte pas, et les points d'attention</h3>
+  <ul class="tight">
+    <li><b>Pas d'IChatClient.</b> Il faut écrire un petit convertisseur (messages Prompty → <code>ChatMessage</code>) et garder notre exécution. Le reste de Prompty (exécution OpenAI, traces, outils) ne servirait pas.</li>
+    <li><b>Ni budget, ni priorités, ni plan de page.</b> La composition du prompt du narrateur et le partage de place à 8 k restent dans notre code (couches 2 et 3). Prompty ne fait que la mise en mots.</li>
+    <li><b>Pas d'inclusion entre fichiers</b> (ni <code>include</code>, ni <code>macro</code> dans le sous-ensemble Jinja). Le contexte commun des analystes doit donc être rendu une fois en C#, puis passé à chacun en entrée, sinon il serait copié dans sept fichiers. C'est d'ailleurs indispensable pour le cache de LM Studio, qui exige un préfixe identique au caractère près.</li>
+    <li><b>Les marqueurs de rôle sont lus dans le texte rendu.</b> Une ligne du récit qui serait exactement <code>user:</code> ou <code>system:</code> couperait le message. C'est improbable en français, mais facile à neutraliser avant le rendu.</li>
+    <li><b>Un format encore en mouvement.</b> La spécification est en « Draft », le moteur Jinja du C# vient d'être réécrit, et le code s'écarte parfois de la spécification (les rôles sont sensibles à la casse dans le code, pas dans la spécification). Il y a peu d'utilisateurs : environ 3 700 téléchargements pour la 2.1.0.</li>
+    <li><b>Les espaces comptent.</b> Ils sont conservés tels quels dans le gabarit. Il faudra des tests instantanés pour garantir des prompts identiques au caractère près, ce que le banc d'essai prévoit de toute façon.</li>
+    <li><b>Cible net9.0</b>, utilisable depuis net11. Dépendances légères : YamlDotNet et Stubble. Notre SDK OpenAI 2.15 est compatible avec Prompty.OpenAI, si on l'utilisait un jour.</li>
+  </ul>
+
+  <h3>Et Semantic Kernel ?</h3>
+  <p><code>Microsoft.SemanticKernel.Prompty</code> (1.82.0-beta) transforme un .prompty en fonction Semantic Kernel. Il faudrait adopter tout le noyau de Semantic Kernel, son modèle de fonctions et ses gabarits Handlebars et Liquid, alors que Narratum travaille directement avec Microsoft.Extensions.AI. C'est une couche de plus, en bêta, qui n'apporte rien à nos besoins. <strong>Je le déconseille ici.</strong></p>
+
+  <h3>Comment l'étudier sans risque</h3>
+  <div class="steps">
+    <div class="step"><h4>Isoler derrière une interface</h4><div>Un <code>IPromptRenderer</code> à nous, avec une première implémentation qui reproduit nos chaînes actuelles. Prompty devient une deuxième implémentation, remplaçable si le format bouge.</div></div>
+    <div class="step"><h4>Un essai sur deux agents simples</h4><div>« Résumé de page » et « Choix » en fichiers .prompty, rendus par <code>PrepareAsync</code>, convertis en <code>ChatMessage</code>, puis envoyés par notre client actuel.</div></div>
+    <div class="step"><h4>Prouver l'identité, sans appeler le modèle</h4><div>Un test instantané compare, caractère par caractère, le prompt rendu par Prompty à celui d'aujourd'hui (accents, guillemets français, sauts de ligne). Aucun token dépensé.</div></div>
+    <div class="step"><h4>Décider sur des critères écrits</h4><div>Identité parfaite du rendu ; temps de rendu négligeable ; un gabarit plus lisible que le code qu'il remplace ; l'extension VS Code utilisable avec nos exemples. Si tout est vert, Prompty devient le format de la couche 3 pour tous les agents ; sinon, la même architecture avec Scriban ou Fluid.</div></div>
+  </div>
+
+  <h3 id="prompty-essai">Résultat de l'essai (30/11/2026, branche <code>feat/prompty-spike</code>)</h3>
+  <div class="card verdict">
+    <p style="margin-top:0"><strong>Verdict : feu vert pour Prompty dans la couche 3.</strong> Les deux agents essayés (« Résumé de page » et « Choix ») produisent, depuis leurs fichiers <code>.prompty</code>, exactement les messages d'aujourd'hui, caractère par caractère. Aucun appel au modèle n'a été fait.</p>
+    <div class="tablewrap"><table class="opt">
+      <thead><tr><th>Critère</th><th>Résultat</th></tr></thead>
+      <tbody>
+        <tr><td>Rendu identique</td><td>✓ 8 cas : 3 contextes (complet, sans résumé ni page précédente, sans bible et page vide) × résumé, et 5 variantes des choix (sans personnage joué, « je », « tu », « il », nom entouré d'espaces). Accents, guillemets français, espace fine insécable, lignes commençant par des espaces et ligne « Soupçons » sont tous conservés.</td></tr>
+        <tr><td>Robustesse du texte</td><td>✓ Une page qui contient <code>{{ … }}</code>, <code>{% if %}</code>, <code>{# #}</code>, <code>&lt;b&gt;</code> ou <code>&amp;</code> passe telle quelle : pas de second rendu, pas d'échappement HTML.</td></tr>
+        <tr><td>Marqueurs de rôle</td><td>⚠ <b>Risque confirmé</b> : une ligne de récit réduite à <code>user:</code> coupait le message en trois. Le moteur de rendu de Narratum la neutralise désormais (« user : », à la française). Six formes sont testées (<code>user:</code>, <code>system:</code>, <code>User:</code>, avec attributs, avec espaces, avec retour chariot), et le texte ordinaire n'est pas touché.</td></tr>
+        <tr><td>Fins de ligne</td><td>⚠ <b>Piège trouvé</b> : Prompty garde les fins de ligne du fichier. Avec <code>core.autocrlf</code>, Git rendrait les <code>.prompty</code> en CRLF sous Windows, et chaque ligne du prompt porterait un « 
+ ». Un <code>.gitattributes</code> fixe désormais ces fichiers en LF, et le moteur de rendu refuse un fichier en CRLF avec un message clair (testé).</td></tr>
+        <tr><td>Entrées</td><td>✓ Une entrée obligatoire manquante lève une erreur. Les valeurs par défaut fonctionnent (« personne » = <code>il</code>).</td></tr>
+        <tr><td>Réglages dans l'en-tête</td><td>✓ La température et le plafond de tokens se lisent depuis le fichier (0,3 et 300 pour le résumé, 0,8 pour les choix).</td></tr>
+        <tr><td>Temps de rendu</td><td>✓ 0,17 ms par rendu (200 rendus en 33 ms).</td></tr>
+        <tr><td>Intégration</td><td>✓ <code>Prompty.Core</code> 2.1.0 compile en .NET 11 avec ses deux dépendances. Les 290 tests du projet Web passent.</td></tr>
+        <tr><td>Extension VS Code</td><td>— Non testée par moi : à essayer en ouvrant <code>Web/Prompts/choix.prompty</code>.</td></tr>
+      </tbody></table></div>
+    <p><strong>Ce que l'essai a appris :</strong></p>
+    <ul class="tight">
+      <li>Prompty ne charge qu'à partir d'un <em>fichier</em> : les <code>.prompty</code> sont copiés à côté de l'application, puis lus une fois et gardés en mémoire.</li>
+      <li>Les espaces des gabarits sont la seule vraie difficulté : la place d'un <code>{% if %}</code> décide d'un saut de ligne. Les tests d'identité sont donc indispensables, et ils ont suffi.</li>
+      <li>La logique reste en C# (nettoyage du nom, personne normalisée), le gabarit ne fait que des <code>if</code> sur des valeurs prêtes. C'est la règle à garder.</li>
+      <li>Pendant l'essai, le texte du système et la consigne de français existent en double (constantes C# et fichiers), exprès, pour la comparaison. En migrant, les fichiers deviendront la seule source.</li>
+    </ul>
+    <p style="margin-bottom:0"><strong>Ce qui n'est pas encore éprouvé :</strong> le prompt du narrateur (emplacements, budget, modes), la validation des valeurs permises (<code>enumValues</code>) et l'extension VS Code. Rien n'est branché dans l'application : le code actuel reste celui qui envoie les prompts.</p>
+  </div>
+  <p class="small">Fichiers : <code>Web/Prompts/resume-de-page.prompty</code>, <code>Web/Prompts/choix.prompty</code>, <code>Web/Services/Prompting/PromptyPromptRenderer.cs</code>, <code>Web.Tests/Services/PromptySpikeTests.cs</code>.</p>
+</section>
+
+<section id="maf">
+  <h2>Microsoft Agent Framework : utile ici ?</h2>
+  <p class="small">Lu le 30/11/2026 : la documentation Microsoft Learn (agents, pipeline, context providers, compaction, workflows, agents déclaratifs, sortie structurée) et les pages NuGet.</p>
+  <div class="card verdict">
+    <h3 style="margin-top:0">En bref</h3>
+    <p><strong>Pour la refonte des prompts : presque rien. On peut le laisser de côté sans regret.</strong> Agent Framework ne s'occupe pas de la formulation. Il gère l'<em>exécution</em> des appels (agents, conversations, outils) et leur <em>orchestration</em> (workflows). La seule brique qui parle de la composition du prompt, les context providers, ne connaît ni budget ni priorité.</p>
+    <p><strong>Pour plus tard, une vraie piste : ses workflows.</strong> Ils pourraient remplacer la grande méthode de 500 lignes qui enchaîne le narrateur et les sept analystes. Le pipeline de page deviendrait un graphe explicite, avec des étapes en parallèle, une reprise après échec et un schéma affichable dans les coulisses. C'est un autre chantier, utile surtout le jour où les analystes passeront sur un modèle cloud.</p>
+    <p><strong>Il ne remplace pas Prompty ; ils se complètent.</strong> Prompty met les prompts en mots, Agent Framework fait tourner les appels. Les deux reposent sur la même base que Narratum (Microsoft.Extensions.AI pour Agent Framework, des messages convertibles pour Prompty) : les adopter plus tard ne jette rien de ce que nous ferons maintenant.</p>
+  </div>
+
+  <h3>Ce que c'est</h3>
+  <p>Le successeur de Semantic Kernel et d'AutoGen, en version 1.0 depuis le 3 avril 2026 (.NET et Python), sous licence MIT. Les paquets <code>Microsoft.Agents.AI</code> et <code>Microsoft.Agents.AI.Workflows</code> sont stables ; <code>Microsoft.Agents.AI.Declarative</code> est encore en préversion (rc), et la compaction est marquée expérimentale. Les versions se suivent vite : de la 1.0 en avril à la 1.13, puis au-delà, en quelques mois.</p>
+  <p>Point fort pour nous : <strong>il est construit sur <code>IChatClient</code></strong>, l'interface que Narratum utilise déjà pour LM Studio et Azure. Un agent se crée directement à partir de notre client, sans changer de fournisseur.</p>
+
+  <h3>Brique par brique, face à Narratum</h3>
+  <div class="tablewrap"><table class="opt">
+    <thead><tr><th>Brique</th><th>Ce qu'elle fait</th><th>Pour Narratum</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><b>ChatClientAgent</b></td><td>Un agent = un client de modèle, des instructions, des outils, un historique de conversation.</td><td>Nos agents ne conversent pas : chaque appel est un aller simple (un prompt, une réponse). La documentation le dit elle-même : « si une fonction suffit, écrivez une fonction » et « un seul prompt qui donne le résultat : utilisez IChatClient directement ». C'est exactement notre cas.</td><td><span class="tag non">inutile</span></td></tr>
+      <tr><td><b>RunAsync&lt;T&gt;</b> (sortie structurée)</td><td>Réponse typée à partir d'un type C#.</td><td>Microsoft.Extensions.AI le fait déjà (<code>GetResponseAsync&lt;T&gt;</code>), et nous l'utilisons. Notre repli pour les petits modèles (schéma dans le prompt, relances) resterait à nous.</td><td><span class="tag non">déjà là</span></td></tr>
+      <tr><td><b>Context providers</b></td><td>Avant chaque appel, des composants injectent instructions, messages ou outils ; après l'appel, ils peuvent extraire et stocker de l'état.</td><td>C'est l'idée de nos emplacements (mémoire, scène, personnages). Mais les apports sont « fusionnés dans l'ordre d'enregistrement », sans budget ni priorité, et pensés pour une session de conversation. Notre rendu par emplacements reste nécessaire.</td><td><span class="tag partiel">idée, pas outil</span></td></tr>
+      <tr><td><b>Compaction</b></td><td>Réduire un historique de conversation (fenêtre glissante, troncature, résumé par un modèle).</td><td>Notre mémoire n'est pas un historique de messages, mais des résumés de pages et de chapitres pensés pour la narration. La brique est expérimentale.</td><td><span class="tag non">hors sujet</span></td></tr>
+      <tr><td><b>Middleware</b></td><td>Intercepter les appels d'agent, d'outil ou de client.</td><td>Les intercepteurs de <code>IChatClient</code> existent déjà dans Microsoft.Extensions.AI (<code>ChatClientBuilder.Use</code>). Nos traces des coulisses font le reste.</td><td><span class="tag non">déjà là</span></td></tr>
+      <tr><td><b>Agents déclaratifs</b> (YAML)</td><td>Un agent décrit en YAML : instructions, options du modèle, schéma de sortie.</td><td>Recouvre l'en-tête d'un fichier Prompty, en moins riche : des instructions fixes, pas de gabarit avec entrées. Le paquet est en préversion. Prompty est le meilleur choix pour la formulation.</td><td><span class="tag non">Prompty fait mieux</span></td></tr>
+      <tr><td><b>Workflows</b></td><td>Un graphe typé d'étapes (code ou agents) reliées par des arêtes : à la suite, en parallèle (fan-out / fan-in), conditionnelles. Événements en continu, points de reprise, visualisation.</td><td>Notre pipeline de page est exactement un tel graphe, codé à la main. Voir ci-dessous.</td><td><span class="tag partiel">plus tard</span></td></tr>
+      <tr><td><b>Observabilité</b></td><td>Traces OpenTelemetry des agents et des appels.</td><td>Agréable (tableau de bord Aspire), mais Microsoft.Extensions.AI l'offre aussi (<code>UseOpenTelemetry</code>), sans Agent Framework.</td><td><span class="tag partiel">facultatif</span></td></tr>
+      <tr><td><b>Outils, MCP, A2A, hébergement</b></td><td>Appels de fonctions, protocoles d'agents, déploiement.</td><td>Cydonia n'est pas entraîné aux appels d'outils, et Narratum n'expose rien. Une idée lointaine : un narrateur qui « consulte une fiche » ou « lance un dé » via un outil.</td><td><span class="tag non">hors sujet</span></td></tr>
+    </tbody></table></div>
+
+  <h3>Le pipeline de page vu comme un workflow</h3>
+  <p>Aujourd'hui, tout s'enchaîne à la suite dans <code>GenerateNextPageStreamingAsync</code>. Les dépendances réelles permettent pourtant de paralléliser :</p>
+  <div class="card" style="font-size:14px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <span class="uibox">Plan de page (code)</span><span>→</span>
+      <span class="uibox">Narrateur (flux affiché)</span><span>→</span>
+      <span class="uibox">Enregistrement</span><span>→</span>
+      <span class="uibox">Cohérence (corrige la page)</span><span>→</span>
+      <span style="display:inline-flex;flex-direction:column;gap:4px;border-left:3px solid var(--accent);padding-left:8px">
+        <span class="uibox">Résumé de page</span>
+        <span class="uibox">Scène et personnages → Fiches</span>
+        <span class="uibox">Choix</span>
+        <span class="uibox">Secrets (si pas de notes)</span>
+      </span><span>→</span>
+      <span class="uibox">Clôture de chapitre (si besoin)</span>
+    </div>
+    <p class="small" style="margin:10px 0 0">Les quatre branches ne dépendent que de la page corrigée. En local avec un seul modèle chargé, le gain dépend de la capacité de LM Studio à traiter plusieurs requêtes à la fois (à vérifier). Avec des analystes dans le cloud, ce serait environ quatre appels de moins à attendre à la suite.</p>
+  </div>
+  <p><strong>Ce que les workflows apporteraient alors :</strong> les dépendances écrites en clair au lieu de l'ordre des lignes ; le parallélisme et sa barrière d'attente gérés par le moteur ; un événement par étape, pour la frise de progression ; des points de reprise (relancer l'analyse d'une page sans réécrire la page) ; un schéma du graphe pour les coulisses.</p>
+  <p><strong>Ce qu'ils coûteraient :</strong> des exécuteurs typés et un modèle d'exécution par « supersteps » à apprendre. Le flux du narrateur (coupure des notes, anti-boucle) doit tenir dans un exécuteur et remonter jusqu'à Blazor par les événements du workflow. Et une dépendance qui publie des versions toutes les quelques semaines.</p>
+
+  <h3>Et la combinaison avec Prompty ?</h3>
+  <p>Elle est naturelle et ne se décide pas maintenant. Chaque étape du graphe rendrait son prompt via Prompty (couche 3), puis l'enverrait par notre <code>IChatClient</code> (ou par un <code>ChatClientAgent</code>, si on y trouve un intérêt). Les deux outils ne se marchent pas dessus, à une exception près : les agents déclaratifs YAML d'Agent Framework, inutiles si Prompty est retenu.</p>
+
+  <h3>Recommandation</h3>
+  <ul class="tight">
+    <li><b>Maintenant</b> : ne pas l'adopter pour la refonte des prompts. Il n'y répond pas.</li>
+    <li><b>Pendant la refonte</b> : écrire le plan de page, le rendu et la définition des analystes comme des classes indépendantes de la façon de les enchaîner. Ce sont ces briques qu'un workflow réutiliserait telles quelles plus tard.</li>
+    <li><b>Plus tard</b> (étape 6 ou après) : un essai de workflow sur le pipeline des analystes, le jour où l'on mesurera Narratum avec des analystes dans le cloud, ou si l'on veut la reprise après échec. Le banc d'essai dira si le gain de temps vaut la nouvelle dépendance.</li>
+  </ul>
+</section>
+
+<section id="options">
+  <h2>Les options comparées</h2>
+  <p class="small">Cinq manières de faire évoluer la construction des prompts. Les points sont mon estimation.</p>
+  <div class="tablewrap"><table class="opt" id="optTable"></table></div>
+</section>
+
+<section id="couverture">
+  <h2>Ce que l'architecture règle, point par point</h2>
+  <p class="small">Les 24 points de l'audit, et la couche qui les traite. Le banc d'essai les mesure tous.</p>
+  <div class="tablewrap"><table class="mx" id="mxTable"></table></div>
+</section>
+
+<section id="route">
+  <h2>Feuille de route</h2>
+  <p>Je change l'ordre du plan P1–P6. <strong>D'abord de quoi mesurer, ensuite le squelette à comportement identique, enfin les corrections</strong>, une par une et mesurées. Chaque étape est une branche.</p>
+  <div class="steps" id="steps"></div>
+  <div class="card verdict" id="banc-resultat" style="margin-top:16px">
+    <h3 style="margin-top:0">Étape 0 faite (30/11/2026, branche <code>feat/prompty-spike</code>)</h3>
+    <p>Le banc rejoue la partie Delorme figée (<code>Web.Tests/Bench/Delorme/scenario.json</code>) dans la vraie application : son conteneur de services, son pipeline, une base SQLite temporaire, et un faux client qui redonne à chaque agent la réponse qu'il avait faite. Aucun modèle n'est appelé, et le banc tourne en 2 secondes.</p>
+    <ul class="tight">
+      <li><b>Les prompts figés</b> : les 10 pages, chaque appel (système, message, température, plafond, pénalité) dans <code>Bench/Delorme/reference/page-NN.md</code>. Un changement de prompt fait échouer le test ; s'il est voulu, <code>NARRATUM_BENCH_APPROVE=1</code> réécrit les références et le diff se relit comme du code.</li>
+      <li><b>Un rejeu fidèle</b> : il retrouve l'horloge de la vraie partie (12 h 00 dès la page 2) et ses listes de présents fausses (Antoine Vasseur et Inès aux pages 6, 7 et 9).</li>
+      <li><b>Des métriques automatiques</b> (<code>metrics.md</code>) : ligne du compteur et sa monotonie, morts et lieu d'Inès, mots anglais, interruptions et entrées, voix « à travers la porte », et les attentes du scénario (lieu, horloge, présents, absents, mots interdits). Sur la partie de référence, elles relèvent 20 écarts, ceux que j'avais trouvés à la main.</li>
+      <li><b>Le mode réel</b> (<code>NARRATUM_BENCH_LIVE=1</code>) envoie le même scénario aux vrais modèles et écrit pages et métriques dans <code>Docs/test-coherence/bench-runs</code>. Il n'est jamais lancé par défaut, et seulement avec ton accord.</li>
+    </ul>
+    <p style="margin-bottom:0"><strong>Découverte au passage</strong> : l'en-tête du narrateur part vers le modèle avec des fins de ligne Windows (<code>
+
+</code>), le reste du prompt avec <code>
+</code>. C'est un littéral C# multiligne, qui hérite des fins de ligne du fichier source extrait par Git. Les octets envoyés dépendent donc de l'extraction. Les références gardent ce qui est réellement envoyé ; la correction viendra avec le passage aux gabarits.</p>
+  </div>
+
+  <div class="card verdict" id="squelette-resultat" style="margin-top:16px">
+    <h3 style="margin-top:0">Étape 1 faite (30/11/2026, même branche)</h3>
+    <p><strong>Toutes les formulations envoyées aux modèles sont dans <code>Web/Prompts/**.prompty</code></strong> : 24 gabarits, rangés en <code>narrateur/</code>, <code>analyste/</code>, <code>memoire/</code> et <code>commun/</code>, avec un guide (<code>Web/Prompts/LISEZMOI.md</code>). Le C# ne fait plus que préparer les données.</p>
+    <p><strong>Rien n'a changé dans ce qui est envoyé</strong> : le banc rejoue les dix pages sans aucune différence, et les 1 346 tests de la solution passent. Le seul changement d'octets est volontaire et fait à part : l'en-tête du narrateur passe de CRLF à LF.</p>
+    <ul class="tight">
+      <li><code>narrateur/page.prompty</code> montre le prompt du narrateur dans l'ordre réel. La mémoire y prend la place d'un repère, ce qui garde à l'identique le calcul du budget.</li>
+      <li>Les méthodes existantes gardent leurs signatures ; seules les petites méthodes qui assemblaient le prompt du narrateur ont disparu, le gabarit les remplace.</li>
+      <li><b>Pas encore fait, volontairement</b> : la répartition du budget par priorité sur tous les emplacements. Toute généralisation change ce qui entre dans le prompt ; elle viendra avec les étapes qui changent le comportement, mesurées au banc.</li>
+    </ul>
+  </div>
+
+</section>
+
+<section id="limites">
+  <h2>Ce que cela ne fera pas</h2>
+  <ul>
+    <li><b>Mieux écrire le français d'un modèle IQ3_XXS.</b> L'architecture enlève les contradictions et le bruit. Cela aide d'abord les petits modèles (IFScale), mais ne leur donne pas de vocabulaire. Les anglicismes resteront à filtrer.</li>
+    <li><b>Se passer de jugement.</b> Le plan de page tranche selon des règles que nous écrivons. Une consigne libre ambiguë (« ils se disputent ») demandera encore un choix de nature à l'écran, ou un agent « metteur en scène » qui peut se tromper.</li>
+    <li><b>Être gratuit.</b> Le squelette (étape 1) n'apporte rien de visible au joueur. Son seul intérêt est de rendre les étapes suivantes sûres et mesurables.</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <h2>Sources</h2>
+  <ol class="src">
+    <li><a href="https://help.aidungeon.com/faq/what-goes-into-the-context-sent-to-the-ai">AI Dungeon : ce qui part dans le contexte</a> · <a href="https://help.aidungeon.com/faq/story-cards">Story Cards</a> · <a href="https://help.aidungeon.io/faq/what-is-the-authors-note">Author's Note</a></li>
+    <li><a href="https://docs.sillytavern.app/usage/prompts/prompt-manager/">SillyTavern : Prompt Manager</a> · <a href="https://docs.sillytavern.app/usage/core-concepts/authors-note/">Author's Note</a> · <a href="https://docs.sillytavern.app/usage/core-concepts/worldinfo/">World Info</a></li>
+    <li><a href="https://docs.novelai.net/en/text/lorebook">NovelAI : Lorebook</a> · <a href="https://docs.novelai.net/en/text/editor/advancedsettings">réglages avancés (ordre d'insertion, tokens réservés)</a></li>
+    <li><a href="https://github.com/anysphere/priompt">Priompt (Anysphere / Cursor)</a> · <a href="https://cursor.com/blog/prompt-design">Cursor : Prompt design</a> · <a href="https://code.visualstudio.com/api/extension-guides/ai/prompt-tsx">VS Code : prompt-tsx</a></li>
+    <li><a href="https://github.com/microsoft/poml">POML (Microsoft)</a> · <a href="https://arxiv.org/abs/2508.13948">article POML</a></li>
+    <li><a href="https://github.com/Microsoft/prompty/">Prompty</a> · <a href="https://www.nuget.org/packages/prompty.core/">Prompty.Core sur NuGet</a> · <a href="https://github.com/microsoft/prompty/blob/main/runtime/csharp/CHANGELOG.md">journal des versions C#</a> · <a href="https://github.com/microsoft/prompty/blob/main/spec/spec.md">spécification</a> · <a href="https://github.com/microsoft/prompty/blob/main/spec/jinja-subset.md">sous-ensemble Jinja</a> · <a href="https://github.com/microsoft/prompty/blob/main/runtime/csharp/Prompty.Core/Pipeline.cs">Pipeline.cs</a> · <a href="https://www.nuget.org/packages/Microsoft.SemanticKernel.Prompty/">Microsoft.SemanticKernel.Prompty</a> · <a href="https://learn.microsoft.com/en-us/semantic-kernel/concepts/prompts/liquid-prompt-templates">Semantic Kernel : gabarits Liquid</a> · <a href="https://learn.microsoft.com/agent-framework/agents/declarative">Agent Framework : agents déclaratifs</a></li>
+    <li><a href="https://github.com/sebastienros/fluid">Fluid (Liquid pour .NET)</a> · <a href="https://scriban.github.io">Scriban</a></li>
+    <li><a href="https://github.com/boundaryml/baml">BAML</a> · <a href="https://arxiv.org/abs/2310.03714">DSPy</a></li>
+    <li><a href="https://langfuse.com/docs/prompt-management/features/prompt-version-control">Langfuse : versions de prompts</a> · <a href="https://github.com/promptfoo/promptfoo">promptfoo</a></li>
+    <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic : Effective context engineering for AI agents</a></li>
+    <li><a href="https://arxiv.org/abs/2307.03172">Lost in the Middle (Liu et al., TACL 2024)</a> · <a href="https://arxiv.org/abs/2507.11538">How Many Instructions Can LLMs Follow at Once? (IFScale, NeurIPS 2025)</a> · <a href="https://arxiv.org/abs/2404.13208">The Instruction Hierarchy (OpenAI, 2024)</a></li>
+    <li><a href="https://aclanthology.org/2025.naacl-long.63">DOME : plans hiérarchiques dynamiques (NAACL 2025)</a> · <a href="https://arxiv.org/pdf/2608.26177">Comparaison des étapes de plan en génération longue</a> · <a href="https://arxiv.org/pdf/2311.04459">CONCOCT : rythme des plans</a></li>
+    <li><a href="https://arxiv.org/abs/2605.24719">World-State Transformations for Neuro-symbolic Interactive Storytelling</a> · <a href="https://arxiv.org/html/2606.16014">états du monde JSON validés</a></li>
+    <li><a href="https://learn.microsoft.com/agent-framework/concepts/agents/">Agent Framework : agents</a> · <a href="https://learn.microsoft.com/agent-framework/concepts/agents/agent-pipeline">pipeline d'un agent</a> · <a href="https://learn.microsoft.com/agent-framework/concepts/agents/conversations/context-providers">context providers</a> · <a href="https://learn.microsoft.com/agent-framework/concepts/agents/conversations/compaction">compaction</a> · <a href="https://learn.microsoft.com/agent-framework/concepts/workflows/builder-and-execution">workflows</a> · <a href="https://learn.microsoft.com/agent-framework/agents/declarative">agents déclaratifs</a> · <a href="https://learn.microsoft.com/agent-framework/agents/structured-outputs">sortie structurée</a> · <a href="https://learn.microsoft.com/dotnet/maui/ai/agents/?view=net-maui-10.0">« quand utiliser un agent »</a> · <a href="https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-version-1-0/">annonce de la 1.0</a> · <a href="https://www.nuget.org/packages/Microsoft.Agents.AI.Workflows">Microsoft.Agents.AI.Workflows</a></li>
+    <li><a href="https://lmstudio.ai/docs/developer/openai-compat/structured-output">LM Studio : sortie structurée</a> · <a href="https://raw.githubusercontent.com/ggml-org/llama.cpp/HEAD/grammars/README.md">llama.cpp : grammaires GBNF</a></li>
+  </ol>
+  <p class="small">Je n'ai lu que les pages et les résumés de ces sources, pas chaque article en entier. Les chiffres cités (25 % pour les Story Cards, 68 % à 500 instructions dans IFScale) viennent de ces pages.</p>
+</section>
+<footer>Document de conception, sans modification du code. À relire avec <code>Docs/conception-lmstudio.html</code>.</footer>
+</div>
+
+  <div class="card verdict" id="plan-resultat" style="margin-top:16px">
+    <h3 style="margin-top:0">Étape 2 faite (30/11/2026, même branche) — à mesurer en réel</h3>
+    <ul class="tight">
+      <li><b>À l'écran</b> : la consigne a une nature à choisir parmi quatre. <em>Événement</em> garde le comportement d'avant. <em>Sujet de la page</em>. <em>Saut de temps ou de lieu</em>, avec des champs « Quand » et « Où ». <em>Contexte permanent</em>, seule nature que la case « Garder » conserve. Un avertissement s'affiche avant d'écrire : saut sans moment ni lieu, ou sujet qui nomme un absent.</li>
+      <li><b>Le plan de page</b> (code) applique le saut avant la page : horloge, lieu, et présents réduits au personnage joué et à ceux que la consigne nomme. Le narrateur lit donc « état de la scène au début de cette page ». Un sujet qui nomme un absent le fait arriver en ouverture de page.</li>
+      <li><b>Le narrateur</b> reçoit une formulation par nature, sans ordre contraire : plus de « même instant » pour un saut, plus d'« événement à intégrer » pour un sujet. Avec « Continuer seul », le personnage joué agit sans décider à la place du joueur. Une ligne de priorité ferme les consignes.</li>
+      <li><b>Enregistré avec la page</b> (migration <code>AddPageDirectivePlan</code>), et rejoué par « Régénérer cette page ».</li>
+    </ul>
+    <p style="margin-bottom:0">Le banc en mode figé valide les prompts, pas le comportement : ses réponses figées datent de l'ancienne partie. Le vrai juge est le banc en mode réel (<code>NARRATUM_BENCH_LIVE=1</code>), sur Cydonia, à lancer avec ton accord.</p>
+  </div>
+
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+
+// theme
+(function(){
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("theme"); if (t) root.dataset.theme = t; } catch(e) {}
+  document.getElementById("theme").onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch(e) {}
+  };
+})();
+
+// ---------- families ----------
+const FAMS = [
+ {k:"fiction", rel:"oui", title:"Les applications de fiction interactive", who:"AI Dungeon, SillyTavern, NovelAI",
+  idea:["<b>AI Dungeon</b> assemble le contexte dans un ordre fixe et documenté : instructions › éléments essentiels › Story Cards › résumé › mémoire › historique › <b>Author's Note</b> › dernière action. La note de l'auteur est « la dernière instruction que l'IA voit avant d'écrire » ; Latitude conseille 3 à 4 phrases au plus. Les Story Cards n'entrent que si un mot-clé apparaît, dans 25 % au plus du contexte libre.",
+        "<b>SillyTavern</b> montre et laisse réordonner chaque bloc (Prompt Manager), règle la profondeur et la fréquence de l'Author's Note, et déclenche les entrées de lore par mots-clés.",
+        "<b>NovelAI</b> donne à chaque entrée de lorebook un ordre d'insertion et des tokens réservés : les réservations passent avant le placement."],
+  keep:"Nos consignes cachées sont des Author's Notes, nos fiches et nos secrets sont un lorebook. On retient : des emplacements fixes et nommés ; une consigne courte, placée juste avant l'écriture ; des entrées qui n'entrent que si elles servent ; un budget par emplacement ; et tout cela visible à l'écran.",
+  src:[["AI Dungeon","https://help.aidungeon.com/faq/what-goes-into-the-context-sent-to-the-ai"],["SillyTavern","https://docs.sillytavern.app/usage/prompts/prompt-manager/"],["NovelAI","https://docs.novelai.net/en/text/lorebook"]]},
+ {k:"priorite", rel:"oui", title:"Le rendu à priorités", who:"Priompt (Anysphere, l'éditeur de Cursor), prompt-tsx (VS Code / Copilot)",
+  idea:["Le prompt est un arbre de composants ; chacun porte une <b>priorité</b>. Le moteur de rendu garde ce qui a la plus haute priorité et tient dans le budget de tokens. Un composant peut aussi réserver une part du budget ou prendre le reste (<code>flexReserve</code>, <code>flexGrow</code>).",
+        "Cursor compare cela au web « responsive » : le même prompt s'adapte à des fenêtres de contexte différentes. Un outil d'aperçu montre le prompt rendu."],
+  keep:"<code>StoryContextAssembler</code> le fait déjà, mais pour la mémoire seulement. Le généraliser à tout le prompt règle d'un coup le contexte de 8 k en local et de 128 k en cloud, avec le même code. En C#, c'est une petite classe, pas une dépendance.",
+  src:[["Priompt","https://github.com/anysphere/priompt"],["prompt-tsx","https://code.visualstudio.com/api/extension-guides/ai/prompt-tsx"],["Cursor","https://cursor.com/blog/prompt-design"]]},
+ {k:"fichiers", rel:"partiel", title:"Les prompts en fichiers et en gabarits", who:"Prompty, Semantic Kernel (Handlebars, Liquid), Fluid, Scriban, POML",
+  idea:["<b>Prompty</b> : un fichier = un en-tête YAML (modèle, paramètres, entrées) + un corps en Markdown avec des rôles et des variables. Prompty.Core 2.1.0 (octobre 2026) est stable ; la spécification du format reste en « Draft ».",
+        "<b>Semantic Kernel</b> accepte des gabarits Handlebars ou Liquid. <b>Fluid</b> (Liquid) et <b>Scriban</b> sont les moteurs de gabarits .NET sûrs et rapides.",
+        "<b>POML</b> (Microsoft Research) structure le prompt en balises sémantiques (rôle, tâche, exemples) et sépare le contenu de sa présentation ; outils en Python, Node et VS Code."],
+  keep:"Sortir les textes du C# : ils deviennent lisibles, comparables d'une version à l'autre, et peuvent s'afficher à l'écran. L'en-tête d'un fichier peut porter les réglages de l'agent (température, tokens max, schéma), ce qui règle C18. Mais un gabarit ne résout aucune contradiction : il faut garder la logique hors du gabarit.",
+  src:[["Prompty","https://github.com/Microsoft/prompty/"],["SK Liquid","https://learn.microsoft.com/en-us/semantic-kernel/concepts/prompts/liquid-prompt-templates"],["Fluid","https://github.com/sebastienros/fluid"],["Scriban","https://scriban.github.io"],["POML","https://github.com/microsoft/poml"]]},
+ {k:"types", rel:"partiel", title:"Les prompts comme fonctions typées", who:"BAML, DSPy",
+  idea:["<b>BAML</b> : une fonction LLM a des entrées, un type de sortie, un modèle et un prompt, déclarés ensemble. Un analyseur tolérant extrait le JSON même d'une réponse désordonnée.",
+        "<b>DSPy</b> (Stanford) déclare des signatures (« contexte, question → réponse »). Un optimiseur réécrit ensuite les prompts et les exemples pour maximiser une métrique sur un jeu de données."],
+  keep:"Nos analystes sont déjà des fonctions typées (<code>GenerateStructuredAsync&lt;T&gt;</code>). Il manque d'avoir leur prompt, leurs réglages et leur schéma au même endroit. L'optimisation façon DSPy viendra plus tard, une fois qu'un banc d'essai fournira une métrique ; DSPy est en Python.",
+  src:[["BAML","https://github.com/boundaryml/baml"],["DSPy","https://arxiv.org/abs/2310.03714"]]},
+ {k:"mesure", rel:"oui", title:"Versionner et mesurer", who:"Langfuse, promptfoo",
+  idea:["<b>Langfuse</b> : chaque prompt a des versions immuables et des étiquettes (« production », « test »), et chaque appel est relié à la version utilisée.",
+        "<b>promptfoo</b> : des tests de régression sur les prompts. Des assertions déterministes (rapides, gratuites) et des grilles notées par un modèle juge, à répéter, car ce jugement est bruité."],
+  keep:"Pour une application personnelle, git suffit à versionner. Ce qui manque vraiment : enregistrer sur chaque page la version des prompts qui l'a produite, et un banc d'essai qui rejoue le scénario Delorme avec des contrôles automatiques. C'est ce qui permettra de juger chaque changement.",
+  src:[["Langfuse","https://langfuse.com/docs/prompt-management/features/prompt-version-control"],["promptfoo","https://github.com/promptfoo/promptfoo"]]},
+ {k:"recherche", rel:"oui", title:"Ce que dit la recherche", who:"Anthropic, Liu et al., IFScale, OpenAI, DOME, narration neuro-symbolique",
+  idea:["<b>Context engineering</b> (Anthropic) : viser le plus petit ensemble de tokens à fort signal ; écrire à la bonne « altitude », entre la logique en if-else fragile et la consigne vague ; structurer en sections.",
+        "<b>Lost in the Middle</b> : le début et la fin d'un long prompt sont bien lus, le milieu mal. <b>IFScale</b> : le respect des instructions baisse quand leur nombre monte, avec un biais vers les premières.",
+        "<b>Instruction Hierarchy</b> : donner explicitement un ordre de priorité aux instructions qui peuvent se contredire.",
+        "<b>Narration longue</b> (DOC, DOME, StoryWriter) : séparer la planification de l'écriture. <b>Narration interactive neuro-symbolique</b> : le moteur tient l'état et valide les changements, le modèle propose et raconte."],
+  keep:"Chaque idée pointe un défaut de Narratum. Les règles du monde sont au milieu du prompt. Une trentaine d'instructions simultanées, c'est beaucoup pour un 24 B quantifié. Aucune priorité n'est donnée. Les notes cachées sont une planification sans structure. Et le code tient l'horloge, mais pas la scène quand une consigne la déplace.",
+  src:[["Anthropic","https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"],["Lost in the Middle","https://arxiv.org/abs/2307.03172"],["IFScale","https://arxiv.org/abs/2507.11538"],["Instruction Hierarchy","https://arxiv.org/abs/2404.13208"],["DOME","https://aclanthology.org/2025.naacl-long.63"],["Neuro-symbolique","https://arxiv.org/abs/2605.24719"]]},
+ {k:"sortie", rel:"partiel", title:"La sortie contrainte en local", who:"LM Studio, llama.cpp (grammaires GBNF)",
+  idea:["LM Studio contraint la sortie d'un modèle GGUF à un schéma JSON grâce aux grammaires de llama.cpp. Les mots-clés de schéma non pris en charge sont ignorés, et les unions complexes (<code>anyOf</code>) posent problème."],
+  keep:"Le JSON ne sera jamais « mal formé » s'il est contraint : nos échecs viennent surtout de la longueur (C18) et de schémas trop riches. Des schémas plus petits, un analyste par tâche, et un plafond de tokens par analyste.",
+  src:[["LM Studio","https://lmstudio.ai/docs/developer/openai-compat/structured-output"],["GBNF","https://raw.githubusercontent.com/ggml-org/llama.cpp/HEAD/grammars/README.md"]]},
+];
+const RELS = {tous:"Toutes", oui:"Directement utile", partiel:"Utile en partie"};
+let relOn = "tous";
+function renderFams(){
+  document.getElementById("famChips").innerHTML = Object.entries(RELS).map(([k,l]) => `<button class="chip" data-k="${k}" aria-pressed="${k === relOn}">${l}</button>`).join("");
+  document.getElementById("fams").innerHTML = FAMS.filter(f => relOn === "tous" || f.rel === relOn).map(f => `
+    <div class="fam"><h4>${esc(f.title)}</h4><div class="who"><span class="tag ${f.rel}">${f.rel === "oui" ? "utile" : "en partie"}</span>${esc(f.who)}</div>
+    ${f.idea.map(i => `<p class="idea">${i}</p>`).join("")}
+    <div class="keep"><b>Pour Narratum :</b> ${f.keep}</div>
+    <div class="src">${f.src.map(([l,u]) => `<a href="${u}">${esc(l)}</a>`).join(" · ")}</div></div>`).join("");
+}
+document.getElementById("famChips").onclick = e => { const c = e.target.closest(".chip"); if (c) { relOn = c.dataset.k; renderFams(); } };
+renderFams();
+
+// ---------- architecture ----------
+const LAYERS = [
+ {c:"var(--l1)", t:"1 · État", s:"ce qui est vrai — tenu par le code",
+  b:`<p>La scène (lieu, moment, présents), le registre des personnages, l'horloge, et désormais aussi :</p>
+     <ul class="tight"><li>les <b>compteurs</b> (le « Soupçons : N » de la règle 3 devient une donnée, plus une ligne de prose) ;</li>
+     <li>les <b>secrets avec leur politique</b> (verrouillé, par indices, révélable sur consigne) et leur état (révélé ou non) ;</li>
+     <li>les <b>plans du narrateur</b> : 3 à 5 actifs au plus, distincts des faits, retirés une fois réalisés ;</li>
+     <li>des <b>faits datés</b> (« p. 4 ») et un repli sûr quand un analyste échoue (C19).</li></ul>
+     <p>Seule source de vérité : tout ce qui est donné au modèle comme « état » en sort.</p>`},
+ {c:"var(--l2)", t:"2 · Plan de page", s:"ce que doit être cette page — décidé avant d'écrire",
+  b:`<p>Un objet <code>PagePlan</code>, construit à partir de l'état, de l'action du joueur et de la consigne <b>typée à l'écran</b> (événement, sujet, saut, contexte permanent). Il contient le mode, le lieu et le moment de départ, les présents, ce qui doit arriver, ce qui est exclu, les secrets révélables et jusqu'où, la longueur et le rythme.</p>
+     <p>Les <b>conflits s'y règlent par des règles écrites</b> : une consigne de saut remplace « même instant », un sujet de page interdit les arrivées, un secret verrouillé n'est jamais transmis. La décision est enregistrée et visible dans les coulisses.</p>
+     <p>Facultatif : un agent « metteur en scène » qui interprète une consigne ou une action libre (« lis l'heure et le lieu dans ce texte »). C'est une tâche courte et structurée, à température basse, bien plus facile pour un petit modèle que d'écrire en jonglant avec quinze contraintes.</p>`},
+ {c:"var(--l3)", t:"3 · Rendu par emplacements", s:"les mots envoyés — gabarits, priorités, budget",
+  b:`<p>Une liste fixe et nommée d'emplacements :</p>
+     <ul class="tight"><li><b>système</b> : identité, règles du moteur, ordre de priorité ;</li>
+     <li><b>bible</b> ;</li><li><b>mémoire</b> ;</li><li><b>état de la scène</b> ;</li><li><b>personnages présents</b> ;</li><li><b>plan de la page</b> ;</li><li><b>ordre final</b>.</li></ul>
+     <p>Chaque emplacement a un gabarit (en fichier), une priorité, une taille minimale et maximale, et une façon de se réduire (texte intégral, puis résumé, puis rien).</p>
+     <p>Le moteur de rendu remplit le budget du modèle comme Priompt. Les gabarits sont choisis d'après le mode du plan : deux ordres contradictoires ne peuvent plus être rendus ensemble, parce qu'ils appartiennent à des modes qui s'excluent.</p>
+     <p>Les règles du monde montent dans le système (début du prompt) et l'ordre principal reste à la fin : les deux positions bien lues.</p>`},
+ {c:"var(--l4)", t:"4 · Contrôle", s:"après la page — analystes réglés un par un, et page conforme au plan",
+  b:`<p>Chaque analyste devient une fonction typée décrite dans un seul fichier : son prompt, sa température, son plafond de tokens et son schéma. Il reçoit le plan de page, et plus seulement l'intention.</p>
+     <p>Puis un <b>contrôle de conformité</b> : d'abord des vérifications déterministes (le lieu du plan est-il dans la page ? un personnage exclu parle-t-il ? y a-t-il des mots anglais ?), ensuite une question fermée au modèle (« la page a-t-elle suivi le plan : oui, non, en partie ? »).</p>
+     <p>Le résultat s'affiche sous la page, avec « régénérer » ou « changer la nature de la consigne ».</p>`},
+ {c:"var(--l5)", t:"+ Banc d'essai", s:"mesurer chaque changement",
+  b:`<ul class="tight"><li><b>Sans modèle</b> (dans les tests) : le scénario Delorme en données figées ; on rend le prompt de chaque page et on le compare à une version de référence. Tout changement de texte se voit en revue, et rien ne coûte un token.</li>
+     <li><b>Avec modèle</b> (à la demande, avec ton accord) : on rejoue les dix pages, on calcule des métriques déterministes, puis on fait noter par un juge (un modèle plus fort, ou moi).</li></ul>
+     <p>Chaque page enregistre la version des prompts qui l'a produite.</p>`},
+];
+function renderArch(v){
+  const box = document.getElementById("archView");
+  if (v === "avant") {
+    box.innerHTML = `<div class="mess"><b>Aujourd'hui : un seul bloc qui mêle tout</b>
+      <ul class="tight">
+        <li>L'état (scène, fiches, secrets, notes) est rendu en texte au fil de l'eau, par des méthodes statiques dans six fichiers.</li>
+        <li>La décision est implicite : l'ordre des concaténations et les <code>if</code>. Rien ne constate que « Continuer seul » et « le soir même » s'excluent.</li>
+        <li>Le budget n'est géré que pour la mémoire ; le reste passe toujours.</li>
+        <li>Les réglages des agents sont éparpillés : température dans <code>AgentTemperatureConfig</code>, plafond dans le profil, texte dans <code>AnalystPrompts</code>.</li>
+        <li>Les contrôles viennent après, sans savoir ce qui était demandé.</li>
+        <li>Aucune mesure automatique.</li></ul></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="layers">${LAYERS.map((l,i) => (i ? `<div class="arrow">↓</div>` : "") +
+    `<div class="layer ${i === 1 ? "open" : ""}" style="--lc:${l.c}"><h4>${l.t}<small>${l.s}</small></h4><div class="body">${l.b}</div></div>`).join("")}</div>
+    <p class="small">Cliquer sur une couche pour la déplier.</p>`;
+  box.querySelectorAll(".layer").forEach(el => el.onclick = () => el.classList.toggle("open"));
+}
+document.getElementById("archToggle").onclick = e => { const b = e.target.closest("button"); if (!b) return; [...e.currentTarget.children].forEach(x => x.classList.toggle("on", x === b)); renderArch(b.dataset.v); };
+renderArch("apres");
+
+// ---------- simulator ----------
+const $ = id => document.getElementById(id);
+const CHARS = ["Claire Morel","Paul Delorme","Hugo Delorme","Émilie Vasseur","Hélène Morel","Inès Barre"];
+function named(text){ const t = text.toLowerCase(); return CHARS.filter(n => t.includes(n.split(" ")[0].toLowerCase()) || (n === "Paul Delorme" && /delorme/.test(t))); }
+function simulate(){
+  const action = $("sAction").value, kind = $("sKind").value, dir = $("sDir").value.trim(), secret = $("sSecret").value, ctx = +$("sCtx").value;
+  $("sLibreBox").style.display = action === "libre" ? "" : "none";
+  $("sDirBox").style.display = kind === "aucune" ? "none" : "";
+  $("sJumpBox").style.display = kind === "saut" ? "" : "none";
+  const actionText = action === "choix" ? "Inviter Émilie à s'asseoir et lui demander ce qu'elle sait" : action === "libre" ? $("sLibre").value : "";
+  let place = "Bureau de Maître Delorme", when = "lundi 16 novembre, 12 h 10", present = ["Claire Morel","Paul Delorme","Hugo Delorme","Émilie Vasseur"];
+  const must = [], forbid = [], notes = [], warns = [];
+  let mode = action === "continuer" ? "Continuer" : "Action du joueur", length = "300 à 450 mots";
+  if (kind === "saut") {
+    place = $("sWhere").value; when = $("sWhen").value;
+    present = ["Claire Morel", ...named(dir).filter(n => n !== "Claire Morel")];
+    mode = "Saut";
+    must.push("La page commence " + when + ", " + place + " ; pas de trajet raconté");
+    forbid.push("reprendre la scène du bureau");
+    notes.push("Le code avance l'horloge et pose le lieu avant d'écrire ; l'ancrage « même instant » n'est pas rendu.");
+    if (action !== "continuer") notes.push("Conflit : une action du joueur et un saut. Règle : le saut d'abord, puis l'action dans la nouvelle scène.");
+  } else if (kind === "sujet") {
+    const who = named(dir);
+    const absent = who.filter(n => !present.includes(n));
+    mode = (action === "continuer" ? "Continuer" : "Action") + " + sujet imposé";
+    must.push("Toute la page est : " + (dir || "…"));
+    forbid.push("arrivée d'un personnage", "interruption (interphone, visite…)");
+    const silent = present.filter(p => !who.includes(p));
+    if (silent.length) forbid.push("parole de " + silent.join(", ") + " (présents, silencieux)");
+    if (absent.length) warns.push(absent.join(", ") + " n'est pas dans la scène : ce sujet suppose un saut ou une arrivée. Le plan le signale à l'écran avant d'écrire, au lieu de laisser le modèle improviser une visite.");
+    if (action !== "continuer") notes.push("Conflit possible : l'action du joueur passe en ouverture de la scène imposée.");
+  } else if (kind === "evenement") {
+    must.push("Un événement survient au cours de la scène : " + (dir || "…"));
+    present = [...new Set([...present, ...named(dir)])];
+    mode += " + événement";
+  } else if (kind === "contexte") {
+    must.push("Contexte permanent, valable jusqu'à nouvel ordre : " + (dir || "…"));
+    mode += " + contexte";
+  }
+  if (action === "continuer" && kind !== "saut" && kind !== "sujet") { must.push("Claire agit selon sa personnalité, sans décision importante"); forbid.push("arrivée ou révélation qui ne découle pas de la scène"); }
+  if (action !== "continuer" && kind !== "saut") must.unshift("Réaliser dès le début : " + actionText);
+  const heleneIn = present.includes("Hélène Morel");
+  let secretLine = "aucun secret transmis (Hélène n'est pas dans la scène)";
+  if (heleneIn) {
+    if (secret === "verrou") secretLine = "Hélène : secret verrouillé → non transmis au narrateur";
+    else if (secret === "indices") secretLine = "Hélène : secret transmis, avec « n'en laisse paraître que des indices, jamais l'aveu »";
+    else secretLine = /avou|r[ée]v[èe]l|dire|père/i.test(dir) ? "Hélène : la consigne demande une révélation → transmise, « seulement jusqu'où la consigne le dit »" : "Hélène : la consigne ne demande rien → traité comme verrouillé";
+  }
+  $("sPlan").textContent =
+    `mode        : ${mode}\nlieu        : ${place}\nmoment      : ${when}\nprésents    : ${present.join(", ")}\n` +
+    `doit        : ${must.length ? must.join("\n              ") : "—"}\nexclu       : ${forbid.length ? forbid.join("\n              ") : "—"}\n` +
+    `secrets     : ${secretLine}\nlongueur    : ${length}`;
+  $("sChecks").innerHTML = warns.map(n => `<div class="note-ko">⚠ ${esc(n)}</div>`).join("") + notes.map(n => `<div class="note-ok">✓ ${esc(n)}</div>`).join("") +
+    (kind === "saut" || kind === "sujet" ? `<div class="note-ok">✓ Aucune phrase contradictoire ne peut être rendue : le gabarit « Continuer » n'est pas utilisé.</div>` : "");
+
+  // slots
+  const budget = Math.round((ctx - 1200) * 0.85);
+  const SL = [
+    {n:"Système : identité, règles du moteur et du monde, priorités", t:340, p:100, min:340},
+    {n:"Plan de la page", t:170, p:100, min:170},
+    {n:"Ordre final et rappel des notes", t:90, p:100, min:90},
+    {n:"État de la scène (du plan)", t:55, p:95, min:55},
+    {n:"Personnages présents (fiches)", t:210 * present.length, p:85, min:60 * present.length, sh:"fiches courtes"},
+    {n:"Bible (lieux, portraits, prologue)", t:940, p:80, min:420, sh:"prologue résumé"},
+    {n:"Mémoire : dernière page intégrale", t:620, p:70, min:620},
+    {n:"Mémoire : résumés page par page", t:1650, p:60, min:500, sh:"5 derniers résumés"},
+    {n:"Plans du narrateur (3 à 5)", t:140, p:55, min:0},
+    {n:"Mémoire : 2 pages intégrales de plus (prend le reste)", t:1240, p:40, min:0, flex:true},
+  ];
+  if (kind === "saut") { SL[6].n = "Mémoire : fin de la scène précédente (pour mémoire)"; SL[6].t = 120; SL[6].min = 120; }
+  let left = budget;
+  const sorted = [...SL].sort((a,b) => b.p - a.p);
+  for (const s of sorted) {
+    if (s.t <= left) { s.use = s.t; s.st = "entier"; }
+    else if (s.flex && left > 0) { s.use = left; s.st = "partiel"; }
+    else if (s.min && s.min <= left) { s.use = s.min; s.st = "réduit" + (s.sh ? " (" + s.sh + ")" : ""); }
+    else { s.use = 0; s.st = "retiré"; }
+    left -= s.use;
+  }
+  $("sBudget").textContent = `Budget du prompt : ${budget.toLocaleString("fr-FR")} tokens (contexte ${ctx.toLocaleString("fr-FR")} − 1 200 réservés à la réponse − 15 % de marge) · utilisés : ${(budget - left).toLocaleString("fr-FR")}`;
+  const maxT = Math.max(...SL.map(s => s.t));
+  $("sSlots").innerHTML = SL.map(s => `<div class="slot ${s.st === "entier" ? "keep" : s.st === "retiré" ? "drop" : "shrink"}"><span>${esc(s.n)} <span class="small">· priorité ${s.p}</span></span><span class="bar"><i style="width:${100 * s.use / maxT}%"></i></span><span class="st">${esc(s.st)} · ${s.use}</span></div>`).join("");
+
+  // rendered tail
+  let out = "ÉTAT DE LA SCÈNE (fait foi) : " + when + " · " + place + " · présents : " + present.join(", ") + ".\n\n";
+  if (kind === "saut") out += "CHANGEMENT DE SCÈNE VOULU PAR L'AUTEUR :\n« " + dir + " »\nLa page commence directement " + when + ", " + place + " ; ne raconte ni le trajet ni ce qui s'est passé entre-temps, sauf en une phrase.\n";
+  else if (kind === "sujet") out += "SUJET IMPOSÉ DE CETTE PAGE (prioritaire sur tout le reste) :\n« " + dir + " »\nLa page entière est cette scène. Personne n'arrive, rien ne l'interrompt. Seuls ceux que la consigne nomme parlent.\n";
+  if (action === "continuer" && kind !== "saut") out += (kind === "sujet" ? "\n" : "") + "LE JOUEUR LAISSE LA SCÈNE SE DÉROULER. Reprends juste après : « …j'aimerais savoir ce que vous comptez faire pour le retrouver. »\nClaire agit selon sa personnalité, sans décision importante à la place du joueur.\n";
+  if (action !== "continuer") out += (kind === "saut" ? "Puis, dans cette nouvelle scène, " : "") + "ACTION DU JOUEUR (Claire) : « " + actionText + " » — elle se réalise dès le début.\n";
+  if (kind === "evenement") out += "\nÉVÉNEMENT À FAIRE ARRIVER DANS CETTE PAGE (sans l'annoncer) : « " + dir + " »\n";
+  if (kind === "contexte") out += "\nCONTEXTE À RESPECTER JUSQU'À NOUVEL ORDRE : « " + dir + " »\n";
+  if (heleneIn && !/verrouillé|traité comme/.test(secretLine)) out += "\nSECRET D'HÉLÈNE (" + (secret === "indices" ? "par indices seulement" : "seulement jusqu'où la consigne le dit") + ") : Le père de Claire est Antoine Vasseur.\n";
+  out += "\nEN CAS DE CONFLIT : la consigne de l'auteur d'abord, puis l'action du joueur, puis les règles du monde, puis la continuité.\n\nUne fois la page finie, écris « === NOTES CACHÉES === » puis 0 à 2 notes, seulement si la page prépare vraiment quelque chose.";
+  $("sOut").textContent = out;
+}
+const EXAMPLES = {
+  evenement:"Le téléphone de Delorme sonne ; il refuse de répondre devant Claire.",
+  sujet:"Toute cette page est la conversation entre Claire et Maître Delorme : qui avait la clé du coffre, et quand le testament a été vu pour la dernière fois. Hugo écoute sans rien dire.",
+  saut:"Claire est rentrée chez elle. Sa mère, Hélène, arrive à l'improviste.",
+  contexte:"Il pleut à verse sur Lyon ; l'électricité saute par moments dans l'immeuble.",
+};
+$("sKind").addEventListener("change", () => { if (EXAMPLES[$("sKind").value]) $("sDir").value = EXAMPLES[$("sKind").value]; simulate(); });
+["sAction","sKind","sDir","sWhen","sWhere","sSecret","sCtx","sLibre"].forEach(id => $(id).addEventListener("input", simulate));
+simulate();
+
+// ---------- options ----------
+const CRIT = ["Supprime les contradictions","Tient le budget de 8 k","Lisible et modifiable","Testable sans modèle","Dépendances et maturité","Effort (5 = faible)"];
+const OPTS = [
+ {n:"A · Garder les StringBuilder et corriger les textes (P1–P6 tel quel)", s:[3,2,1,2,5,4], c:"Le plus rapide. Mais chaque correction ajoute un <code>if</code>, et les combinaisons restent invisibles : on retrouvera de nouvelles contradictions au prochain ajout."},
+ {n:"B · Gabarits en fichiers seuls (Scriban, Fluid ou Prompty)", s:[2,1,4,3,3,3], c:"Textes lisibles et versionnés, mais la logique migre dans le langage du gabarit. Aucune décision n'est explicite, et le budget n'est toujours pas géré."},
+ {n:"C · Rendu à priorités seul (Priompt en C#)", s:[1,5,3,3,4,4], c:"Le budget est réglé partout, en local comme en cloud. Les contradictions restent, puisque le contenu n'est pas décidé."},
+ {n:"D · État › plan de page › rendu par emplacements › contrôle, plus un banc d'essai", s:[5,5,4,5,4,2], c:"La décision devient un objet, les modes s'excluent, le budget est géré partout et tout se teste. C'est plus de travail au départ, mais il se découpe en étapes sûres.", reco:true},
+ {n:"E · Adopter un cadre complet (Prompty v2, Agent Framework déclaratif, DSPy ou POML)", s:[2,2,4,3,1,2], c:"Prompty.Core est stable mais n'exécute pas via IChatClient, et son paquet Semantic Kernel est en bêta ; DSPy et POML sont pour Python ou Node. Ces cadres gèrent la forme, pas nos décisions de narration ; à réévaluer pour les gabarits une fois stables."},
+];
+(function(){
+  const dots = n => `<span class="dots">${[1,2,3,4,5].map(i => `<span class="${i <= n ? "on" : "off"}">●</span>`).join("")}</span>`;
+  document.getElementById("optTable").innerHTML = `<thead><tr><th>Option</th>${CRIT.map(c => `<th>${c}</th>`).join("")}<th>Commentaire</th></tr></thead><tbody>` +
+    OPTS.map(o => `<tr class="${o.reco ? "reco" : ""}"><td><b>${o.n}</b>${o.reco ? "<br><span class=\"small\">recommandé</span>" : ""}</td>${o.s.map(v => `<td>${dots(v)}</td>`).join("")}<td>${o.c}</td></tr>`).join("") + `</tbody>`;
+})();
+
+// ---------- coverage ----------
+const ISSUES = [
+ ["C1","Continuer contredit le saut",["plan","rendu"]],["C2","Consigne réduite à un événement",["plan"]],["C3","« Ne décide jamais » contre Continuer",["plan","rendu"]],
+ ["C4","En-tête Fantasy / Mystery",["rendu"]],["C5","Surenchère",["plan","etat"]],["C6","Notes renvoyées comme faits",["etat"]],
+ ["C7","Lieu de départ figé",["etat","rendu"]],["C8","Fiches inventées imposées",["etat","controle"]],["C9","Faits non datés",["etat"]],
+ ["C10","Secrets sans dosage",["etat","plan"]],["C11","Page 0 dans la mémoire",["rendu"]],["C12","Compteur dans la prose",["etat"]],
+ ["C13","Dernier mot = les notes",["rendu"]],["C14","Doublons",["rendu"]],["C15","Analystes sans la consigne",["controle"]],
+ ["C16","Intention fictive pour Continuer",["controle"]],["C17","Moment forcé",["etat","controle"]],["C18","0,8 et 1 200 tokens pour l'agent Scène",["controle"]],
+ ["C19","Repli « nommé = présent »",["etat"]],["C20","Choix infinitif / je",["controle","rendu"]],["C21","Consigne « gardée »",["plan"]],
+ ["C22","Régénérer rejoue l'impasse",["controle"]],["C23","Cohérence sur des faits faux",["controle"]],["C24","Longueur fixe",["plan"]],
+];
+(function(){
+  const L = [["etat","État"],["plan","Plan de page"],["rendu","Rendu"],["controle","Contrôle"],["banc","Banc d'essai"]];
+  let h = `<tr><th></th>${L.map(([,l]) => `<th>${l}</th>`).join("")}</tr>`;
+  for (const [id,t,ls] of ISSUES) h += `<tr><th class="l"><b>${id}</b> ${esc(t)}</th>${L.map(([k]) => { const y = k === "banc" || ls.includes(k); return `<td class="${y ? "y" : "n"}">${y ? (k === "banc" ? "mesure" : "●") : ""}</td>`; }).join("")}</tr>`;
+  document.getElementById("mxTable").innerHTML = h;
+})();
+
+// ---------- roadmap ----------
+const STEPS = [
+ {t:"Le banc d'essai", d:"Le scénario Delorme en données figées : univers, consignes, états de départ. Le prompt de chaque page est rendu et comparé à une version de référence. Un mode « avec modèle » rejoue les dix pages à la demande et calcule les métriques de la grille : consigne suivie, lieu, présents, horloge, mots anglais, compteur.", m:"Sans modèle : aucun coût. Avec modèle : seulement quand tu me donnes la main."},
+ {t:"Le squelette, à comportement identique", d:"Les textes actuels passent dans des fichiers de gabarits ; le rendu par emplacements et priorités (généralisation de StoryContextAssembler) reproduit exactement les prompts d'aujourd'hui, et le banc le prouve. Un aperçu du prompt apparaît dans les coulisses, et chaque page enregistre la version des prompts.", m:"Rien ne change pour le joueur : c'est ce qui rend les étapes suivantes sûres."},
+ {t:"Le plan de page et la consigne typée", d:"Le PagePlan, le choix de la nature de la consigne à l'écran, les modes qui s'excluent, la ligne de priorité. C'est le contenu de P1.", m:"Mesure attendue : les consignes des pages 3, 5, 6 et 8 suivies."},
+ {t:"L'état complet", d:"Le saut appliqué par le code, les compteurs, la politique des secrets, les plans du narrateur séparés des faits, les faits datés, le repli sûr des présents. C'est le contenu de P3 et P5.", m:"Mesure attendue : plus de présents fantômes ni de secret brûlé ; les faits qui dérivent en baisse."},
+ {t:"Les analystes et le contrôle", d:"Un fichier par analyste (prompt, température, plafond, schéma), le plan transmis, le contrôle de conformité affiché sous la page. C'est le contenu de P4.", m:"Mesure attendue : plus de troncature, l'horloge juste, et des écarts au plan signalés."},
+ {t:"Le narrateur allégé, puis la comparaison", d:"L'en-tête aux couleurs de l'univers, la page 0 retirée, les doublons supprimés, une longueur selon le mode (P2). Puis le même banc avec Cydonia en local et un modèle cloud, pour séparer ce qui vient du modèle.", m:"La réponse à ta question de départ : « le modèle est-il bien ? »"},
+];
+document.getElementById("steps").innerHTML = STEPS.map(s => `<div class="step"><h4>${esc(s.t)}</h4><div>${esc(s.d)}</div><div class="meta">${esc(s.m)}</div></div>`).join("");
+</script>
+</body>
+</html>

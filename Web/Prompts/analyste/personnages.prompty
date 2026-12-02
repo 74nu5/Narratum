@@ -1,0 +1,57 @@
+---
+name: personnages
+description: "Consigne de l'agent Personnages (lots 3 et 7) : ce que la page change pour les personnages ; le code vérifie chaque proposition. La scène est relevée à part (scene.prompty)."
+model:
+  options:
+    temperature: 0.3
+    maxOutputTokens: 3000
+# Vu le 29/11/2026 : montré les quinze fiches de la partie, l'agent a lu 4 108 tokens et en a écrit 500 ;
+# il ne voit plus que les personnages de la page, et chaque changement doit citer la page.
+inputs:
+  scene:
+    kind: string
+    default: inconnue
+  modeTemps:
+    kind: string
+    required: true
+  personnages:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, alias, resume, pasRencontre, apparence [champ, valeur], personnalite [trait, score], faits"
+  absents:
+    kind: array
+    items:
+      kind: string
+    default: []
+  champs:
+    kind: array
+    items:
+      kind: string
+    default: []
+  traits:
+    kind: array
+    items:
+      kind: string
+    default: []
+---
+SCÈNE AU DÉBUT DE LA PAGE : {{ scene }} ({{ modeTemps }}).
+
+PERSONNAGES CONNUS QUI APPARAISSENT DANS LA PAGE :{% if not personnages %} aucun{% endif %}{% for c in personnages %}
+- {{ c.nom }}{% if c.alias %} (aussi : {{ c.alias | join(", ") }}){% endif %}{% if c.resume %} — {{ c.resume }}{% endif %}{% if c.pasRencontre %} [pas encore rencontré]{% endif %}{% if c.apparence %} | apparence : {% for a in c.apparence %}{% if not loop.first %} ; {% endif %}{{ a.champ }} = {{ a.valeur }}{% endfor %}{% endif %}{% if c.personnalite %} | personnalité : {% for t in c.personnalite %}{% if not loop.first %}, {% endif %}{{ t.trait }} {{ t.score }}{% endfor %}{% endif %}{% if c.faits %} | faits récents : {{ c.faits | join(" ; ") }}{% endif %}{% endfor %}
+
+AUTRES PERSONNAGES CONNUS, ABSENTS DE LA PAGE : {% if absents %}{{ absents | join(", ") }}{% else %}aucun{% endif %}.
+CHAMPS D'APPARENCE PERMIS : {{ champs | join(", ") }}.
+TRAITS DE PERSONNALITÉ PERMIS (notés de 0 à 100) : {{ traits | join(", ") }}.
+
+Rends ce que la DERNIÈRE PAGE change pour les personnages (la scène est relevée à part). Le code compare avec les fiches et vérifie tout : une proposition dont le passage cité ne figure pas mot pour mot dans la page est rejetée. Sois bref : un personnage que la page ne change pas n'a pas d'entrée, et un passage cité tient en une phrase.
+« Updates » : seulement les personnages connus que la page change, sous leur nom de fiche exact :
+- « Evolution » : une phrase sur où il en est, vide si rien ne change ;
+- « NewFacts » : 0 à 3 faits nouveaux et marquants, jamais un fait déjà listé ;
+- « NewAliases » : un nom que la page lui donne pour la première fois ;
+- « Gestures » : chaque geste ou constat de la page sur ce qu'il PORTE ou sur son apparence qui est NOUVEAU ou DIFFÉRENT de la fiche ci-dessus, dans l'ordre de la page, même un détail (un objet déjà noté et toujours porté ne se répète pas ; un objet tenu, utilisé ou posé à côté de lui n'est pas porté) : « Field » (un champ permis ; gants, lunettes, sac, chapeau, ceinture vont dans « accessoires » s'il existe), « Item » (l'objet, court : « gants de laine »), « Action » : « met » (il le porte, l'enfile, ou la page le montre porté), « retire » (il l'enlève, le range, le perd) ou « change » (pour cheveux, maquillage, style… : la nouvelle valeur remplace l'ancienne) — UN seul de ces trois mots, jamais un autre verbe ; retirer puis remettre, ce sont deux gestes —, et « Proof » : le passage EXACT de la page qui le montre et qui nomme l'objet ;
+- « TraitShifts » : pour un trait déjà noté, un écart de -5 à +5, seulement si la page le montre vraiment, avec « Reason » et « Proof » (passage exact) ;
+- « InitialTraits » : pour un personnage pas encore rencontré ou un trait sans note, sa note de 0 à 100, seulement si la page la laisse deviner.
+« Newcomers » : les personnes ou créatures qui apparaissent pour la première fois (jamais un lieu, jamais un objet, jamais un personnage connu sous un autre nom) : « Name », « Role », « Summary » (une phrase), « Proof » (le passage exact où il apparaît), « Gestures » et « InitialTraits » d'après la page.
+Laisse une liste vide quand la page n'en dit rien. N'invente rien que la page ne montre pas.

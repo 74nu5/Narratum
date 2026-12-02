@@ -50,6 +50,9 @@ public interface IGenerationService
     /// <param name="onProgress">Called when each step starts and ends (progress label, Expert timeline).</param>
     /// <param name="authorDirective">The author's hidden directive for this page, given to the narrator
     /// beside the player's action and stored with the page; null for none.</param>
+    /// <param name="directiveKind">What kind of directive it is (étape 2): an event, the page's subject, a jump or a lasting context.</param>
+    /// <param name="sceneJump">For a jump: where and when the page starts; applied to the scene before the page.</param>
+    /// <param name="allowsReveal">The directive allows a reveal: only then are secrets told « on directive » sent to the narrator.</param>
     /// <param name="ct">Cancellation token</param>
     IAsyncEnumerable<string> GenerateNextPageStreamingAsync(
         string slotName,
@@ -61,6 +64,24 @@ public interface IGenerationService
         string? analystModel = null,
         Action<GenerationProgress>? onProgress = null,
         string? authorDirective = null,
+        DirectiveKind directiveKind = DirectiveKind.Evenement,
+        SceneJump? sceneJump = null,
+        bool allowsReveal = false,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// The narrator's prompt for the next page, as it would be sent, without calling any model (P6 of
+    /// the prompt audit): the author sees what the narrator will read before writing the page.
+    /// </summary>
+    Task<NarratorPromptPreview> PreviewNextPromptAsync(
+        string slotName,
+        string intentDescription,
+        string? model = null,
+        SamplingOverride? samplingOverride = null,
+        string? authorDirective = null,
+        DirectiveKind directiveKind = DirectiveKind.Evenement,
+        SceneJump? sceneJump = null,
+        bool allowsReveal = false,
         CancellationToken ct = default);
 
     /// <summary>The scene at the end of a page (lot 7), or null when none was stored.</summary>

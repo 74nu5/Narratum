@@ -214,7 +214,8 @@ public class StoryRepository : IStoryRepository
                 pageEntity.ModelUsed ?? "N/A",
                 pageEntity.GeneratedAt,
                 successResult.Value,
-                pageEntity.AuthorDirective));
+                pageEntity.AuthorDirective,
+                pageEntity.SerializedDirective));
         }
         catch (JsonException ex)
         {
@@ -259,7 +260,8 @@ public class StoryRepository : IStoryRepository
                 pageEntity.ModelUsed ?? "N/A",
                 pageEntity.GeneratedAt,
                 successResult.Value,
-                pageEntity.AuthorDirective));
+                pageEntity.AuthorDirective,
+                pageEntity.SerializedDirective));
         }
         catch (JsonException ex)
         {
@@ -503,6 +505,19 @@ public class StoryRepository : IStoryRepository
 
         var value = string.IsNullOrWhiteSpace(directive) ? null : directive.Trim();
         db.Entry(page).CurrentValues.SetValues(page with { AuthorDirective = value });
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task SavePageDirectivePlanAsync(string slotName, int pageIndex, string? serializedDirective, CancellationToken ct = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+
+        var page = await db.PageSnapshots
+            .FirstOrDefaultAsync(p => p.SlotName == slotName && p.PageIndex == pageIndex, ct);
+        if (page == null)
+            return;
+
+        db.Entry(page).CurrentValues.SetValues(page with { SerializedDirective = string.IsNullOrWhiteSpace(serializedDirective) ? null : serializedDirective });
         await db.SaveChangesAsync(ct);
     }
 

@@ -304,6 +304,16 @@ textarea.field { resize: vertical; line-height: 1.5; }
 .composer { margin-top: 26px; padding: 20px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .composer-hint { font-size: 12px; color: var(--text-3); margin: 6px 0 16px; }
 .composer-keep { display: flex; gap: 7px; align-items: center; font-size: 12.5px; color: var(--text-2); margin: 7px 0 18px; cursor: pointer; }
+/* The directive's kind (étape 2 of « conception-prompts »): four chips above its field. */
+.directive-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.kind-chip { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; }
+.kind-chip:hover:not(:disabled) { border-color: var(--accent); }
+.kind-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.jump-fields { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 0; }
+.jump-field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-2); flex: 1 1 200px; }
+.jump-day { display: flex; gap: 6px; }
+.jump-day input { width: 80px; }
+.composer-warning { font-size: 12.5px; color: var(--accent); margin: 8px 0 0; }
 .composer-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .composer-actions .btn-accent { flex: 1 1 220px; }
 /* The choice prepared in the action field by a click, before it is sent. */
@@ -311,6 +321,13 @@ textarea.field { resize: vertical; line-height: 1.5; }
 /* Expert: the hidden directive a page was written with. */
 .page-directive { margin-top: 18px; padding: 8px 12px; border: 1px dashed var(--border-strong); border-radius: 8px; font-size: 13px; color: var(--text-2); }
 .page-directive .eyebrow { margin-right: 6px; }
+.page-directive .directive-check { margin-top: 4px; font-style: italic; }
+.counter-row { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.counter-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.counter-head .counter-start { width: 90px; flex: none; }
+.page-counters { margin-top: 10px; font-size: 13px; color: var(--text-2); }
+.prompt-preview { margin: 8px 0 0; padding: 12px 14px; max-height: 52vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; line-height: 1.5; background: var(--surface-2, transparent); border: 1px solid var(--border); border-radius: 8px; color: var(--text); }
+.page-counters .counter { margin-right: 14px; }
 .choice-num { font-family: var(--serif); font-size: 26px; font-weight: 500; font-style: italic; color: var(--accent); line-height: 1; flex: none; width: 26px; text-align: center; }
 .choice-body { flex: 1; }
 .choice-title { display: block; font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--text); margin-bottom: 4px; }

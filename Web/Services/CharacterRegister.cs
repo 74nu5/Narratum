@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 
 using Narratum.Orchestration.Models;
 using Narratum.Web.Models;
+using Narratum.Web.Services.Prompting;
 
 /// <summary>
 /// The run's character register and scene, kept by code (lots 3 and 7; « le modèle propose, le code
@@ -62,6 +63,7 @@ public static class CharacterRegister
                 Aliases = MergeNames(entry.Aliases, sheet.Aliases),
                 Summary = entry.Summary ?? sheet.Summary,
                 Secret = entry.Secret ?? sheet.Secret,
+                SecretPolicy = entry.Secret is null ? sheet.SecretPolicy : entry.SecretPolicy,
                 Playable = sheet.Playable,
                 FromUniverse = true,
                 Appearance = entry.Appearance ?? sheet.Appearance,
@@ -138,11 +140,41 @@ public static class CharacterRegister
             .Any(sentence => words.All(w => sentence.Any(s => SameStem(w, s))));
     }
 
+    /// <summary>The cited passages a report must have before <see cref="DescribesAnotherPage"/> judges it.</summary>
+    public const int MinProofsToJudge = 2;
+
+    /// <summary>
+    /// True when the characters agent cited passages, none of which is in the page: it described
+    /// another page. Seen on the run of 30/11/2026 (page 8): five passages of the previous page's
+    /// sequel, all rejected one by one, while the scene the same answer gave was applied.
+    /// </summary>
+    public static bool DescribesAnotherPage(CharacterReport report, string pageText)
+    {
+        var proofs = CitedPassages(report);
+        return proofs.Count >= MinProofsToJudge && !proofs.Any(p => ProofHolds(p, pageText));
+    }
+
+    /// <summary>Every passage the characters agent cited, in its order.</summary>
+    public static IReadOnlyList<string> CitedPassages(CharacterReport report)
+        => [.. (report.Updates ?? [])
+            .SelectMany(u => (u.Gestures ?? []).Select(g => g.Proof).Concat((u.TraitShifts ?? []).Select(t => t.Proof)))
+            .Concat((report.Newcomers ?? []).SelectMany(n => (n.Gestures ?? []).Select(g => g.Proof).Append(n.Proof)))
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => p!.Trim())];
+
     /// <summary>The letters two forms of a word share at least: « GLISS » in « glissent », « glissant ».</summary>
     public const int StemLength = 5;
 
     private static bool SameStem(string a, string b)
         => a == b || (a.Length >= StemLength && b.Length >= StemLength && string.CompareOrdinal(a, 0, b, 0, StemLength) == 0);
+
+    /// <summary>True when every word of the place's name is in the second half of the page, where it ends.</summary>
+    private static bool NamedNearTheEnd(string place, string pageText)
+    {
+        var words = MeaningfulWords(place);
+        var end = MeaningfulWords(pageText[(pageText.Length / 2)..]);
+        return words.Count > 0 && words.All(w => end.Any(e => SameStem(w, e)));
+    }
 
     /// <summary>The words of four letters or more, without case or accents.</summary>
     private static HashSet<string> MeaningfulWords(string text)
@@ -153,7 +185,8 @@ public static class CharacterRegister
     /// was rejected. A missing report (the agent failed) still marks the characters the page names
     /// as met and keeps the clock where it was.
     /// </summary>
-    public static RegisterOutcome Apply(RegisterInput input, SceneReport? report)
+    /// <param name="counterReadings">The counters agent's answer, or null when it gave none (the counters stay).</param>
+    public static RegisterOutcome Apply(RegisterInput input, SceneReport? report, IReadOnlyList<CounterReading>? counterReadings = null)
     {
         var register = input.Register.ToList();
         var applied = new List<string>();
@@ -201,18 +234,30 @@ public static class CharacterRegister
         // 2. Who is in the page: named in it, or listed present by the agent.
         var normalizedText = Normalize(text);
         var inScene = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var c in register.Where(c => Mentioned(c, normalizedText)))
+        foreach (var c in register.Where(c => Mentioned(c, normalizedText) || IndexOf(input.Register, c.Name) < 0))
             inScene.Add(c.Name);
         var present = new List<string>();
+        var presentBefore = input.SceneBefore.Present ?? [];
         foreach (var name in report?.Scene?.Present ?? [])
         {
             var index = IndexOf(register, name);
-            if (index >= 0 && !present.Contains(register[index].Name))
-                present.Add(register[index].Name);
+            if (index < 0 || present.Contains(register[index].Name))
+                continue;
+
+            // Someone present at the end was there at the start, or the page names them: seen live on
+            // 30/11/2026, an agent describing another page put the receptionist in an office scene.
+            var who = register[index];
+            if (presentBefore.Contains(who.Name) || inScene.Contains(who.Name) || IsPlayed(who, input.PlayedCharacter))
+                present.Add(who.Name);
+            else
+                rejected.Add($"{who.Name} · rejeté des présents : ni dans la scène au début de la page, ni nommé dans la page");
         }
 
+        // No scene from the agent: those present at the start stay. Seen on the run of 30/11/2026,
+        // « everyone the page names » put a dead man and two characters left at the office in
+        // Claire's flat (audit C19).
         if (report?.Scene is null)
-            present.AddRange(inScene.Where(n => !present.Contains(n)));
+            present.AddRange(presentBefore.Where(n => IndexOf(register, n) >= 0 && !present.Contains(n)));
 
         // The played character is in every page they narrate, named or not (lot 4).
         foreach (var c in register.Where(c => IsPlayed(c, input.PlayedCharacter)))
@@ -277,15 +322,37 @@ public static class CharacterRegister
         // page, and the scene stayed « Jour 1, matin » while Ilse went down to the cellar and explored.
         // And when the agent's measure moved nothing (an unknown unit), the page still took its time.
         var elapsed = before.ElapsedMinutes;
+        var place = before.Place;
         if (report?.Scene is { } s)
         {
             var measured = StoryClock.Advance(input.Settings, before.ElapsedMinutes, s.ElapsedAmount, s.ElapsedUnit);
             if (measured == before.ElapsedMinutes)
                 measured = StoryClock.Advance(input.Settings, before.ElapsedMinutes, StoryClock.MinPageMinutes, "minute");
             elapsed = StoryClock.SnapToMoment(input.Settings, measured, s.Moment);
+
+            // More than an hour needs a passage of the page that shows it: seen on the run of
+            // 30/11/2026, a page of a few exchanges at 9 h ended at 18 h (audit C17).
+            if (elapsed - before.ElapsedMinutes > StoryClock.MaxUnprovenMinutes && !ProofHolds(s.TimeProof, text))
+            {
+                elapsed = before.ElapsedMinutes + Math.Min(StoryClock.MaxUnprovenMinutes, Math.Max(StoryClock.MinPageMinutes, (measured ?? 0) - (before.ElapsedMinutes ?? 0)));
+                rejected.Add($"durée ramenée à {elapsed - before.ElapsedMinutes} minutes : aucun passage cité de la page ne montre plus d'une heure écoulée" + Quoted(s.TimeProof));
+            }
+
+            if (PlaceOf(s.Place, input.PlaceNames) is { } proposed && !string.Equals(proposed, before.Place, StringComparison.OrdinalIgnoreCase))
+            {
+                // A new place needs the passage that shows it (the same run: an office scene ended
+                // « à l'accueil », quoting a page that did not exist), or the page names it where it
+                // ends (the second live run: a paraphrased quote, the move to the reception was real).
+                // The first place needs none.
+                if (before.Place is null || ProofHolds(s.PlaceProof, text) || NamedNearTheEnd(proposed, text))
+                    place = proposed;
+                else
+                    rejected.Add($"lieu « {proposed} » rejeté : passage cité introuvable dans la page" + Quoted(s.PlaceProof));
+            }
         }
-        var place = PlaceOf(report?.Scene?.Place, input.PlaceNames) ?? before.Place;
-        var scene = new SceneState(elapsed, place, present);
+
+        // The counters (P3): the code counts the passages the counters agent judged, each found in the page.
+        var scene = new SceneState(elapsed, place, present, CountersAfter(input, counterReadings, applied, rejected));
 
         // 5. Everyone in the page is met, and where the scene is.
         for (var i = 0; i < register.Count; i++)
@@ -326,43 +393,73 @@ public static class CharacterRegister
     /// Seen live on 29/11/2026: not knowing what Ilse wore, the narrator wrote « ses doigts gantés »
     /// two sentences after she had taken her gloves off.
     /// </summary>
-    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters)
+    /// <param name="lastPage">The page just before the one being written: facts and evolutions older than <see cref="RecentPages"/> are left out.</param>
+    /// <param name="revealAllowed">Whether the page's directive allows a reveal: a secret told « on directive » is sent only then.</param>
+    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters, int? lastPage = null, bool revealAllowed = true)
     {
         if (characters.Count == 0)
             return null;
 
-        var sb = new StringBuilder();
-        foreach (var c in characters)
+        // The wording is in Prompts/narrateur/personnages.prompty.
+        return PromptTemplates.Text("narrateur/personnages", new()
         {
-            sb.Append("\n- ").Append(c.Name);
-            if (!c.Met)
-                sb.Append(" (pas encore rencontré)");
-            sb.Append(" : porte ");
-            var worn = (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)).ToList();
-            sb.Append(worn.Count > 0
-                ? string.Join(" ; ", worn.Select(a => $"{a.Key} = {a.Value}"))
-                : "(rien de noté)");
-            if (c.Personality is { Count: > 0 } personality)
-                sb.Append(" | personnalité (0 = pas du tout, 100 = extrêmement) : ")
-                  .Append(string.Join(", ", personality.Select(t => $"{t.Key} {t.Value}")));
-            if (!string.IsNullOrWhiteSpace(c.Evolution))
-                sb.Append(" | où il en est : ").Append(c.Evolution.Trim());
-            if (c.KeyFacts.Count > 0)
-                sb.Append(" | récemment : ").Append(string.Join(" ; ", c.KeyFacts.TakeLast(NarratorFacts)));
-            if (!string.IsNullOrWhiteSpace(c.Secret))
-                sb.Append(" | en secret, à ne pas révéler : ").Append(c.Secret.Trim());
-        }
-
-        return sb.ToString();
+            ["personnages"] = PromptTemplates.List(characters, c => new Dictionary<string, object?>
+            {
+                ["nom"] = c.Name,
+                ["pasRencontre"] = !c.Met,
+                ["porte"] = PromptTemplates.List(
+                    (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)),
+                    a => new Dictionary<string, object?> { ["champ"] = a.Key, ["valeur"] = a.Value, ["suppose"] = IsGuessed(c, a.Key) }),
+                ["personnalite"] = PromptTemplates.List(c.Personality, t => new Dictionary<string, object?> { ["trait"] = t.Key, ["score"] = t.Value }),
+                ["evolution"] = RecentEvolution(c, lastPage),
+                ["faits"] = PromptTemplates.List(RecentFacts(c, lastPage), f => f),
+                // A locked secret is never sent: nothing of it can leak (P3, C10). Nor one told « on
+                // directive » unless the page's directive allows a reveal: seen on the live benches of
+                // 01/12 and 02/12/2026, the mother named the father on the page before the one whose
+                // directive asked for it — the first time without a directive, the second with one
+                // that only had her come by.
+                ["secret"] = c.SecretPolicy == SecretPolicy.Verrouille || (c.SecretPolicy == SecretPolicy.SurConsigne && !revealAllowed)
+                    ? string.Empty
+                    : PromptTemplates.Trimmed(c.Secret),
+                ["politique"] = c.SecretPolicy.ToString(),
+            }),
+        });
     }
 
     /// <summary>The recent facts of a character the narrator is reminded of.</summary>
     public const int NarratorFacts = 3;
 
+    /// <summary>How many pages back a fact or an evolution is still « recent » (P5, audit C9).</summary>
+    public const int RecentPages = 2;
+
+    /// <summary>
+    /// The character's latest facts, dated (« p. 4 : … »), from the last <see cref="RecentPages"/>
+    /// pages only. Seen in the test of 30/11/2026: at page 5, « récemment » still told page 3. A
+    /// sheet without dated facts (an older run) keeps its last facts, undated.
+    /// </summary>
+    private static IEnumerable<string> RecentFacts(CharacterProfile c, int? lastPage)
+    {
+        var dated = (c.History ?? []).Where(h => h.Kind == "fait" && !string.IsNullOrWhiteSpace(h.After)).ToList();
+        if (lastPage is null || dated.Count == 0)
+            return c.KeyFacts.TakeLast(NarratorFacts);
+
+        return dated.Where(h => h.Page > lastPage - RecentPages).TakeLast(NarratorFacts).Select(h => $"p. {h.Page} : {h.After}");
+    }
+
+    /// <summary>Where the character stands, only when a recent page said so (an old one misleads more than it helps).</summary>
+    private static string RecentEvolution(CharacterProfile c, int? lastPage)
+    {
+        if (lastPage is null)
+            return PromptTemplates.Trimmed(c.Evolution);
+
+        var last = (c.History ?? []).LastOrDefault(h => h.Kind == "évolution");
+        return last is not null && last.Page > lastPage - RecentPages ? PromptTemplates.Trimmed(c.Evolution) : string.Empty;
+    }
+
     /// <summary>What the characters of the scene wear, as facts for the consistency agent (lot 5).</summary>
     public static IEnumerable<string> AppearanceFacts(IReadOnlyList<CharacterProfile> characters)
         => characters
-            .Select(c => (c.Name, Worn: (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value)).ToList()))
+            .Select(c => (c.Name, Worn: (c.Appearance ?? new Dictionary<string, string>()).Where(a => !IsPlaceholder(a.Value) && !IsGuessed(c, a.Key)).ToList()))
             .Where(c => c.Worn.Count > 0)
             .Select(c => $"Au début de la page, {c.Name} porte : {string.Join(" ; ", c.Worn.Select(a => $"{a.Key} = {a.Value}"))}");
 
@@ -387,10 +484,36 @@ public static class CharacterRegister
         IReadOnlyList<CharacterProfile> register, IReadOnlyList<CharacterProfile> before, int pageIndex,
         IReadOnlyList<string> traits, IReadOnlyList<string> fields, IReadOnlyList<string> present, string? played)
         => [.. register
-            .Where(c => pageIndex <= 1 || (c.Met && !before.Any(b => b.Met && b.Name == c.Name)))
+            // Seen on the live bench of 01/12/2026: heirs only named in a conversation were dressed
+            // (« Pull en cachemire bleu marine »), and the narrator was then told what they wore. A
+            // sheet is completed once its character is in the scene (P5, audit C8).
+            .Where(c => pageIndex <= 1
+                || (c.Met && present.Contains(c.Name) && (!before.Any(b => b.Met && b.Name == c.Name) || NeverCompleted(c))))
             .Where(c => Lacks(c, traits, fields))
             .OrderByDescending(c => IsPlayed(c, played))
             .ThenByDescending(c => present.Contains(c.Name))];
+
+    /// <summary>Why a value was guessed by the sheets agent, not shown by a page or set by the author.</summary>
+    public const string Inferred = "valeur de départ déduite";
+
+    /// <summary>Why a score is neutral: nothing to infer it from.</summary>
+    public const string NeutralReason = "valeur neutre, non déduite";
+
+    /// <summary>
+    /// True when the sheets agent never filled this sheet and no page changed what it wears: a value
+    /// missing from it was never there, not one a gesture took off.
+    /// </summary>
+    public static bool NeverCompleted(CharacterProfile c)
+        => !(c.History ?? []).Any(h => h.Reason is Inferred or NeutralReason || h.Kind == "apparence");
+
+    /// <summary>
+    /// True when the sheet's value for an appearance field was guessed by the sheets agent and no
+    /// page has shown it since: an idea, not a fact (P5, audit C8; seen on 30/11/2026, a guessed
+    /// chignon imposed on a woman the page described with short hair).
+    /// </summary>
+    public static bool IsGuessed(CharacterProfile c, string field)
+        => (c.History ?? []).LastOrDefault(h => h.Kind == "apparence" && string.Equals(h.Key, field, StringComparison.OrdinalIgnoreCase))
+            is { Reason: Inferred };
 
     /// <summary>True when a field or a trait of the universe's lists has no value yet.</summary>
     public static bool Lacks(CharacterProfile c, IReadOnlyList<string> traits, IReadOnlyList<string> fields)
@@ -423,7 +546,7 @@ public static class CharacterRegister
                 if (FieldOf(pair.Field, fields) is not { } field || HasValue(appearance, field) || string.IsNullOrWhiteSpace(pair.Value))
                     continue;
                 appearance[field] = Clip(pair.Value.Trim(), MaxValueLength);
-                entry = Note(entry, new RegisterChange(page, "apparence", field, null, appearance[field], "valeur de départ déduite"));
+                entry = Note(entry, new RegisterChange(page, "apparence", field, null, appearance[field], Inferred));
                 inferred++;
             }
 
@@ -432,7 +555,7 @@ public static class CharacterRegister
                 if (TraitOf(score.Trait, traits) is not { } trait || scores.ContainsKey(trait))
                     continue;
                 scores[trait] = Math.Clamp(score.Score, CharacterSheet.MinScore, CharacterSheet.MaxScore);
-                entry = Note(entry, new RegisterChange(page, "trait", trait, null, scores[trait].ToString(CultureInfo.InvariantCulture), "valeur de départ déduite"));
+                entry = Note(entry, new RegisterChange(page, "trait", trait, null, scores[trait].ToString(CultureInfo.InvariantCulture), Inferred));
                 inferred++;
             }
 
@@ -445,7 +568,7 @@ public static class CharacterRegister
             foreach (var trait in traits.Where(t => !scores.ContainsKey(t)))
             {
                 scores[trait] = NeutralScore;
-                entry = Note(entry, new RegisterChange(page, "trait", trait, null, NeutralScore.ToString(CultureInfo.InvariantCulture), "valeur neutre, non déduite"));
+                entry = Note(entry, new RegisterChange(page, "trait", trait, null, NeutralScore.ToString(CultureInfo.InvariantCulture), NeutralReason));
                 neutral++;
             }
 
@@ -553,6 +676,7 @@ public static class CharacterRegister
             Aliases = aliases.Count > 0 ? aliases : null,
             Summary = kept.Summary ?? other.Summary,
             Secret = kept.Secret ?? other.Secret,
+            SecretPolicy = kept.Secret is null ? other.SecretPolicy : kept.SecretPolicy,
             Playable = kept.Playable || other.Playable,
             FromUniverse = kept.FromUniverse || other.FromUniverse,
             Met = kept.Met || other.Met,
@@ -593,7 +717,8 @@ public static class CharacterRegister
         null,
         Blank(c.Secret),
         c.Personality is { Count: > 0 } ? c.Personality : null,
-        c.Appearance is { Count: > 0 } ? c.Appearance : null);
+        c.Appearance is { Count: > 0 } ? c.Appearance : null,
+        c.SecretPolicy);
 
     private static IReadOnlyDictionary<string, T>? Combine<T>(IReadOnlyDictionary<string, T>? under, IReadOnlyDictionary<string, T>? over)
     {
@@ -605,25 +730,30 @@ public static class CharacterRegister
         return result.Count > 0 ? result : null;
     }
 
-    /// <summary>The narrator's view of the scene: « Jour 3, soir · lieu : la Halle · présents : Ilse, le Maître ».</summary>
-    public static string? DescribeScene(SceneSettings settings, SceneState? scene)
+    /// <summary>
+    /// The narrator's view of the scene: « Jour 3, soir · lieu : la Halle · présents : Ilse, le Maître »,
+    /// then the universe's counters (« · Soupçons : 2 »).
+    /// </summary>
+    public static string? DescribeScene(SceneSettings settings, SceneState? scene, StoryDynamics? dynamics = null)
     {
         if (scene is null)
             return null;
 
-        var parts = new List<string>();
-        if (StoryClock.Describe(settings, scene.ElapsedMinutes) is { } time)
-            parts.Add($"moment : {time}");
-        if (!string.IsNullOrWhiteSpace(scene.Place))
-            parts.Add($"lieu : {scene.Place}");
-        if (scene.Present is { Count: > 0 } present)
-            parts.Add($"présents : {string.Join(", ", present)}");
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
+        // The wording is in Prompts/commun/scene.prompty.
+        var line = PromptTemplates.Text("commun/scene", new()
+        {
+            ["moment"] = StoryClock.Describe(settings, scene.ElapsedMinutes) ?? string.Empty,
+            ["lieu"] = PromptTemplates.Blank(scene.Place),
+            ["presents"] = PromptTemplates.List(scene.Present, p => p),
+            ["compteurs"] = PromptTemplates.List(
+                scene.CounterValues(dynamics), c => new Dictionary<string, object?> { ["nom"] = c.Name, ["valeur"] = c.Value }),
+        });
+        return line.Length == 0 ? null : line;
     }
 
     private static CharacterProfile FromSheet(WorldCharacter c) => new(
         c.Name.Trim(), string.Empty, c.Description ?? string.Empty, string.Empty, [],
-        Aliases: c.Aliases, Summary: c.Summary, Secret: c.Secret, Playable: c.Playable, FromUniverse: true,
+        Aliases: c.Aliases, Summary: c.Summary, Secret: c.Secret, Playable: c.Playable, FromUniverse: true, SecretPolicy: c.SecretPolicy,
         Place: string.IsNullOrWhiteSpace(c.Place) ? null : c.Place.Trim(),
         Appearance: c.Appearance, Personality: c.Personality, History: []);
 
@@ -804,7 +934,10 @@ public static class CharacterRegister
         var text = input.PageText;
 
         if (Blank(update.Evolution) is { } evolution && evolution != entry.Evolution)
-            entry = entry with { Evolution = Clip(evolution, 240) };
+        {
+            // Dated, so the narrator is told only a recent one (P5, audit C9).
+            entry = Note(entry with { Evolution = Clip(evolution, 240) }, new RegisterChange(page, "évolution", "évolution", Blank(entry.Evolution), Clip(evolution, 240)));
+        }
 
         // Facts: at most three a page, never one already known.
         var known = entry.KeyFacts.Select(StoryCharacters.Normalize).ToHashSet(StringComparer.Ordinal);
@@ -891,7 +1024,13 @@ public static class CharacterRegister
     /// <summary>A universe place when the name matches one, else the free text (the story invents places too).</summary>
     /// <summary>The first words of a role that make a newcomer a place or a thing, not a being.</summary>
     private static readonly HashSet<string> PlaceOrThingRoles =
-        ["lieu", "endroit", "salle", "piece", "batiment", "objet", "artefact", "passage", "escalier", "porte", "carte"];
+        ["lieu", "endroit", "salle", "piece", "batiment", "objet", "artefact", "passage", "escalier", "porte", "carte",
+         // Seen on the live bench of 30/11/2026: « Fondation Morel », role « Organisme financier », got a sheet and an outfit.
+         "organisme", "organisation", "fondation", "societe", "entreprise", "institution", "association", "banque", "fonds", "entite", "cabinet", "etude"];
+
+    /// <summary>The first words of a name that make it an entity, not a person: « Fondation Morel ».</summary>
+    private static readonly HashSet<string> EntityWords =
+        ["fondation", "societe", "entreprise", "banque", "association", "institution", "organisation", "fonds", "cabinet", "etude", "groupe", "compagnie"];
 
     /// <summary>The first words of a name that make it a group: « Les sept cartographes ».</summary>
     private static readonly HashSet<string> GroupWords =
@@ -905,6 +1044,11 @@ public static class CharacterRegister
     {
         var firstOfName = Regex.Split(Fold(name), @"[^\p{L}\p{N}]+").FirstOrDefault(w => w.Length > 0);
         if (firstOfName is not null && (GroupWords.Contains(firstOfName) || firstOfName.All(char.IsDigit)))
+            return true;
+
+        // « La Banque Rhône », « Fondation Morel »: the first word after an article.
+        var noun = Regex.Split(Fold(name), @"[^\p{L}\p{N}]+").FirstOrDefault(w => w.Length > 0 && w is not ("la" or "le" or "l"));
+        if (noun is not null && EntityWords.Contains(noun))
             return true;
 
         if (input.PlaceNames.Any(p => StoryCharacters.SameCharacter(p, name)))
@@ -1004,6 +1148,184 @@ public static class CharacterRegister
         return Regex.Replace(sb.ToString(), @"\s+", " ");
     }
 
+    /// <summary>The most a counter moves in one page.</summary>
+    public const int MaxCounterStep = 3;
+
+    /// <summary>
+    /// The universe's counters after the page: those of the start of the page, moved by the passages
+    /// the counters agent judged, each found in the page (the sum bounded, and never down for a counter
+    /// that only goes up). Seen on the test of 30/11/2026: told to write « Soupçons : N » on its last
+    /// line, the narrator forgot it on six pages out of ten, and once wrote its secret notes on it.
+    /// </summary>
+    private static IReadOnlyDictionary<string, int>? CountersAfter(
+        RegisterInput input, IReadOnlyList<CounterReading>? readings, List<string> applied, List<string> rejected)
+    {
+        var counters = input.Counters ?? [];
+        if (counters.Count == 0)
+            return input.SceneBefore.Counters;
+
+        var values = input.SceneBefore.CounterValues(new StoryDynamics(Counters: counters)).ToDictionary(c => c.Name, c => c.Value);
+        foreach (var counter in counters)
+        {
+            // What the agent said of each counter, even nothing: the live bench of 01/12/2026 kept
+            // « Soupçons » at 0 for ten pages, and the trace could not tell a judgement from a silence.
+            var reading = (readings ?? []).FirstOrDefault(r => string.Equals(r.Name?.Trim(), counter.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (reading is null)
+            {
+                rejected.Add($"{counter.Name} : l'agent n'en a rien dit, inchangé");
+                continue;
+            }
+
+            var moments = (reading.Moments ?? []).DistinctBy(m => Normalize(m.Passage ?? string.Empty)).ToList();
+            var aimed = NamedInRule(input.Register, counter.Rule).Select(c => c.Name).ToList();
+            var answers = AboutAnswers(counter.Rule);
+            var total = 0;
+            var counted = 0;
+            var refused = 0;
+            foreach (var moment in moments.Where(m => m.Change != 0))
+            {
+                if (counter.OnlyUp && moment.Change < 0)
+                {
+                    rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : il ne baisse jamais" + Quoted(moment.Passage));
+                    refused++;
+                }
+                else if (!ProofHolds(moment.Passage, input.PageText))
+                {
+                    rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : passage cité introuvable dans la page" + Quoted(moment.Passage));
+                    refused++;
+                }
+                else if (aimed.Count > 0 && (IndexOf(input.Register, moment.Who ?? string.Empty) is var who && (who < 0 || !aimed.Contains(input.Register[who].Name))))
+                {
+                    // The live bench of 02/12/2026: a rule about Delorme's lies counted Hélène's and Hugo's.
+                    rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : la règle vise {string.Join(", ", aimed)}, pas {(string.IsNullOrWhiteSpace(moment.Who) ? "un personnage non nommé" : moment.Who.Trim())}" + Quoted(moment.Passage));
+                    refused++;
+                }
+                else if (answers && !ProofHolds(moment.Question, input.PageText))
+                {
+                    // The live bench of 02/12/2026: « Soupçons » reached 12 on « Je compte sur vous pour
+                    // m'épauler », which answered no question; the rule counts evasive answers.
+                    rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : la règle porte sur une réponse, et {(string.IsNullOrWhiteSpace(moment.Question) ? "aucune question n'est citée" : "la question citée est introuvable dans la page" + Quoted(moment.Question))}" + Quoted(moment.Passage));
+                    refused++;
+                }
+                else
+                {
+                    applied.Add($"{counter.Name} {Signed(moment.Change)}{(string.IsNullOrWhiteSpace(moment.Reason) ? string.Empty : $" ({Clip(moment.Reason.Trim(), 60)})")}{Quoted(moment.Passage)}");
+                    total += moment.Change;
+                    counted++;
+                }
+            }
+
+            if (counted == 0)
+            {
+                if (refused == 0)
+                    applied.Add(moments.Count == 0
+                        ? $"{counter.Name} : inchangé (aucun passage selon l'agent)"
+                        : $"{counter.Name} : inchangé ({moments.Count} passage{(moments.Count > 1 ? "s" : string.Empty)} examiné{(moments.Count > 1 ? "s" : string.Empty)}, aucun ne compte)");
+                continue;
+            }
+
+            var step = Math.Clamp(total, -MaxCounterStep, MaxCounterStep);
+            var before = values[counter.Name];
+            values[counter.Name] = before + step;
+            applied.Add($"{counter.Name} : {before} → {before + step} ({Signed(step)}{(step == total ? string.Empty : $", borné depuis {Signed(total)}")})");
+        }
+
+        return values;
+    }
+
+    /// <summary>Whether a counter's rule is about answers (« esquive une question de Claire »): each passage then needs its question.</summary>
+    public static bool AboutAnswers(string? rule) => Regex.IsMatch(Fold(rule ?? string.Empty), @"\bquestions?\b");
+
+    /// <summary>
+    /// The characters a counter's rule names, by their name or another name, word for word (« Maître
+    /// Delorme » is Paul Delorme; « Claire » alone is not « Claire Morel »): the rule counts for them only.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> NamedInRule(IReadOnlyList<CharacterProfile> register, string? rule)
+    {
+        var text = Normalize(rule);
+        return text.Length == 0
+            ? []
+            : [.. register.Where(c => new[] { c.Name }.Concat(c.Aliases ?? []).Any(n => !string.IsNullOrWhiteSpace(n) && WholeWord(Normalize(n), text)))];
+    }
+
+    /// <summary>
+    /// The passages the scene agent cited that are not in the page: a sign it described another page,
+    /// or the one it expected. Seen on the live bench of 01/12/2026 (page 4): Claire at the reception
+    /// with Inès, recorded twice as « bureau, Delorme et Hugo », backed by « Delorme consulte sa
+    /// montre » and « Claire reste assise dans le fauteuil », in no page. Only the place's passage:
+    /// the next run's time passages quoted the scene line (« lundi 16 novembre 2026, 9 h 30 ») or the
+    /// instructions, and the one-hour bound already guards the clock.
+    /// </summary>
+    public static IReadOnlyList<string> InventedPassages(SceneUpdate scene, string pageText)
+        => string.IsNullOrWhiteSpace(scene.PlaceProof) || ProofHolds(scene.PlaceProof, pageText) ? [] : [scene.PlaceProof.Trim()];
+
+    // A voice that comes from elsewhere.
+    private const string RemoteVoice = "téléphone|interphone|combiné|à travers la porte|derrière la porte";
+
+    // Someone leaves, or « je » goes elsewhere: who spoke before it was in another scene, or is gone
+    // (the live bench of 01/12/2026: Hélène spoke and then left; Claire left Hugo for the reception).
+    // « Il ne la quitte pas des yeux » and « il sort un dossier du tiroir » are no departure; nor a
+    // door closed behind someone (the live bench of 02/12/2026: « Je referme la porte derrière elle »
+    // let Hélène in).
+    private static readonly Regex Departure = new(
+        @"\b(?:quitt(?:e|es|ent|ons|ez)\b(?!\s+(?:pas\s+)?(?:des yeux|du regard))|s'en (?:va|vont)\b|m'en vais\b|(?:s'|m')enfui(?:t|s|ent)\b|(?:s'|m')éloign(?:e|ent)\b|repart(?:ent|s)?\b|(?:il|elle|ils|elles|je) (?:part|partent|pars)\b|(?:sort|sortent|sors) (?:du|de la|de l')(?!\s*(?:poche|sac|tiroir|serviette|mallette))|(?:se|me) dirig\p{L}* vers la porte|franchi\p{L}* la porte)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // What a character does when they are in the scene: an incise (« dit Delorme ») or a gesture
+    // (« Hugo se raidit », « Delorme hoche la tête »).
+    private const string SpeechVerbs =
+        "dit|répond|répondit|demande|murmure|ajoute|lance|coupe|reprend|souffle|répète|poursuit|insiste|explique|déclare|corrige|chuchote|s'exclame|soupire|ironise|tranche|conclut";
+
+    private const string GestureVerbs =
+        @"se \p{L}+|s'\p{L}+|hoche|sourit|fronce|pose|ouvre|referme|ferme|entre|tend|lève|baisse|croise|fixe|toussote|hésite|acquiesce|serre|recule|avance";
+
+    /// <summary>
+    /// The scene guard: the characters who speak or act in the page (« dit Delorme », « Hugo se
+    /// raidit ») but are not in the agent's present list — a sign the scene was misread. Seen on the
+    /// live bench of 01/12/2026: an office talk with Delorme and Hugo recorded as « accueil, Claire
+    /// et Inès », and a night scene at the office as « appartement, Claire et Hélène ». A sentence
+    /// heard on a phone, an intercom or through a door does not count; the played character neither;
+    /// and only what follows the page's last departure counts (« Hélène prend son manteau et s'enfuit »).
+    /// In a page with a phone or an intercom, someone whose place is another one is heard, not there
+    /// (the live bench of 02/12/2026: Inès answered the intercom, which the page named only later).
+    /// </summary>
+    /// <param name="place">The place the scene agent gave for the end of the page.</param>
+    public static IReadOnlyList<string> SpeakersLeftOut(
+        IReadOnlyList<CharacterProfile> register, string pageText, IReadOnlyList<string>? present, string? played, string? place = null)
+    {
+        var remote = Regex.IsMatch(pageText, RemoteVoice, RegexOptions.IgnoreCase);
+        var listed = (present ?? []).Select(n => IndexOf(register, n)).Where(i => i >= 0).Select(i => register[i].Name).ToHashSet(StringComparer.Ordinal);
+        var all = Regex.Split(pageText, @"(?<=[.!?…»])\s+");
+        var sentences = all.Skip(Array.FindLastIndex(all, Departure.IsMatch) + 1)
+            .Where(s => !Regex.IsMatch(s, RemoteVoice, RegexOptions.IgnoreCase))
+            .ToList();
+        var leftOut = new List<string>();
+        foreach (var c in register.Where(c => !listed.Contains(c.Name) && !IsPlayed(c, played)))
+        {
+            if (remote && !string.IsNullOrWhiteSpace(place) && !string.IsNullOrWhiteSpace(c.Place)
+                && !string.Equals(c.Place.Trim(), place.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var forms = new[] { c.Name }.Concat(c.Aliases ?? [])
+                .Where(f => !string.IsNullOrWhiteSpace(f) && f.Trim().Length >= 3)
+                .Select(f => Regex.Escape(f.Trim()))
+                .ToList();
+            if (forms.Count == 0)
+                continue;
+
+            var name = $"(?:{string.Join('|', forms)})";
+            // « La voix d'Inès s'élève » is her voice, often through the intercom, not her presence. A
+            // name in any case: « maman » is « Maman se tient sur le palier » (the same bench).
+            var acts = new Regex($@"\b(?:{SpeechVerbs})(?:-t-(?:il|elle))?\s+{name}\b|(?<!voix d'|voix de )\b{name}\s+(?:{SpeechVerbs}|{GestureVerbs})\b", RegexOptions.IgnoreCase);
+            if (sentences.Any(acts.IsMatch))
+                leftOut.Add(c.Name);
+        }
+
+        return leftOut;
+    }
+
     /// <summary>The cited passage, for the Expert trace: «  — cité : « … » ».</summary>
     private static string Quoted(string? proof)
         => string.IsNullOrWhiteSpace(proof) ? " (aucun passage cité)" : $" — cité : « {Clip(proof.Trim(), 90)} »";
@@ -1043,7 +1365,8 @@ public sealed record RegisterInput(
     IReadOnlyList<string> PersonalityTraits,
     IReadOnlyList<string> AppearanceFields,
     IReadOnlyList<string> PlaceNames,
-    string? PlayedCharacter = null);
+    string? PlayedCharacter = null,
+    IReadOnlyList<StoryCounter>? Counters = null);
 
 /// <summary>The register and scene after a page, and what was applied or rejected (Expert trace).</summary>
 public sealed record RegisterOutcome(
@@ -1053,10 +1376,10 @@ public sealed record RegisterOutcome(
     IReadOnlyList<string> Rejected)
 {
     /// <summary>The Expert trace: the scene, then each change applied and each one rejected.</summary>
-    public string Describe(SceneSettings settings)
+    public string Describe(SceneSettings settings, StoryDynamics? dynamics = null)
     {
         var sb = new StringBuilder();
-        sb.Append("Scène : ").Append(CharacterRegister.DescribeScene(settings, this.Scene) ?? "inconnue");
+        sb.Append("Scène : ").Append(CharacterRegister.DescribeScene(settings, this.Scene, dynamics) ?? "inconnue");
         if (this.Applied.Count == 0 && this.Rejected.Count == 0)
             sb.Append("\nAucun changement pour les personnages.");
         foreach (var line in this.Applied)

@@ -12,6 +12,7 @@ using Narratum.Orchestration.Prompts;
 using Narratum.Orchestration.Stages;
 using Narratum.Orchestration.Configuration;
 using Narratum.Web.Models;
+using Narratum.Web.Services.Prompting;
 
 namespace Narratum.Web.Services;
 
@@ -42,16 +43,19 @@ public class GenerationService : IGenerationService
     /// <summary>Context assumed for a model whose loaded context is unknown (not LM Studio).</summary>
     private const int DefaultLocalContext = 8192;
 
+    // What an analyst's cap keeps free of the context (the estimate's error), and its floor.
+    private const int AnalystContextMargin = 256;
+    private const int MinAnalystTokens = 256;
+
     /// <summary>Context of a cloud deployment: far beyond what a page needs.</summary>
     private const int CloudContext = 128_000;
-    private readonly PromptOptimizationService _promptOptimizer = new();
     private readonly AgentTemperatureConfig _temperatures = AgentTemperatureConfig.Default;
 
     /// <summary>
     /// Forces French output; appended to every prompt sent to the model. A safety net now that
     /// every prompt is written in French.
     /// </summary>
-    private const string FrenchOnly = AnalystPrompts.FrenchOnly;
+    private static readonly string FrenchOnly = AnalystPrompts.FrenchOnly;
 
     /// <summary>The most secrets a page keeps, as its prompt asks.</summary>
     private const int MaxSecretsPerPage = 3;
@@ -62,8 +66,14 @@ public class GenerationService : IGenerationService
     /// <summary>How much of the previous page's end anchors a page written with no choice.</summary>
     internal const int ContinueAnchorChars = 300;
 
+    // Where the story context goes in the narrator's template, replaced once the budget is known.
+    private const string MemoryMarker = "⟦MÉMOIRE⟧";
+
     /// <summary>Hidden secrets the narrator is reminded of: the most recent ones.</summary>
     internal const int MaxHiddenSecrets = 15;
+
+    /// <summary>The narrator's notes it is reminded of (P3, audit C6: a few ideas, not a growing pile).</summary>
+    internal const int MaxActiveIdeas = 4;
 
     public GenerationService(
         FullOrchestrationService orchestrator,
@@ -180,7 +190,8 @@ public class GenerationService : IGenerationService
                 request.PersonalityTraits,
                 request.Scene,
                 request.NarrationPerson,
-                request.PlayedCharacter);
+                request.PlayedCharacter,
+                request.Dynamics);
 
             try
             {
@@ -324,6 +335,9 @@ public class GenerationService : IGenerationService
         string? analystModel = null,
         Action<GenerationProgress>? onProgress = null,
         string? authorDirective = null,
+        DirectiveKind directiveKind = DirectiveKind.Evenement,
+        SceneJump? sceneJump = null,
+        bool allowsReveal = false,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         void Started(string step) => onProgress?.Invoke(new GenerationProgress(step));
@@ -364,23 +378,15 @@ public class GenerationService : IGenerationService
 
         var latestPage = ((Result<Core.PageSnapshot>.Success)loadResult).Value;
         var storyState = latestPage.State;
-        var intent = NarrativeIntent.Continue(intentDescription);
-
         // Agent traces are captured for Expert mode; the user only ever sees the Narrator's prose.
         var traces = new List<AgentTraceInfo>();
 
-        // The world bible: what the author defined at creation (monde, ton, personnages, lieux).
-        // Without it the narrator only ever sees names, and the setting stops constraining anything.
-        var world = await GetStoryWorldAsync(slotName, ct);
-
-        // The run's character register and scene (lots 3 and 7), as the previous page left them. A
-        // run started before them has no register on page 0: the universe's sheets complete it.
-        var sceneSettings = world?.Scene ?? SceneSettings.Default;
-        var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
-        var register = CharacterRegister.Reconcile(previousRoster, world?.Characters);
-        var sceneBefore = await GetPageSceneAsync(slotName, latestPage.PageIndex, ct)
-            ?? (latestPage.PageIndex == 0 ? SceneState.Start(sceneSettings) : new SceneState());
-        var sceneLine = CharacterRegister.DescribeScene(sceneSettings, sceneBefore);
+        var directive = AuthorDirective.From(authorDirective, directiveKind, sceneJump, allowsReveal);
+        var start = await StartOfPageAsync(slotName, latestPage, intentDescription, directive, ct);
+        var (world, sceneSettings, register, sceneBefore, plan, sceneLine) = start;
+        traces.Add(new AgentTraceInfo("Plan de page", "Décidé par le code avant la page", plan.Describe(sceneSettings), 0));
+        foreach (var warning in plan.Warnings)
+            _logger.LogInformation("Page plan for slot {SlotName}: {Warning}", slotName, warning);
 
         // 1. The story's memory (step 3): no agent rereads the whole story any more. A story begun
         // before step 3, or a page whose summary failed, catches up here — usually nothing to do.
@@ -396,62 +402,10 @@ public class GenerationService : IGenerationService
             : await _memory.LoadAsync(slotName, ct);
         var summaryText = memory.SummaryTextBefore(latestPage.PageIndex + 1);
 
-        // Hidden secrets planted in earlier pages, fed back so the narrator can make them
-        // subtly present without revealing them — the real hidden-state continuity that
-        // story-maker generated but never re-consumed. With a memory, those of the closed chapters
-        // come here (they change only when a chapter closes); the open chapter's ride on their
-        // page's line, so the prompt stays one that only grows.
-        var hiddenSecrets = _memory is null
-            ? await GetHiddenSecretsAsync(slotName, ct)
-            : ClosedChapterSecrets(memory, latestPage.PageIndex + 1);
-        if (hiddenSecrets.Count > 0)
-            _logger.LogInformation("Feeding {Count} hidden secret(s) into the narrator for continuity", hiddenSecrets.Count);
-        var hiddenSecretsSection = hiddenSecrets.Count > 0
-            ? "FILS CACHÉS À FAIRE VIVRE (contexte secret : fais-les affleurer subtilement, ne les révèle PAS explicitement) :\n"
-                + string.Join("\n", hiddenSecrets.Select(s => $"- {s}"))
-            : null;
-
-        var worldSection = world is null
-            ? string.Empty
-            : "\n\nBIBLE DE L'UNIVERS (référence permanente — respecte-la, ne la recopie pas) :\n"
-                + world.ToPromptSection();
-
-        // 2. Narrator agent — the user-visible prose, streamed live, on the writer. Its story context
-        // is assembled under the budget of the model's loaded context (design 3.C).
-        // The narrator writes its own hidden notes after the page (lot 9; decision Q14): stable, so
-        // in the system prompt, never in the part that changes from page to page.
-        var narratorSystem = "Tu es un maître conteur qui écrit une narration immersive et vivante. "
-            + NarratorNotes.Instruction + " " + FrenchOnly;
-        var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
-        // The prompt runs from what changes least to what changes most: header and bible (never),
-        // global summary (once a chapter), hidden secrets and the open chapter's summaries (one line
-        // more per page), then the latest page and the player's choice. LM Studio rereads only what
-        // follows the first difference with the previous page's prompt (measured on 29/11/2026: the
-        // rest comes back from its cache even in an emptied slot), so that is all it rereads.
-        // The story state's event history is never filled here: its lines would tell the narrator,
-        // first thing, that the story has just begun. Seen live on 29/11/2026: asked to go on alone
-        // at page 23, it wrote the opening scene again.
-        var narratorHeader = _promptOptimizer.BuildOptimizedNarratorPrompt(storyState, intent, includeIntent: false, includeState: false) + worldSection;
-        // The characters in the scene and their state (lot 5), right after the scene: the last thing
-        // the narrator reads before the player's action, and the part that changes from page to page.
+        var narrator = await NarratorPromptAsync(
+            slotName, latestPage, start, memory, intentDescription, authorDirective, directive, chosenModel, samplingOverride, ct);
+        var (narratorSystem, narratorPrompt, narratorParameters, assembled, sceneCharacters) = narrator;
         var played = world?.PlayedCharacter;
-        var sceneCharacters = CharacterRegister.ForNarrator(register, sceneBefore, $"{intentDescription} {authorDirective}", played);
-        var narratorTail = SceneSection(sceneLine)
-            + SceneCharactersSection(CharacterRegister.DescribeForNarrator(sceneCharacters))
-            + NarratorTail(intentDescription, latestPage.PageIndex, latestPage.NarrativeText)
-            + AuthorDirectiveSection(authorDirective) + "\n\n" + FrenchOnly
-            // Seen live on 29/11/2026: given in the system prompt only, Cydonia never wrote its notes.
-            + "\n\n" + NarratorNotes.Reminder;
-        var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
-        var assembled = StoryContextAssembler.Assemble(
-            memory,
-            budget,
-            _estimator.Estimate(chosenModel, narratorSystem + narratorHeader + narratorTail),
-            text => _estimator.Estimate(chosenModel, text),
-            _memory is null ? StoryContextAssembler.MaxFullPages : await _memory.GetFullPagesAsync(ct),
-            afterGlobal: hiddenSecretsSection,
-            withSecrets: _memory is not null);
-        var narratorPrompt = narratorHeader + "\n\n" + assembled.Section + narratorTail;
 
         // Expert mode: what the narrator was given (decision D9) and the context gauge.
         traces.Add(new AgentTraceInfo(
@@ -507,10 +461,16 @@ public class GenerationService : IGenerationService
 
         var pageText = loopGuard.LoopDetected ? loopGuard.KeptText() : splitter.Page;
         var notesText = splitter.Notes;
+        var notesWritten = splitter.Found;
         if (!splitter.Found && !loopGuard.LoopDetected && NarratorNotes.SplitInline(pageText) is { } inline)
+        {
             (pageText, notesText) = inline; // the separator was written inside a line: the stream showed it
+            notesWritten = true;
+        }
         var narratorNotes = NarratorNotes.Parse(notesText);
-        var fullText = NarrativeCleanup.StripLeadingHeadings(pageText).TrimEnd();
+        var fullText = NarrativeCleanup.StripCounterLines(
+            NarrativeCleanup.StripDirectiveEcho(NarrativeCleanup.StripLeadingHeadings(pageText), authorDirective),
+            world?.Dynamics?.NamedCounters.Select(c => c.Name)).TrimEnd();
 
         // The narrator ran into its token limit: never keep a page cut in mid-sentence. Seen live on
         // 29/11/2026 (« … Les bâtiments se »). Not when it reached its notes: the page was whole.
@@ -534,9 +494,9 @@ public class GenerationService : IGenerationService
         {
             _logger.LogInformation(
                 "Narrator prompt: {Estimated} tokens estimated, {Actual} counted, budget {Budget}",
-                assembled.EstimatedTokens, narratorUsage.PromptTokens, budget);
-            if (narratorUsage.PromptTokens > budget)
-                _logger.LogWarning("Narrator prompt over budget: {Actual} > {Budget} tokens", narratorUsage.PromptTokens, budget);
+                assembled.EstimatedTokens, narratorUsage.PromptTokens, assembled.Budget);
+            if (narratorUsage.PromptTokens > assembled.Budget)
+                _logger.LogWarning("Narrator prompt over budget: {Actual} > {Budget} tokens", narratorUsage.PromptTokens, assembled.Budget);
         }
         traces.Add(new AgentTraceInfo("Paramètres", "Envoyés au narrateur", ModelProfileService.Describe(narratorParameters), 0, chosenModel));
 
@@ -580,6 +540,8 @@ public class GenerationService : IGenerationService
         if (!string.IsNullOrWhiteSpace(authorDirective))
         {
             await _storyRepository.SavePageDirectiveAsync(slotName, newPageIndex, authorDirective, ct);
+            if (directive is not null)
+                await _storyRepository.SavePageDirectivePlanAsync(slotName, newPageIndex, directive.SerializePlan(), ct);
             traces.Add(new AgentTraceInfo(
                 GenerationTimeline.DirectiveAgent, "Donnée au narrateur, hors de l'action du joueur", authorDirective.Trim(), 0));
         }
@@ -590,8 +552,10 @@ public class GenerationService : IGenerationService
 
         // From here on, every agent runs on the analyst and opens its message with the same context
         // (bible › summary › intent › page): the model reads it once, then reuses it (design 2.E).
+        // Page 0 is the run's technical sheet, no previous page (P2, audit C11).
+        var previousText = latestPage.PageIndex > 0 ? latestPage.NarrativeText : null;
         var pageContext = AnalystPrompts.PageContext(
-            world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
+            world, summaryText, intentDescription, fullText, previousPage: previousText);
 
         // 3. Consistency agent (lot 10; decision Q15) — checks the page against the bible, the
         // previous page, the scene, what the characters wear and the facts gathered so far, and
@@ -609,6 +573,13 @@ public class GenerationService : IGenerationService
                 authorDirective)),
             analyst, consistencyUsage, ct);
         var corrected = PageCorrector.Apply(fullText, consistency?.Issues, authorDirective);
+
+        // Did the page do what the directive asked (audit C15)? Kept with the directive, shown under the page.
+        if (directive is not null && DirectiveCheck.Read(consistency?.DirectiveFollowed, consistency?.DirectiveNote) is { } check)
+        {
+            directive = directive with { Check = check };
+            await _storyRepository.SavePageDirectivePlanAsync(slotName, newPageIndex, directive.SerializePlan(), ct);
+        }
         if (corrected.Applied.Count > 0)
         {
             try
@@ -617,7 +588,7 @@ public class GenerationService : IGenerationService
                 await _storyRepository.SavePageCorrectionsAsync(slotName, newPageIndex, JsonSerializer.Serialize(corrected.Applied), ct);
                 fullText = corrected.Text;
                 pageContext = AnalystPrompts.PageContext(
-                    world, summaryText, intentDescription, fullText, previousPage: latestPage.NarrativeText);
+                    world, summaryText, intentDescription, fullText, previousPage: previousText);
             }
             catch (Exception ex)
             {
@@ -637,21 +608,23 @@ public class GenerationService : IGenerationService
         // The page's own summary (step 3): the memory's first level, on the warm prefix.
         Started(GenerationTimeline.PageSummary);
         var pageSummary = await RunAgentAsync(
-            AgentType.Summary, "Résumé de page", "Résume la page pour la mémoire de l'histoire",
+            AgentType.Summary, "analyste/resume-de-page", "Résumé de page", "Résume la page pour la mémoire de l'histoire",
             AnalystPrompts.Request(pageContext, "Résumé de page", AnalystPrompts.PageSummary()), analyst, ct);
         traces.Add(pageSummary);
         Ended(GenerationTimeline.PageSummary, pageSummary);
         if (_memory is not null && AnalystPrompts.CleanPageSummary(UsableOutput(pageSummary.Output)) is { } pageSummaryText)
             await _memory.SavePageSummaryAsync(slotName, newPageIndex, pageSummaryText, ct);
 
-        // 4. Scene and characters agent (lots 3 and 7): it sees only the characters of the page and
-        // proposes what the page changes; the code checks every proposal against the page and the
-        // universe's lists, then applies it to the run's register and scene.
+        // 4. Scene and characters (lots 3 and 7, P4): two analysts on the same warm context. The scene
+        // agent gives the time, the place and who is present; the characters agent sees only the
+        // characters of the page and proposes what the page changes for them. The code checks every
+        // proposal against the page and the universe's lists, then applies it to the register and scene.
         Started(GenerationTimeline.Characters);
         var characterTimer = Stopwatch.StartNew();
         var characterUsage = new LlmUsage();
         var traits = CharacterSheet.OrDefault(world?.PersonalityTraits, CharacterSheet.DefaultPersonalityTraits);
         var fields = CharacterSheet.OrDefault(world?.AppearanceFields, CharacterSheet.DefaultAppearanceFields);
+        var placeNames = (world?.Locations ?? []).Select(l => l.Name).ToList();
         // The played character is always in the scene: the page says « je » or « tu », rarely the name.
         var inScene = CharacterRegister.InScene(register, fullText)
             .Concat(register.Where(c => sceneBefore.Present?.Contains(c.Name) == true
@@ -659,19 +632,93 @@ public class GenerationService : IGenerationService
             .DistinctBy(c => c.Name)
             .ToList();
         var others = register.Where(c => !inScene.Contains(c)).Select(c => c.Name).ToList();
-        var report = await GenerateSceneReportAsync(
-            AnalystPrompts.Request(pageContext, "Scène et personnages",
-                AnalystPrompts.SceneAndCharacters(sceneLine, TimeModeHint(sceneSettings), inScene, others, fields, traits)),
+        string SceneRequest(IReadOnlyList<string>? leftOut = null, IReadOnlyList<string>? invented = null)
+            => AnalystPrompts.Request(pageContext, "Scène",
+                AnalystPrompts.Scene(sceneLine, TimeModeHint(sceneSettings), plan.Jumped, register.Select(c => c.Name), placeNames, leftOut, invented));
+        var sceneUpdate = await GenerateAnalysisAsync<SceneUpdate>("Scène", "analyste/scene", SceneRequest(), analyst, characterUsage, ct);
+
+        // The scene guard (live bench of 01/12/2026): someone who speaks or acts in the page but is not
+        // listed present, or a cited passage that is not in the page, means the scene was misread; the
+        // agent is asked once more, told whom it left out and what it invented.
+        var guardNotes = new StringBuilder();
+        if (sceneUpdate is not null)
+        {
+            var leftOut = CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played, sceneUpdate.Place);
+            var invented = CharacterRegister.InventedPassages(sceneUpdate, fullText);
+            if (leftOut.Count > 0 || invented.Count > 0)
+            {
+                var again = await GenerateAnalysisAsync<SceneUpdate>("Scène", "analyste/scene", SceneRequest(leftOut, invented), analyst, characterUsage, ct);
+                if (leftOut.Count > 0)
+                    guardNotes.Append($"Scène : relevé refait, {string.Join(", ", leftOut)} parl{(leftOut.Count > 1 ? "aient" : "ait")} ou agiss{(leftOut.Count > 1 ? "aient" : "ait")} dans la page sans être relevé{(leftOut.Count > 1 ? "s" : string.Empty)} présent{(leftOut.Count > 1 ? "s" : string.Empty)}.").Append('\n');
+                if (invented.Count > 0)
+                    guardNotes.Append($"Scène : relevé refait, passage cité absent de la page : « {string.Join(" » ; « ", invented)} ».").Append('\n');
+                if (again is not null)
+                    sceneUpdate = again;
+                if (CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played, sceneUpdate.Place) is { Count: > 0 } still)
+                    guardNotes.Append($"⚠ Scène : {string.Join(", ", still)} parle dans la page mais n'est toujours pas relevé présent.").Append('\n');
+                if (CharacterRegister.InventedPassages(sceneUpdate, fullText).Count > 0)
+                    guardNotes.Append("⚠ Scène : la réponse cite encore un passage absent de la page.").Append('\n');
+            }
+        }
+
+        // The counters (P3) have an agent of their own: told the rules, the values and what the author
+        // knows (to tell a lie from the truth), it judges the passages where a rule may apply; the code counts.
+        IReadOnlyList<CounterReading>? counterReadings = null;
+        if (world?.Dynamics is { NamedCounters.Count: > 0 } dynamics)
+        {
+            var values = sceneBefore.CounterValues(dynamics).ToDictionary(v => v.Name, v => v.Value);
+            // What the author knows of the characters the rules name (of those in the scene when the
+            // rules name nobody): Hélène's secret made her lies count for a rule about Delorme's.
+            var aimed = dynamics.NamedCounters.SelectMany(c => CharacterRegister.NamedInRule(register, c.Rule)).DistinctBy(c => c.Name).ToList();
+            var known = (aimed.Count > 0 ? aimed : inScene).Where(c => !string.IsNullOrWhiteSpace(c.Secret));
+            var counterReport = await GenerateAnalysisAsync<CounterReport>(
+                "Compteurs", "analyste/compteurs",
+                AnalystPrompts.Request(pageContext, "Compteurs", AnalystPrompts.Counters(
+                    dynamics.NamedCounters.Select(c => (c, values[c.Name])),
+                    known.Select(c => (c.Name, c.Secret!)))),
+                analyst, characterUsage, ct);
+            counterReadings = counterReport?.Counters;
+        }
+        var characters = await GenerateAnalysisAsync<CharacterReport>(
+            "Personnages", "analyste/personnages",
+            AnalystPrompts.Request(pageContext, "Personnages",
+                AnalystPrompts.Characters(sceneLine, TimeModeHint(sceneSettings), inScene, others, fields, traits)),
             analyst, characterUsage, ct);
+        var notes = new StringBuilder(guardNotes.ToString());
+        if (sceneUpdate is null)
+            notes.Append("Scène : réponse de l'agent illisible, les présents du début de page sont gardés.").Append('\n');
+        if (characters is null)
+            notes.Append("Personnages : réponse de l'agent illisible, seuls les personnages nommés dans la page sont marqués rencontrés.").Append('\n');
+        else if (CharacterRegister.DescribesAnotherPage(characters, fullText))
+        {
+            var cited = CharacterRegister.CitedPassages(characters);
+            notes.Append($"Personnages : réponse écartée, aucun des {cited.Count} passages cités n'est dans la page (l'agent décrit une autre page) — par exemple « {cited[0]} ».").Append('\n');
+            characters = null;
+        }
+
+        var report = sceneUpdate is null && characters is null
+            ? null
+            : new SceneReport(sceneUpdate, characters?.Updates, characters?.Newcomers);
         var outcome = CharacterRegister.Apply(
-            new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields,
-                [.. (world?.Locations ?? []).Select(l => l.Name)], played),
-            report);
+            new RegisterInput(register, sceneBefore, sceneSettings, newPageIndex, fullText, traits, fields, placeNames, played,
+                world?.Dynamics?.NamedCounters),
+            report,
+            counterReadings);
+
+        // A jump the page did not take, by the scene the code keeps: the consistency agent's verdict
+        // can be lenient (live bench of 02/12/2026), this one is not.
+        if (directive is not null
+            && plan.Jumped
+            && directive.JumpNotTaken((await GetPageSceneAsync(slotName, latestPage.PageIndex, ct))?.Place, outcome.Scene.Place) is { } notTaken)
+        {
+            directive = directive with { Check = notTaken };
+            await _storyRepository.SavePageDirectivePlanAsync(slotName, newPageIndex, directive.SerializePlan(), ct);
+            notes.Append("⚠ Consigne : ").Append(notTaken.Note).Append('\n');
+        }
         characterTimer.Stop();
         traces.Add(new AgentTraceInfo(
             "Personnages", "Scène et personnages : propositions vérifiées par le code",
-            (report is null ? "Réponse de l'agent illisible : seuls les personnages nommés dans la page sont marqués rencontrés.\n" : string.Empty)
-                + outcome.Describe(sceneSettings),
+            notes.ToString() + outcome.Describe(sceneSettings, world?.Dynamics),
             characterTimer.Elapsed.TotalMilliseconds,
             analyst,
             Tokens(characterUsage).Prompt,
@@ -755,7 +802,9 @@ public class GenerationService : IGenerationService
         Started(GenerationTimeline.Secrets);
         var secretTimer = Stopwatch.StartNew();
         var secretUsage = new LlmUsage();
-        var fromNarrator = narratorNotes.Count > 0;
+        // The narrator wrote its separator, even with no note under it (P3: notes only when something
+        // is prepared): nothing for the agent to guess.
+        var fromNarrator = narratorNotes.Count > 0 || notesWritten;
         var secrets = fromNarrator ? narratorNotes : await GenerateSecretsAsync(pageContext, analyst, secretUsage, ct);
         secretTimer.Stop();
         try
@@ -840,17 +889,168 @@ public class GenerationService : IGenerationService
             slotName, newPageIndex, traces.Count);
     }
 
+    /// <inheritdoc />
+    public async Task<NarratorPromptPreview> PreviewNextPromptAsync(
+        string slotName,
+        string intentDescription,
+        string? model = null,
+        SamplingOverride? samplingOverride = null,
+        string? authorDirective = null,
+        DirectiveKind directiveKind = DirectiveKind.Evenement,
+        SceneJump? sceneJump = null,
+        bool allowsReveal = false,
+        CancellationToken ct = default)
+    {
+        if (await _storyRepository.LoadLatestPageAsync(slotName, ct) is not Result<Core.PageSnapshot>.Success loaded)
+            throw new InvalidOperationException("Aucune page à continuer.");
+
+        var latestPage = loaded.Value;
+        var chosenModel = _modelSelector.NormalizeOrDefault(model);
+        var intent = string.IsNullOrWhiteSpace(intentDescription) ? AutoContinueIntent : intentDescription.Trim();
+        var directive = AuthorDirective.From(authorDirective, directiveKind, sceneJump, allowsReveal);
+        var start = await StartOfPageAsync(slotName, latestPage, intent, directive, ct);
+
+        // The memory as it stands: a summary still to catch up is written at generation time, by an
+        // analyst — the preview calls no model.
+        var memory = _memory is null
+            ? StoryMemoryView.LatestOnly(latestPage.PageIndex, latestPage.NarrativeText)
+            : await _memory.LoadAsync(slotName, ct);
+        var narrator = await NarratorPromptAsync(slotName, latestPage, start, memory, intent, authorDirective, directive, chosenModel, samplingOverride, ct);
+
+        return new NarratorPromptPreview(
+            narrator.System,
+            narrator.User,
+            narrator.Assembled.Describe(),
+            ModelProfileService.Describe(narrator.Parameters),
+            start.Plan.Describe(start.Settings),
+            start.Plan.Warnings);
+    }
+
+    /// <summary>
+    /// Where the next page starts, decided by the code before a word is written: the world bible, the
+    /// register and the scene the previous page left, and the page's plan (a jump moves the scene
+    /// first, so the narrator reads where and when the page starts and the agents measure from there).
+    /// Shared by the generation and its preview (P6), so the preview shows what will be sent.
+    /// </summary>
+    private async Task<PageStart> StartOfPageAsync(
+        string slotName, Core.PageSnapshot latestPage, string intentDescription, AuthorDirective? directive, CancellationToken ct)
+    {
+        // The world bible: what the author defined at creation (monde, ton, personnages, lieux).
+        // Without it the narrator only ever sees names, and the setting stops constraining anything.
+        var world = await GetStoryWorldAsync(slotName, ct);
+
+        // The run's character register and scene (lots 3 and 7), as the previous page left them. A
+        // run started before them has no register on page 0: the universe's sheets complete it.
+        var sceneSettings = world?.Scene ?? SceneSettings.Default;
+        var previousRoster = await GetPageCharactersAsync(slotName, latestPage.PageIndex, ct);
+        var register = CharacterRegister.Reconcile(previousRoster, world?.Characters);
+        var sceneBefore = await GetPageSceneAsync(slotName, latestPage.PageIndex, ct)
+            ?? (latestPage.PageIndex == 0 ? SceneState.Start(sceneSettings, world?.Dynamics) : new SceneState());
+
+        // The page's plan (étape 2 of « conception-prompts »): what this page must be, decided before
+        // a word is written. A jump moves the scene first, so the narrator reads where and when the
+        // page starts and the agents measure from there.
+        var plan = PagePlanner.Build(intentDescription, latestPage.NarrativeText, directive, sceneBefore, register, world?.PlayedCharacter);
+        if (plan.Jumped)
+            sceneBefore = plan.Scene;
+        var sceneLine = CharacterRegister.DescribeScene(sceneSettings, sceneBefore, world?.Dynamics);
+        return new PageStart(world, sceneSettings, register, sceneBefore, plan, sceneLine);
+    }
+
+    /// <summary>
+    /// The narrator's whole prompt for the next page: its system message, and its message with the
+    /// story's memory assembled under the budget of the model's context. Shared by the generation and
+    /// its preview (P6).
+    /// </summary>
+    private async Task<NarratorPrompt> NarratorPromptAsync(
+        string slotName, Core.PageSnapshot latestPage, PageStart start, StoryMemoryView memory, string intentDescription,
+        string? authorDirective, AuthorDirective? directive, string chosenModel, SamplingOverride? samplingOverride, CancellationToken ct)
+    {
+        // The narrator's latest hidden notes (P3, audit C6): ideas it may take up, never facts. They
+        // used to come back on every summary line (« — en secret : … ») and with every recent page,
+        // where the narrator read them as what had happened; now only the most recent few, apart,
+        // under a heading that says what they are.
+        var ideas = _memory is null
+            ? [.. (await GetHiddenSecretsAsync(slotName, ct)).TakeLast(MaxActiveIdeas)]
+            : LatestIdeas(memory, latestPage.PageIndex + 1);
+        var ideasSection = ideas.Count > 0
+            ? PromptTemplates.Text("narrateur/idees", new() { ["idees"] = PromptTemplates.List(ideas, s => s) })
+            : string.Empty;
+
+        // 2. Narrator agent — the user-visible prose, streamed live, on the writer. Its story context
+        // is assembled under the budget of the model's loaded context (design 3.C). The whole prompt
+        // is Prompts/narrateur/page.prompty: from what changes least to what changes most, for LM
+        // Studio's cache (it rereads only what follows the first difference with the previous page's
+        // prompt). The narrator writes its own hidden notes after the page (lot 9; decision Q14):
+        // stable, so in the system prompt — and reminded last (seen live on 29/11/2026: given in the
+        // system prompt only, Cydonia never wrote them). The story state's event history is never
+        // given: its lines told the narrator, at page 23, that the story had just begun.
+        var narratorParameters = await ParametersAsync(AgentType.Narrator, chosenModel, samplingOverride, ct);
+        var (world, _, register, sceneBefore, plan, sceneLine) = start;
+        var played = world?.PlayedCharacter;
+        // The characters in the scene and their state (lot 5): the last thing the narrator reads
+        // before the player's action, and the part that changes from page to page.
+        var sceneCharacters = CharacterRegister.ForNarrator(register, sceneBefore, $"{intentDescription} {authorDirective}", played);
+        // « Continuer seul »: no choice to carry out, so the page is anchored on the last lines of the
+        // previous one (given as a choice, « Poursuis naturellement le récit », the narrator fell back
+        // on the opening scene told in the global summary). A jump keeps those lines « pour mémoire ».
+        var continues = plan.Continues;
+        var anchored = continues || plan.Jumped;
+        var narratorMessages = PromptTemplates.Messages("narrateur/page", new()
+        {
+            ["monde"] = latestPage.State.WorldState.WorldName,
+            ["bible"] = world?.ToPromptSection() ?? string.Empty,
+            ["rythme"] = StoryDynamics.PaceOf(world?.Dynamics),
+            ["memoire"] = MemoryMarker,
+            ["scene"] = sceneLine ?? string.Empty,
+            ["sceneAuDebut"] = plan.Jumped,
+            ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters, latestPage.PageIndex, directive?.AllowsReveal == true) ?? string.Empty,
+            ["idees"] = ideasSection,
+            ["continuer"] = continues,
+            ["pagePrecedente"] = latestPage.PageIndex,
+            ["ancrage"] = anchored && !string.IsNullOrWhiteSpace(latestPage.NarrativeText)
+                ? NarrativeCleanup.Ending(latestPage.NarrativeText, ContinueAnchorChars)
+                : string.Empty,
+            ["action"] = intentDescription.Trim(),
+            ["joue"] = PromptTemplates.Trimmed(played),
+            ["consigne"] = directive?.Text ?? string.Empty,
+            ["typeConsigne"] = directive?.Kind.ToString().ToLowerInvariant() ?? string.Empty,
+            ["arrivee"] = string.Join(" et ", plan.ArrivingAtStart),
+            ["nbArrivees"] = plan.ArrivingAtStart.Count,
+            ["consigneNotes"] = NarratorNotes.Instruction,
+            ["rappelNotes"] = NarratorNotes.Reminder,
+            ["francais"] = FrenchOnly,
+        });
+        var narratorSystem = narratorMessages[0].Text;
+        // The story context goes where the marker stands; what surrounds it is weighed first, as the
+        // budget needs it (header and bible before; scene, characters, choice and directive after).
+        var narratorUser = narratorMessages[1].Text;
+        var marker = narratorUser.IndexOf(MemoryMarker, StringComparison.Ordinal);
+        var narratorHead = narratorUser[..marker];
+        var narratorTail = narratorUser[(marker + MemoryMarker.Length)..];
+        var budget = StoryContextAssembler.Budget(ContextLength(chosenModel), narratorParameters.MaxTokens);
+        var assembled = StoryContextAssembler.Assemble(
+            memory,
+            budget,
+            _estimator.Estimate(chosenModel, narratorSystem + narratorHead[..^2] + narratorTail),
+            text => _estimator.Estimate(chosenModel, text),
+            _memory is null ? StoryContextAssembler.MaxFullPages : await _memory.GetFullPagesAsync(ct));
+        var narratorPrompt = narratorHead + assembled.Section + narratorTail;
+
+        return new NarratorPrompt(narratorSystem, narratorPrompt, narratorParameters, assembled, sceneCharacters);
+    }
+
     /// <summary>
     /// Runs a single non-streaming analysis agent and captures its output as a trace.
     /// Agent failures are recorded in the trace rather than thrown, so one weak agent
     /// never aborts the page. The message comes complete from <see cref="AnalystPrompts"/>.
     /// </summary>
     private async Task<AgentTraceInfo> RunAgentAsync(
-        AgentType agent, string displayName, string role, string userPrompt, string model, CancellationToken ct)
+        AgentType agent, string? template, string displayName, string role, string userPrompt, string model, CancellationToken ct)
     {
         var timer = Stopwatch.StartNew();
         var usage = new LlmUsage();
-        var request = await AnalystRequestAsync(agent, userPrompt, model, ct, usage);
+        var request = await AnalystRequestAsync(agent, template, userPrompt, model, ct, usage);
 
         string output;
         try
@@ -882,7 +1082,7 @@ public class GenerationService : IGenerationService
 
     /// <summary>The memory's way to run an analysis agent on the analyst.</summary>
     private AgentRunner AnalystRunner(string analyst)
-        => (agent, displayName, role, prompt, ct) => RunAgentAsync(agent, displayName, role, prompt, analyst, ct);
+        => (agent, displayName, role, prompt, ct) => RunAgentAsync(agent, null, displayName, role, prompt, analyst, ct);
 
     /// <summary>Calibrates the token estimate on what the server counted.</summary>
     private void Observe(LlmRequest request, LlmUsage usage)
@@ -898,52 +1098,6 @@ public class GenerationService : IGenerationService
     private int ContextLength(string model)
         => _lmStudio?.Find(model)?.LoadedContextLength
            ?? (Narratum.Llm.Azure.AzureModelRef.IsAzureModel(model) ? CloudContext : DefaultLocalContext);
-
-    /// <summary>
-    /// The author's hidden directive, after the player's action: a context, a hidden action or an
-    /// event the page must weave in, without announcing it. Nothing when there is none, so the
-    /// prompt of an ordinary page is unchanged.
-    /// </summary>
-    internal static string AuthorDirectiveSection(string? directive)
-        => string.IsNullOrWhiteSpace(directive)
-            ? string.Empty
-            : "\n\nCONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE (un contexte, une action cachée ou un événement à "
-              + "intégrer au récit ; ne la cite pas, ne l'annonce pas, fais-la exister par ce qui arrive) :\n« "
-              + directive.Trim() + " »";
-
-    /// <summary>
-    /// The end of the narrator's prompt: the player's choice, or, when the story goes on alone,
-    /// where exactly the previous page stops.
-    /// </summary>
-    internal static string NarratorTail(string intentDescription, int previousPageIndex, string previousPageText)
-        => intentDescription.Trim() == AutoContinueIntent && !string.IsNullOrWhiteSpace(previousPageText)
-            ? ContinueSection(previousPageIndex, previousPageText)
-            : PlayerActionSection(intentDescription);
-
-    /// <summary>
-    /// « Continuer seul »: no choice to carry out, so the page is anchored on the last lines of the
-    /// previous one. Given as a player's choice (« Poursuis naturellement le récit »), the order had
-    /// nothing concrete to hold on to, and the narrator fell back on the most detailed scene it had:
-    /// the opening, told in the global summary.
-    /// </summary>
-    internal static string ContinueSection(int previousPageIndex, string previousPageText)
-        => "\n\nAUCUN CHOIX DU JOUEUR POUR CETTE PAGE : l'histoire continue d'elle-même.\n"
-           + $"Reprends exactement là où s'arrête la page {previousPageIndex} — même lieu, même instant, mêmes personnages. "
-           + "Elle se termine ainsi :\n« " + NarrativeCleanup.Ending(previousPageText, ContinueAnchorChars) + " »\n"
-           + "Écris ce qui se passe juste après et fais avancer cette scène. Ne recommence pas l'histoire, "
-           + "ne reviens pas à une scène passée et ne répète pas ce passage.";
-
-    /// <summary>
-    /// What the player chose, last in the narrator's prompt and as an order. Seen live on
-    /// 29/11/2026: given only as one « Intention » line at the top, under the end of the previous
-    /// page, the bible and the summary, it was ignored — asked to accept and leave, the heroine
-    /// hesitated in the workshop for two pages.
-    /// </summary>
-    internal static string PlayerActionSection(string intentDescription)
-        => "\n\nCE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« " + intentDescription.Trim() + " »\n"
-           + "Écris la suite immédiate de la fin de la page précédente : ce choix se réalise dans cette page, "
-           + "dès les premières lignes, puis montre ce qu'il déclenche. Ne le remets pas en question, ne le "
-           + "repousse pas et ne reviens pas sur ce qui précède.";
 
     /// <summary>
     /// What the story has established about its characters: the facts of their sheets
@@ -967,9 +1121,11 @@ public class GenerationService : IGenerationService
     /// <summary>
     /// An analysis agent's request: the shared system prompt, its message, its own parameters.
     /// The same system prompt for every agent is what lets the server reuse the prefix.
+    /// <paramref name="template"/>, the analyst's file, gives its own temperature and token cap
+    /// (P4 of the prompt audit): the profile's cap is the narrator's page length, not an analyst's.
     /// </summary>
     private async Task<LlmRequest> AnalystRequestAsync(
-        AgentType agent, string userPrompt, string model, CancellationToken ct, LlmUsage? usage = null)
+        AgentType agent, string? template, string userPrompt, string model, CancellationToken ct, LlmUsage? usage = null)
     {
         var metadata = new Dictionary<string, object>
         {
@@ -979,7 +1135,30 @@ public class GenerationService : IGenerationService
         if (usage is not null)
             metadata[LlmUsage.MetadataKey] = usage;
 
-        return new LlmRequest(AnalystPrompts.System, userPrompt, await ParametersAsync(agent, model, null, ct), metadata);
+        var parameters = await ParametersAsync(agent, model, null, ct);
+        if (template is not null)
+        {
+            var settings = PromptTemplates.Settings(template);
+            parameters = parameters with
+            {
+                Temperature = settings.Temperature ?? parameters.Temperature,
+                MaxTokens = settings.MaxTokens is { } cap
+                    ? AnalystCap(cap, model, AnalystPrompts.System + userPrompt)
+                    : parameters.MaxTokens,
+            };
+        }
+
+        return new LlmRequest(AnalystPrompts.System, userPrompt, parameters, metadata);
+    }
+
+    /// <summary>
+    /// An analyst's token cap, within what the context leaves once the prompt is in: seen on
+    /// 30/11/2026, a 5 000-token prompt on an 8 192 context leaves no room for 3 000 more.
+    /// </summary>
+    private int AnalystCap(int declared, string model, string prompt)
+    {
+        var room = ContextLength(model) - _estimator.Estimate(model, prompt) - AnalystContextMargin;
+        return Math.Max(MinAnalystTokens, Math.Min(declared, room));
     }
 
     /// <summary>The analyst for a page: the one chosen, or the writer when none is.</summary>
@@ -1006,7 +1185,7 @@ public class GenerationService : IGenerationService
         var summary = _memory is null
             ? UsableOutput((await GetAgentTraceAsync(slotName, page.PageIndex, ct)).FirstOrDefault(t => t.Agent == "Résumé")?.Output)
             : (await _memory.LoadAsync(slotName, ct)).SummaryTextBefore(page.PageIndex);
-        var previous = page.PageIndex > 0 && await _storyRepository.LoadPageAsync(slotName, page.PageIndex - 1, ct)
+        var previous = page.PageIndex > 1 && await _storyRepository.LoadPageAsync(slotName, page.PageIndex - 1, ct)
             is Result<Core.PageSnapshot>.Success p
             ? p.Value.NarrativeText
             : null;
@@ -1127,7 +1306,8 @@ public class GenerationService : IGenerationService
         Deserialize<string>(u.SerializedAppearanceFields) is { Count: > 0 } fields ? fields : null,
         Deserialize<string>(u.SerializedPersonalityTraits) is { Count: > 0 } traits ? traits : null,
         UniverseService.SceneSettingsOf(u.SerializedSceneSettings),
-        u.NarrationPerson);
+        u.NarrationPerson,
+        Dynamics: StoryDynamics.Read(u.SerializedDynamics));
 
     /// <summary>
     /// A run's page 0: its character register (the universe's sheets, nobody met yet) and its scene
@@ -1138,7 +1318,7 @@ public class GenerationService : IGenerationService
         await _storyRepository.SavePageCharactersAsync(
             slotName, 0, JsonSerializer.Serialize(CharacterRegister.Seed(world.Characters)), ct);
         await _storyRepository.SavePageSceneAsync(
-            slotName, 0, JsonSerializer.Serialize(SceneState.Start(world.Scene ?? SceneSettings.Default)), ct);
+            slotName, 0, JsonSerializer.Serialize(SceneState.Start(world.Scene ?? SceneSettings.Default, world.Dynamics)), ct);
     }
 
     private static IReadOnlyList<T> Deserialize<T>(string? json)
@@ -1190,7 +1370,8 @@ public class GenerationService : IGenerationService
             world.PersonalityTraits,
             world.Scene,
             world.NarrationPerson,
-            played);
+            played,
+            world.Dynamics);
 
         var slotName = $"story-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
         var created = await CreateStoryAsync(slotName, request, ct);
@@ -1374,7 +1555,7 @@ public class GenerationService : IGenerationService
     private async Task<string> DeriveImagePromptAsync(string context, string pageText, string textModel, CancellationToken ct)
     {
         var promptAgent = await RunAgentAsync(
-            AgentType.ImagePrompt, "Prompt d'image", "Texte → prompt visuel",
+            AgentType.ImagePrompt, "analyste/prompt-image", "Prompt d'image", "Texte → prompt visuel",
             AnalystPrompts.Request(context, "Prompt d'image", AnalystPrompts.ImagePrompt()), textModel, ct);
 
         // Fallback: the page itself.
@@ -1390,7 +1571,7 @@ public class GenerationService : IGenerationService
         string context, string model, LlmUsage? usage, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
-            AgentType.Secret, AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()), model, ct, usage);
+            AgentType.Secret, "analyste/secrets", AnalystPrompts.Request(context, "Secrets", AnalystPrompts.Secrets()), model, ct, usage);
 
         try
         {
@@ -1415,18 +1596,15 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
-    /// The hidden secrets of the chapters closed before <paramref name="nextPage"/>, the most recent
-    /// <see cref="MaxHiddenSecrets"/>: a list that only changes when a chapter closes.
+    /// The narrator's most recent hidden notes before <paramref name="nextPage"/>, at most
+    /// <see cref="MaxActiveIdeas"/>: the ideas it may still take up.
     /// </summary>
-    private static IReadOnlyList<string> ClosedChapterSecrets(StoryMemoryView memory, int nextPage)
-    {
-        var closedUpTo = memory.Chapters.LastOrDefault(c => c.LastPage < nextPage)?.LastPage ?? -1;
-        return [.. memory.Pages
-            .Where(p => p.PageIndex <= closedUpTo)
+    private static IReadOnlyList<string> LatestIdeas(StoryMemoryView memory, int nextPage)
+        => [.. memory.Pages
+            .Where(p => p.PageIndex < nextPage)
             .SelectMany(StoryContextAssembler.HiddenSecretsOf)
             .Distinct()
-            .TakeLast(MaxHiddenSecrets)];
-    }
+            .TakeLast(MaxActiveIdeas)];
 
     /// <summary>
     /// Accumulates the hidden secrets (IsRevealed = false) from every prior page, so they can be
@@ -1468,7 +1646,7 @@ public class GenerationService : IGenerationService
         string context, string model, LlmUsage? usage, string? played, string? person, CancellationToken ct)
     {
         var request = await AnalystRequestAsync(
-            AgentType.Choice, AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices(played, person)), model, ct, usage);
+            AgentType.Choice, "analyste/choix", AnalystPrompts.Request(context, "Choix", AnalystPrompts.Choices(played, person)), model, ct, usage);
 
         try
         {
@@ -1491,20 +1669,22 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>
-    /// The scene and characters agent's report (lots 3 and 7), or null when it gave nothing usable:
-    /// the register then only marks the characters the page names as met.
+    /// A structured analyst's answer (the scene, the characters), or null when it gave nothing
+    /// usable: the code then falls back to what it can keep without it.
     /// </summary>
-    private async Task<SceneReport?> GenerateSceneReportAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
+    private async Task<T?> GenerateAnalysisAsync<T>(
+        string displayName, string template, string prompt, string model, LlmUsage? usage, CancellationToken ct)
+        where T : class
     {
-        var request = await AnalystRequestAsync(AgentType.Character, prompt, model, ct, usage);
+        var request = await AnalystRequestAsync(AgentType.Character, template, prompt, model, ct, usage);
 
         try
         {
-            var result = await _llmClient.GenerateStructuredAsync<SceneReport>(request, ct);
-            if (result is Result<SceneReport>.Success success)
+            var result = await _llmClient.GenerateStructuredAsync<T>(request, ct);
+            if (result is Result<T>.Success success)
                 return success.Value;
 
-            _logger.LogWarning("Scene and characters agent produced no valid structured output");
+            _logger.LogWarning("{Agent} agent produced no valid structured output", displayName);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -1512,7 +1692,7 @@ public class GenerationService : IGenerationService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Scene and characters agent failed");
+            _logger.LogWarning(ex, "{Agent} agent failed", displayName);
         }
 
         return null;
@@ -1521,7 +1701,7 @@ public class GenerationService : IGenerationService
     /// <summary>The consistency agent's report, or null when it gave nothing usable (the page stays as written).</summary>
     private async Task<ConsistencyReport?> GenerateConsistencyAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = await AnalystRequestAsync(AgentType.Consistency, prompt, model, ct, usage);
+        var request = await AnalystRequestAsync(AgentType.Consistency, "analyste/coherence", prompt, model, ct, usage);
 
         try
         {
@@ -1544,23 +1724,28 @@ public class GenerationService : IGenerationService
     }
 
     /// <summary>The consistency trace: what was found, corrected and refused.</summary>
-    internal static string DescribeConsistency(ConsistencyReport? report, CorrectionOutcome outcome)
+    public static string DescribeConsistency(ConsistencyReport? report, CorrectionOutcome outcome)
     {
         if (report is null)
             return "Réponse de l'agent illisible : la page reste telle qu'écrite.";
+
+        string[] check = DirectiveCheck.Read(report.DirectiveFollowed, report.DirectiveNote) is { } c
+            ? [$"Consigne {c.Label}{(c.Note is null ? string.Empty : " : " + c.Note)}"]
+            : [];
         if (report.Issues is not { Count: > 0 })
-            return "Aucune incohérence.";
+            return string.Join("\n", check.Prepend("Aucune incohérence."));
 
         var lines = outcome.Applied
             .Select(c => $"✓ corrigé : « {c.Original} » → « {c.Corrected} » ({c.Reason})")
-            .Concat(outcome.Rejected.Select(r => $"✗ écarté : {r}"));
+            .Concat(outcome.Rejected.Select(r => $"✗ écarté : {r}"))
+            .Concat(check);
         return string.Join("\n", lines);
     }
 
     /// <summary>The sheets agent's completion, or null when it gave nothing usable (values then stay neutral).</summary>
     private async Task<SheetCompletion?> GenerateSheetCompletionAsync(string prompt, string model, LlmUsage? usage, CancellationToken ct)
     {
-        var request = await AnalystRequestAsync(AgentType.Character, prompt, model, ct, usage);
+        var request = await AnalystRequestAsync(AgentType.Character, "analyste/fiches", prompt, model, ct, usage);
 
         try
         {
@@ -1598,25 +1783,6 @@ public class GenerationService : IGenerationService
             return null;
         }
     }
-
-    /// <summary>
-    /// Where the scene stands, given to the narrator just before the player's action: the time,
-    /// the place and who is there (lot 7). Nothing when the scene is unknown.
-    /// </summary>
-    internal static string SceneSection(string? sceneLine)
-        => sceneLine is null
-            ? string.Empty
-            : "\n\nÉTAT DE LA SCÈNE À LA FIN DE LA PAGE PRÉCÉDENTE : " + sceneLine + ".";
-
-    /// <summary>
-    /// The state of the characters in the scene, for the narrator (lot 5): what they wear, their
-    /// personality, their secret. Nothing when nobody is in the scene.
-    /// </summary>
-    internal static string SceneCharactersSection(string? description)
-        => description is null
-            ? string.Empty
-            : "\n\nPERSONNAGES EN SCÈNE, TELS QU'ILS SONT À LA FIN DE LA PAGE PRÉCÉDENTE (respecte ce qu'ils portent ; un "
-              + "changement de tenue doit être écrit ; leur personnalité guide leurs réactions) :" + description;
 
     /// <summary>The scene at the start of the page, as one fact for the consistency agent.</summary>
     private static IEnumerable<string> SceneFacts(string? sceneLine)
@@ -1810,7 +1976,8 @@ public class GenerationService : IGenerationService
                 page.GeneratedAt,
                 page.ModelUsed,
                 page.IntentDescription,
-                page.AuthorDirective)),
+                page.AuthorDirective,
+                Models.AuthorDirective.Load(page.AuthorDirective, page.SerializedDirective))),
             onFailure: error => Result<PageInfo>.Fail(error));
     }
 
@@ -1854,4 +2021,22 @@ public record PageInfo(
     DateTime GeneratedAt,
     string ModelUsed = "",
     string IntentDescription = "",
-    string? AuthorDirective = null);
+    string? AuthorDirective = null,
+    AuthorDirective? Directive = null);
+
+/// <summary>Where a page starts (P6: shared by the generation and its preview).</summary>
+internal sealed record PageStart(
+    StoryWorld? World,
+    SceneSettings Settings,
+    IReadOnlyList<CharacterProfile> Register,
+    SceneState SceneBefore,
+    PagePlan Plan,
+    string? SceneLine);
+
+/// <summary>The narrator's prompt for a page, and what went into it.</summary>
+internal sealed record NarratorPrompt(
+    string System,
+    string User,
+    LlmParameters Parameters,
+    AssembledContext Assembled,
+    IReadOnlyList<CharacterProfile> SceneCharacters);

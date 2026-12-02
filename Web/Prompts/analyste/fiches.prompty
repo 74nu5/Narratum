@@ -1,0 +1,26 @@
+---
+name: fiches
+description: "Consigne de l'agent Fiches : une valeur pour chaque champ et chaque trait qui manquent."
+model:
+  options:
+    temperature: 0.3
+    maxOutputTokens: 2500
+inputs:
+  personnages:
+    kind: array
+    items:
+      kind: object
+    default: []
+    description: "nom, resume, description, apparenceNotee [champ, valeur], personnaliteNotee [trait, score], champsManquants, traitsManquants"
+---
+FICHES À COMPLÉTER :{% for c in personnages %}
+- {{ c.nom }}{% if c.resume %} — {{ c.resume }}{% endif %}{% if c.description %} — {{ c.description }}{% endif %}{% if c.apparenceNotee %}
+  déjà noté : {% for a in c.apparenceNotee %}{% if not loop.first %} ; {% endif %}{{ a.champ }} = {{ a.valeur }}{% endfor %}{% endif %}{% if c.personnaliteNotee %}
+  déjà noté : {% for t in c.personnaliteNotee %}{% if not loop.first %}, {% endif %}{{ t.trait }} {{ t.score }}{% endfor %}{% endif %}{% if c.champsManquants %}
+  apparence à donner : {{ c.champsManquants | join(", ") }}{% endif %}{% if c.traitsManquants %}
+  traits à noter : {{ c.traitsManquants | join(", ") }}{% endif %}{% endfor %}
+
+Pour chaque personnage, donne une valeur pour CHAQUE champ d'apparence et CHAQUE trait listés « à donner » ou « à noter », sans toucher à ce qui est déjà noté :
+- « Appearance » : « Field » et « Value » (court ; ce qu'il porte au moment de la page, cohérent avec la description, le genre et l'époque de l'histoire ; « aucun » quand il n'y en a pas, par exemple pas de tatouage) ;
+- « Personality » : « Trait » et « Score » de 0 (pas du tout) à 100 (extrêmement), cohérent avec la description, le rôle et ce que la page montre.
+Ne laisse aucun champ ni aucun trait de côté.

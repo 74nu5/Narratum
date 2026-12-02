@@ -34,6 +34,8 @@ public sealed class NarratorNotesTests
     [InlineData("**Notes cachées**\n")]
     [InlineData("--- notes cachees ---\n")]
     [InlineData("NOTES CACHÉES :\n")]
+    [InlineData("=== NOTES CACHÉS ===\n")]
+    [InlineData("=== Note cachée ===\n")]
     public void TheSeparator_MayBeDecoratedOtherwise(string separator)
     {
         var (shown, splitter) = Stream("Fin de la page.\n", separator, "- Une note secrète importante.");
@@ -78,9 +80,9 @@ public sealed class NarratorNotesTests
     }
 
     [Fact]
-    public void Parse_KeepsThreeNotes_WithoutTheirMarks()
+    public void Parse_KeepsTwoNotes_WithoutTheirMarks()
         => NarratorNotes.Parse("1. Première note cachée.\n2) Deuxième note cachée.\n• Troisième note cachée.\n- Quatrième note cachée.\n\n- court")
-            .Select(s => s.Content).Should().Equal("Première note cachée.", "Deuxième note cachée.", "Troisième note cachée.");
+            .Select(s => s.Content).Should().Equal("Première note cachée.", "Deuxième note cachée.");
 
     [Fact]
     public void SplitInline_CatchesADecoratedSeparatorInsideALine_ButNotProse()

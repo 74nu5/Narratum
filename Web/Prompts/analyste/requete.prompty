@@ -1,0 +1,24 @@
+---
+name: requete
+description: "Le message d'un analyste : le contexte commun, puis sa propre consigne, puis la langue."
+inputs:
+  contexte:
+    kind: string
+    required: true
+  agent:
+    kind: string
+    required: true
+    description: "Le nom de l'agent, en majuscules."
+  consigne:
+    kind: string
+    required: true
+  francais:
+    kind: string
+    required: true
+---
+{{ contexte }}
+
+=== CONSIGNE : {{ agent }} ===
+{{ consigne }}
+
+{{ francais }}

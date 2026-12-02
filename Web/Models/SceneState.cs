@@ -40,13 +40,27 @@ public sealed record SceneSettings(
 /// <param name="ElapsedMinutes">Minutes since the run started; null when unknown (a run started before lot 7).</param>
 /// <param name="Place">The current place, null when unknown.</param>
 /// <param name="Present">The characters present, by their register name.</param>
+/// <param name="Counters">The universe's counters as the page leaves them (P3): name → value.</param>
 public sealed record SceneState(
     long? ElapsedMinutes = null,
     string? Place = null,
-    IReadOnlyList<string>? Present = null)
+    IReadOnlyList<string>? Present = null,
+    IReadOnlyDictionary<string, int>? Counters = null)
 {
-    /// <summary>The scene of a run's page 0.</summary>
-    public static SceneState Start(SceneSettings settings) => new(0, string.IsNullOrWhiteSpace(settings.StartPlace) ? null : settings.StartPlace.Trim(), []);
+    /// <summary>The scene of a run's page 0, its counters at their start.</summary>
+    public static SceneState Start(SceneSettings settings, StoryDynamics? dynamics = null)
+        => new(
+            0,
+            string.IsNullOrWhiteSpace(settings.StartPlace) ? null : settings.StartPlace.Trim(),
+            [],
+            dynamics?.NamedCounters is { Count: > 0 } counters ? counters.ToDictionary(c => c.Name, c => c.Start) : null);
+
+    /// <summary>
+    /// The value of each of the universe's counters, in their order: what the scene holds, else the
+    /// counter's start (a run begun before the counter existed).
+    /// </summary>
+    public IReadOnlyList<(string Name, int Value)> CounterValues(StoryDynamics? dynamics)
+        => [.. (dynamics?.NamedCounters ?? []).Select(c => (c.Name, this.Counters is { } values && values.TryGetValue(c.Name, out var v) ? v : c.Start))];
 }
 
 /// <summary>
@@ -107,6 +121,31 @@ public static class StoryClock
         var hourOfDay = (int)(absolute % 1440 / 60);
         var moment = Moments.Last(m => m.StartHour <= hourOfDay).Name;
         return $"Jour {day}, {moment}";
+    }
+
+    /// <summary>The clock's reading at a date (calendar mode), never before the run's start.</summary>
+    public static long ElapsedAt(SceneSettings settings, DateTime at)
+        => settings.StartDateTime is { } start ? Math.Max(0, (long)(at - start).TotalMinutes) : 0;
+
+    /// <summary>The clock's reading at the start of a moment of a day (day mode: « Jour 2, soir »), never before the start.</summary>
+    public static long ElapsedAt(SceneSettings settings, int day, string moment)
+    {
+        // « nuit » starts twice a day (0 h and 22 h): a night asked for is the evening's.
+        var hour = moment == "nuit" ? 22 : Moments.FirstOrDefault(m => string.Equals(m.Name, moment, StringComparison.OrdinalIgnoreCase)).StartHour;
+        var absolute = ((long)Math.Max(1, day) - 1) * 1440 + hour * 60;
+        return Math.Max(0, absolute - StartMinuteOfDay(settings));
+    }
+
+    /// <summary>The date of a reading (calendar mode), or null.</summary>
+    public static DateTime? DateAt(SceneSettings settings, long? elapsedMinutes)
+        => settings.IsCalendar && elapsedMinutes is { } elapsed ? settings.StartDateTime!.Value.AddMinutes(elapsed) : null;
+
+    /// <summary>The day and the moment of a reading (day mode).</summary>
+    public static (int Day, string Moment) DayAndMoment(SceneSettings settings, long? elapsedMinutes)
+    {
+        var absolute = StartMinuteOfDay(settings) + (elapsedMinutes ?? 0);
+        var hourOfDay = (int)(absolute % 1440 / 60);
+        return ((int)(1 + (absolute / 1440)), Moments.Last(m => m.StartHour <= hourOfDay).Name);
     }
 
     /// <summary>
@@ -176,6 +215,12 @@ public static class StoryClock
 
     /// <summary>The least time a page takes, when the agent measured none.</summary>
     public const int MinPageMinutes = 5;
+
+    /// <summary>
+    /// The most a page moves the clock without a passage that shows the time passing (a jump the
+    /// author asks for is applied before the page, by the page plan).
+    /// </summary>
+    public const int MaxUnprovenMinutes = 60;
 
     public static long? Advance(SceneSettings settings, long? elapsedMinutes, long amount, string? unit)
     {

@@ -1,0 +1,34 @@
+---
+name: contexte
+description: "Le contexte commun des analystes d'une page, dans un ordre fixe pour le cache : bible › résumé › fin de la page précédente › intention › page."
+inputs:
+  bible:
+    kind: string
+    default: ""
+  resume:
+    kind: string
+    default: ""
+  fin:
+    kind: string
+    default: ""
+  intention:
+    kind: string
+    default: ""
+  page:
+    kind: string
+    default: ""
+---
+{% if bible %}BIBLE DE L'UNIVERS (référence permanente) :
+{{ bible }}
+
+{% endif %}RÉSUMÉ DE L'HISTOIRE AVANT CETTE PAGE :
+{% if resume %}{{ resume }}{% else %}(histoire à peine commencée){% endif %}
+
+{% if fin %}FIN DE LA PAGE PRÉCÉDENTE :
+{{ fin }}
+
+{% endif %}{% if intention %}INTENTION DU JOUEUR POUR CETTE PAGE :
+{{ intention }}
+
+{% endif %}DERNIÈRE PAGE :
+{% if page %}{{ page }}{% else %}(scène à peine commencée){% endif %}

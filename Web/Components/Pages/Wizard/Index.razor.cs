@@ -12,14 +12,7 @@ public partial class Index
     private int currentStep;
 
     // Genre catalogue (code → French label).
-    private static readonly IReadOnlyList<KeyValuePair<string, string>> genreOptions =
-    [
-        new("Fantasy", "Fantasy"),
-        new("SciFi", "Science-Fiction"),
-        new("Mystery", "Mystère"),
-        new("Horror", "Horreur"),
-        new("Historical", "Historique"),
-    ];
+    private static readonly IReadOnlyList<KeyValuePair<string, string>> genreOptions = Genres.Options;
 
     private string worldName = string.Empty;
     private string worldDescription = string.Empty;

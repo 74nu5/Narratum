@@ -1,0 +1,13 @@
+---
+name: notes-rappel
+description: "Le rappel des notes cachées, derniers mots du message du narrateur."
+# Vu le 29/11/2026 : donnée dans le message système seulement, la consigne des notes n'était jamais suivie par Cydonia.
+inputs:
+  separateur:
+    kind: string
+    required: true
+  max:
+    kind: integer
+    required: true
+---
+Une fois la page finie, écris la ligne « {{ separateur }} » puis 0 à {{ max }} notes « - … », seulement sur ce que tu prépares vraiment.

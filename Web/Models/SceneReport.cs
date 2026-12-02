@@ -1,5 +1,7 @@
 namespace Narratum.Web.Models;
 
+using System.Text.Json.Serialization;
+
 /// <summary>
 /// What the scene and characters agent proposes after a page (lots 3 and 7). Nothing here is
 /// applied as is: <see cref="Services.CharacterRegister"/> checks each proposal (proof found in the
@@ -14,13 +16,62 @@ public sealed record SceneReport(
     IReadOnlyList<CharacterUpdate>? Updates,
     IReadOnlyList<Newcomer>? Newcomers);
 
-/// <summary>The scene at the end of the page.</summary>
+/// <summary>
+/// The scene at the end of the page: the scene agent's answer (P4 of the prompt audit — a call of
+/// its own since the run of 30/11/2026, where the scene, last of a long report, was cut with it).
+/// </summary>
 /// <param name="ElapsedAmount">How much time the page covers (0 when it is continuous with the previous one).</param>
 /// <param name="ElapsedUnit">minute, heure, jour, semaine, mois or année.</param>
 /// <param name="Place">The place at the end of the page.</param>
 /// <param name="Present">Who is present at the end of the page.</param>
-/// <param name="Moment">The moment of the day at the end of the page (aube, matin, midi, après-midi, soir, nuit).</param>
-public sealed record SceneUpdate(int ElapsedAmount, string? ElapsedUnit, string? Place, IReadOnlyList<string>? Present, string? Moment = null);
+/// <param name="Moment">The moment of the day at the end of the page (aube, matin, midi, après-midi, soir, nuit), only when the page hints at it.</param>
+/// <param name="TimeProof">The passage that shows more than an hour passing, when the page covers that much.</param>
+/// <param name="PlaceProof">The passage of the end of the page that shows where it ends (the new place, when it changes).</param>
+/// <remarks>
+/// The model writes the fields in this order, the passage first: seen on the live bench of 01/12/2026,
+/// asked for the place first and the passage last, the agent kept the start-of-page scene and then
+/// invented passages to back it (« Delorme consulte sa montre », in no page).
+/// </remarks>
+public sealed record SceneUpdate(
+    [property: JsonPropertyOrder(4)] int ElapsedAmount,
+    [property: JsonPropertyOrder(5)] string? ElapsedUnit,
+    [property: JsonPropertyOrder(1)] string? Place,
+    [property: JsonPropertyOrder(2)] IReadOnlyList<string>? Present,
+    [property: JsonPropertyOrder(6)] string? Moment = null,
+    [property: JsonPropertyOrder(3)] string? TimeProof = null,
+    [property: JsonPropertyOrder(0)] string? PlaceProof = null);
+
+/// <summary>The counters agent's answer: the passages of the page where each counter's rule may apply (P3).</summary>
+public sealed record CounterReport(IReadOnlyList<CounterReading>? Counters);
+
+/// <summary>
+/// The passages of the page where a counter's rule may apply, each judged apart; the code counts.
+/// Seen on the live bench of 01/12/2026: asked for a number and then its passage, the agent answered
+/// 0 and no passage on all ten pages, Delorme's plain evasions included.
+/// </summary>
+/// <param name="Name">The counter's name.</param>
+/// <param name="Moments">Each passage, its reading and what the rule gives for it.</param>
+public sealed record CounterReading(string Name, IReadOnlyList<CounterMoment>? Moments);
+
+/// <summary>A passage of the page where a counter's rule may apply, in the order the model writes it: question, passage, who, reason, verdict.</summary>
+/// <param name="Question">For a rule about answers (« une question de Claire »), the question this passage answers, word for word; written first.</param>
+/// <param name="Passage">The passage, word for word.</param>
+/// <param name="Who">The character it is about (who lies, who evades…): a rule that names a character only counts for them.</param>
+/// <param name="Reason">In a few words, what it does (an evasion, a lie, a straight answer…).</param>
+/// <param name="Change">What the rule gives for it (0 when it does not apply).</param>
+public sealed record CounterMoment(
+    string? Passage,
+    string? Who,
+    string? Reason,
+    int Change,
+    [property: JsonPropertyOrder(-1)] string? Question = null);
+
+/// <summary>The characters agent's answer: what the page changes for the characters, without the scene.</summary>
+/// <param name="Updates">Changes to characters already in the register.</param>
+/// <param name="Newcomers">Characters who appear for the first time.</param>
+public sealed record CharacterReport(
+    IReadOnlyList<CharacterUpdate>? Updates,
+    IReadOnlyList<Newcomer>? Newcomers);
 
 /// <summary>What the page changes for a character already known.</summary>
 /// <param name="Name">The name or another name of a register sheet.</param>

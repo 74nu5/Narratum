@@ -148,7 +148,7 @@
         }
         @if (Expert && !string.IsNullOrWhiteSpace(Character.Secret))
         {
-            <div class="person-evo">🔒 @Character.Secret</div>
+            <div class="person-evo">🔒 @Character.Secret <span class="char-hint">(@SecretPolicyLabel(Character.SecretPolicy))</span></div>
         }
     }
 
@@ -166,6 +166,14 @@
 
 @code {
     private enum Mode { View, Edit, Merge, Remove }
+
+    private static string SecretPolicyLabel(SecretPolicy policy) => policy switch
+    {
+        SecretPolicy.Verrouille => "verrouillé",
+        SecretPolicy.SurConsigne => "révélé sur consigne",
+        SecretPolicy.Revele => "déjà révélé",
+        _ => "par indices",
+    };
 
     /// <summary>Gets or sets the register sheet shown.</summary>
     [Parameter, EditorRequired] public CharacterProfile Character { get; set; } = default!;

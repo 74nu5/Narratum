@@ -80,7 +80,7 @@ public sealed class AgentFixesTests
         var outcome = CharacterRegister.Apply(Input(), new SceneReport(new SceneUpdate(0, "minute", null, ["Ilse Varn"]), null, null));
 
         outcome.Scene.ElapsedMinutes.Should().Be(StoryClock.MinPageMinutes);
-        CharacterRegister.Apply(Input(), new SceneReport(new SceneUpdate(2, "heure", null, ["Ilse Varn"]), null, null))
+        CharacterRegister.Apply(Input(), new SceneReport(new SceneUpdate(2, "heure", null, ["Ilse Varn"], TimeProof: "Mais ce sont mes yeux qui me terrifient"), null, null))
             .Scene.ElapsedMinutes.Should().Be(120);
     }
 }

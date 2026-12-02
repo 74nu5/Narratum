@@ -1,0 +1,13 @@
+---
+name: point-de-vue
+description: "Le point de vue du récit quand le joueur incarne un personnage (lot 4), dans la bible."
+inputs:
+  nom:
+    kind: string
+    required: true
+  personne:
+    kind: string
+    default: il
+    description: "je, tu ou il, déjà normalisé (Narration.Normalize)."
+---
+Point de vue : le joueur incarne {{ nom }} ; {% if personne == "je" %}raconte à la première personne : « je » est {{ nom }}{% elif personne == "tu" %}raconte à la deuxième personne : « tu » est {{ nom }}, et c'est au joueur que tu t'adresses{% else %}raconte à la troisième personne, au plus près de {{ nom }}{% endif %}. On ne sait que ce que {{ nom }} perçoit, pense et sait : rien de ce qui se passe hors de sa présence. Ne décide jamais à sa place de ce que le joueur n'a pas choisi.

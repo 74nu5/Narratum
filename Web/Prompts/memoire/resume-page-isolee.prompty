@@ -1,0 +1,27 @@
+---
+name: resume-page-isolee
+description: "Le résumé d'une page qui n'en a pas (histoire commencée avant l'étape 3, ou agent en échec)."
+inputs:
+  bible:
+    kind: string
+    default: ""
+  index:
+    kind: integer
+    required: true
+  texte:
+    kind: string
+    default: ""
+  francais:
+    kind: string
+    required: true
+---
+{% if bible %}BIBLE DE L'UNIVERS (référence permanente) :
+{{ bible }}
+
+{% endif %}PAGE {{ index }} :
+{% if texte %}{{ texte }}{% else %}(page vide){% endif %}
+
+=== CONSIGNE : RÉSUMÉ DE PAGE ===
+Résume cette page en 2 à 3 phrases factuelles : qui agit, ce qui se passe, où, et ce qui change (objets, blessures, tenue, révélations). N'ajoute rien qui ne soit dans la page. Réponds uniquement avec le résumé.
+
+{{ francais }}

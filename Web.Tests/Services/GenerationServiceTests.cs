@@ -550,6 +550,93 @@ public class GenerationServiceTests
     }
 
     [Fact]
+    public async Task PreviewNextPromptAsync_GivesTheNarratorsPrompt_AsTheGenerationSendsIt_WithoutCallingAModel()
+    {
+        // Arrange — P6 of the prompt audit: see what the narrator will read before writing the page.
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World");
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 3, "Elle referme la porte.", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 4,
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 4, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+
+        var fakeClient = new FakeStreamingLlmClient("Il ", "pleut.\n", "=== NOTES CACHÉES ===\n");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        // Act
+        var preview = await service.PreviewNextPromptAsync(slotName, "Ouvrir la fenêtre", authorDirective: "Le soir même, à 20 h.");
+
+        // Assert — no model was called; then the generation sends that very prompt.
+        fakeClient.Requests.Should().BeEmpty();
+        preview.User.Should().Contain("CE QUE LE JOUEUR A CHOISI POUR CETTE PAGE :\n« Ouvrir la fenêtre »");
+        preview.Warnings.Should().ContainSingle().Which.Should().Contain("« Le soir même »").And.Contain("choisir « Saut »");
+        preview.Parameters.Should().Contain("tokens max");
+
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, "Ouvrir la fenêtre", authorDirective: "Le soir même, à 20 h."))
+        {
+        }
+
+        var sent = fakeClient.Requests.First(r => (AgentType)r.Metadata["llm.agentType"] == AgentType.Narrator);
+        sent.SystemPrompt.Should().Be(preview.System);
+        sent.UserPrompt.Should().Be(preview.User);
+    }
+
+    [Fact]
+    public async Task GenerateNextPageStreamingAsync_ASeparatorWithoutNotes_MeansNothingPrepared_NotAJobForTheSecretsAgent()
+    {
+        // Arrange — P3: notes only when the page prepares something; the narrator wrote none.
+        var slotName = "test-slot";
+        var state = StoryState.Create(Id.New(), "Test World");
+        _mockRepository
+            .Setup(r => r.LoadLatestPageAsync(slotName, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 0, "Previous page", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        _mockRepository
+            .Setup(r => r.SavePageAsync(slotName, 1,
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<StoryState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Narratum.Core.PageSnapshot>.Ok(new Narratum.Core.PageSnapshot(
+                slotName, 1, "saved", "intent", "phi-4-mini", DateTime.UtcNow, state)));
+        string? savedSecrets = null;
+        _mockRepository
+            .Setup(r => r.SavePageSecretsAsync(slotName, 1, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, int, string, CancellationToken>((_, _, json, _) => savedSecrets = json)
+            .Returns(Task.CompletedTask);
+
+        var fakeClient = new FakeStreamingLlmClient("Il ", "était ", "une fois.\n", "=== NOTES CACHÉES ===\n");
+        var service = new GenerationService(
+            new FullOrchestrationService(new Mock<ILlmClient>().Object),
+            _mockRepository.Object,
+            new ModelSelectionService(new LlmClientConfig { DefaultModel = "phi-4-mini", NarratorModel = "phi-4-mini" }),
+            fakeClient,
+            new Mock<IImageGenerator>().Object,
+            CreateImageStorage(),
+            new Mock<IUniverseRepository>().Object,
+            NullLogger<GenerationService>.Instance);
+
+        // Act
+        await foreach (var _ in service.GenerateNextPageStreamingAsync(slotName, "Continuer"))
+        {
+        }
+
+        // Assert
+        savedSecrets.Should().Be("[]");
+        fakeClient.Requests.Should().NotContain(r => (AgentType)r.Metadata["llm.agentType"] == AgentType.Secret);
+    }
+
+    [Fact]
     public async Task GenerateNextPageStreamingAsync_Consistency_CorrectsTheSentence_BeforeTheOtherAgentsReadThePage()
     {
         // Arrange — the consistency agent finds bare feet where the sheet says boots (lot 10; Q15).
@@ -817,10 +904,12 @@ public class GenerationServiceTests
         prompt.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal)
             .Should().BeGreaterThan(prompt.IndexOf("PAGES RÉCENTES", StringComparison.Ordinal));
 
-        // Hidden secrets: the 15 most recent, before the latest page (the stable part of the prompt).
-        var secretsSection = prompt.IndexOf("FILS CACHÉS", StringComparison.Ordinal);
-        secretsSection.Should().BeGreaterThan(0).And.BeLessThan(prompt.IndexOf("PAGES RÉCENTES", StringComparison.Ordinal));
-        prompt.Should().Contain("- Secret 20").And.Contain("- Secret 06").And.NotContain("- Secret 05");
+        // The narrator's notes (P3): the 4 most recent, as ideas, after the story and before the choice.
+        var ideas = prompt.IndexOf("TES IDÉES NOTÉES EN COURS DE ROUTE (des pistes possibles, jamais des faits établis", StringComparison.Ordinal);
+        ideas.Should().BeGreaterThan(prompt.IndexOf("PAGES RÉCENTES", StringComparison.Ordinal))
+            .And.BeLessThan(prompt.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal));
+        prompt.Should().Contain("- Secret 20").And.Contain("- Secret 17").And.NotContain("- Secret 16");
+        prompt.Should().NotContain("FILS CACHÉS").And.NotContain("— en secret :");
 
         var analysis = fakeClient.Requests.Where(r => AgentOf(r) != AgentType.Narrator).ToList();
         analysis.Should().NotBeEmpty();
@@ -842,7 +931,7 @@ public class GenerationServiceTests
         // The consistency agent checks against the characters' facts and the previous page.
         var consistency = fakeClient.Requests.First(r => AgentOf(r) == AgentType.Consistency).UserPrompt;
         consistency.Should().Contain("Livia Sombreverre : Marche pieds nus dans la cendre");
-        consistency.Should().Contain("FIN DE LA PAGE PRÉCÉDENTE :\nPrevious page");
+        consistency.Should().NotContain("FIN DE LA PAGE PRÉCÉDENTE", "page 0 is the run's technical sheet, not a page to continue (P2, C11)");
 
         // A character agent that returns nothing usable keeps the previous sheets.
         savedRoster.Should().Contain("Marche pieds nus dans la cendre");
@@ -1039,13 +1128,14 @@ public class GenerationServiceTests
         var narrator = fakeClient.Requests.First(r => Equals(r.Metadata["llm.agentType"], AgentType.Narrator)).UserPrompt;
         if (directive is null)
         {
-            narrator.Should().NotContain("CONSIGNE CACHÉE", "an ordinary page keeps the same prompt");
+            narrator.Should().NotContain("ÉVÉNEMENT À FAIRE ARRIVER", "an ordinary page keeps the same prompt");
             _mockRepository.Verify(r => r.SavePageDirectiveAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
             return;
         }
 
         var action = narrator.IndexOf("« Traverser le pont »", StringComparison.Ordinal);
-        var hidden = narrator.IndexOf("CONSIGNE CACHÉE DE L'AUTEUR POUR CETTE PAGE", StringComparison.Ordinal);
+        // A directive without a kind is an event (étape 2): its own wording, after the action.
+            var hidden = narrator.IndexOf("ÉVÉNEMENT À FAIRE ARRIVER DANS CETTE PAGE", StringComparison.Ordinal);
         action.Should().BeGreaterThan(0);
         hidden.Should().BeGreaterThan(action, "the directive follows the player's action, at the end of the prompt");
         narrator.Should().Contain("« Un orage éclate pendant la scène. »");
@@ -1104,7 +1194,7 @@ public class GenerationServiceTests
         characters.Should().BeGreaterThan(narrator.IndexOf("ÉTAT DE LA SCÈNE", StringComparison.Ordinal))
             .And.BeLessThan(narrator.IndexOf("CE QUE LE JOUEUR A CHOISI", StringComparison.Ordinal));
         narrator.Should().Contain("- Ilse Varn : porte accessoires = gants de laine")
-            .And.Contain("en secret, à ne pas révéler : Elle dessine en dormant.");
+            .And.Contain("jamais d'aveu, jamais le nom) : Elle dessine en dormant.");
         fakeClient.Requests.First(r => r.UserPrompt.Contains("=== CONSIGNE : COHÉRENCE")).UserPrompt
             .Should().Contain("Au début de la page, Ilse Varn porte : accessoires = gants de laine");
 
