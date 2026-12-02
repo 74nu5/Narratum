@@ -1262,9 +1262,11 @@ public static class CharacterRegister
 
     // Someone leaves, or « je » goes elsewhere: who spoke before it was in another scene, or is gone
     // (the live bench of 01/12/2026: Hélène spoke and then left; Claire left Hugo for the reception).
-    // « Il ne la quitte pas des yeux » and « il sort un dossier du tiroir » are no departure.
+    // « Il ne la quitte pas des yeux » and « il sort un dossier du tiroir » are no departure; nor a
+    // door closed behind someone (the live bench of 02/12/2026: « Je referme la porte derrière elle »
+    // let Hélène in).
     private static readonly Regex Departure = new(
-        @"\b(?:quitt(?:e|es|ent|ons|ez)\b(?!\s+(?:pas\s+)?(?:des yeux|du regard))|s'en (?:va|vont)\b|m'en vais\b|(?:s'|m')enfui(?:t|s|ent)\b|(?:s'|m')éloign(?:e|ent)\b|repart(?:ent|s)?\b|(?:il|elle|ils|elles|je) (?:part|partent|pars)\b|(?:sort|sortent|sors) (?:du|de la|de l')(?!\s*(?:poche|sac|tiroir|serviette|mallette))|la porte se referme|referm\p{L}* la porte(?: \p{L}+)? derrière|(?:se|me) dirig\p{L}* vers la porte|franchi\p{L}* la porte)",
+        @"\b(?:quitt(?:e|es|ent|ons|ez)\b(?!\s+(?:pas\s+)?(?:des yeux|du regard))|s'en (?:va|vont)\b|m'en vais\b|(?:s'|m')enfui(?:t|s|ent)\b|(?:s'|m')éloign(?:e|ent)\b|repart(?:ent|s)?\b|(?:il|elle|ils|elles|je) (?:part|partent|pars)\b|(?:sort|sortent|sors) (?:du|de la|de l')(?!\s*(?:poche|sac|tiroir|serviette|mallette))|(?:se|me) dirig\p{L}* vers la porte|franchi\p{L}* la porte)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // What a character does when they are in the scene: an incise (« dit Delorme ») or a gesture
@@ -1312,8 +1314,9 @@ public static class CharacterRegister
                 continue;
 
             var name = $"(?:{string.Join('|', forms)})";
-            // « La voix d'Inès s'élève » is her voice, often through the intercom, not her presence.
-            var acts = new Regex($@"\b(?:{SpeechVerbs})(?:-t-(?:il|elle))?\s+{name}\b|(?<!voix d'|voix de )\b{name}\s+(?:{SpeechVerbs}|{GestureVerbs})\b");
+            // « La voix d'Inès s'élève » is her voice, often through the intercom, not her presence. A
+            // name in any case: « maman » is « Maman se tient sur le palier » (the same bench).
+            var acts = new Regex($@"\b(?:{SpeechVerbs})(?:-t-(?:il|elle))?\s+{name}\b|(?<!voix d'|voix de )\b{name}\s+(?:{SpeechVerbs}|{GestureVerbs})\b", RegexOptions.IgnoreCase);
             if (sentences.Any(acts.IsMatch))
                 leftOut.Add(c.Name);
         }

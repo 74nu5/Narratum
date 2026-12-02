@@ -48,10 +48,14 @@ public sealed class SceneGuardTests
         const string Leaves = "« Je suis désolée », dit Inès. Elle prend son manteau et s'enfuit presque vers la porte. La porte se referme en silence derrière elle.";
         const string Goes = "« Je peux vous accompagner ? » demande Hugo. Je quitte le bureau de Maître Delorme et traverse l'accueil.";
         const string Arrives = "Claire sort du bureau de Maître Delorme et referme la porte capitonnée derrière elle. « Bonjour », dit Inès.";
+        const string LetsIn = "Maman se tient sur le palier. Je referme la porte derrière elle. « Toujours aussi cosy », murmure-t-elle.";
 
         CharacterRegister.SpeakersLeftOut(Register, Leaves, ["Claire Morel"], "Claire Morel").Should().BeEmpty();
         CharacterRegister.SpeakersLeftOut(Register, Goes, ["Claire Morel"], "Claire Morel").Should().BeEmpty();
         CharacterRegister.SpeakersLeftOut(Register, Arrives, ["Claire Morel"], "Claire Morel").Should().Equal("Inès Barre");
+        IReadOnlyList<CharacterProfile> withMother = [.. Register, new("Hélène Morel", "", "", "", [], Aliases: ["Hélène", "maman"])];
+        CharacterRegister.SpeakersLeftOut(withMother, LetsIn, ["Claire Morel"], "Claire Morel")
+            .Should().Equal(["Hélène Morel"], "a door closed behind a visitor lets her in, and « maman » is « Maman »");
         CharacterRegister.SpeakersLeftOut(Register, "Hugo se lève, maladroit. « Oui, père », murmure-t-il avant de se diriger vers la porte capitonnée.", ["Claire Morel"], "Claire Morel")
             .Should().BeEmpty();
         CharacterRegister.SpeakersLeftOut(Register, "Delorme ne la quitte pas des yeux. « Vraiment ? » dit Hugo. Hugo sort un dossier du tiroir.", ["Claire Morel"], "Claire Morel")
