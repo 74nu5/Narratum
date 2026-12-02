@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Narratum.Orchestration.Models;
 using Narratum.Web.Models;
 using Narratum.Web.Services;
 using Narratum.Web.Services.Prompting;
@@ -51,7 +52,7 @@ public sealed class StoryDynamicsTests
             readings.Length == 0 ? null : readings);
 
     private static CounterReading Reading(string name, params (string Passage, int Change)[] moments)
-        => new(name, [.. moments.Select(m => new CounterMoment(m.Passage, "esquive", m.Change))]);
+        => new(name, [.. moments.Select(m => new CounterMoment(m.Passage, null, "esquive", m.Change))]);
 
     [Fact]
     public void ACounter_MovesByItsProvedPassages_Bounded_AndNeverDownWhenItOnlyGoesUp()
@@ -71,6 +72,27 @@ public sealed class StoryDynamicsTests
         var down = Apply(before, Reading("Soupçons", ("Delorme hésite.", -1)));
         down.Scene.Counters!["Soupçons"].Should().Be(1);
         down.Rejected.Should().ContainSingle(l => l.Contains("il ne baisse jamais"));
+    }
+
+    [Fact]
+    public void ARuleThatNamesACharacter_CountsForThemOnly()
+    {
+        // The live bench of 02/12/2026: a rule about Delorme's lies counted Hélène's and Hugo's.
+        CharacterProfile[] register =
+        [
+            new("Paul Delorme", "", "", "", [], Aliases: ["Maître Delorme", "Delorme"]),
+            new("Hugo Delorme", "", "", "", [], Aliases: ["Hugo"]),
+            new("Claire Morel", "", "", "", [], Aliases: ["Maître Morel"]),
+        ];
+        var rule = new StoryCounter("Soupçons", 0, "+1 chaque fois que Maître Delorme ment ou esquive une question de Claire.", OnlyUp: true);
+        var outcome = CharacterRegister.Apply(
+            new RegisterInput(register, new SceneState(0, "Bureau", []), SceneSettings.Default, 3, Page, [], [], [], Counters: [rule]),
+            null,
+            [new CounterReading("Soupçons", [new CounterMoment("Delorme hésite.", "Maître Delorme", "esquive", 1), new CounterMoment("Claire le fixe.", "Hugo", "ment", 1)])]);
+
+        CharacterRegister.NamedInRule(register, rule.Rule).Select(c => c.Name).Should().Equal("Paul Delorme");
+        outcome.Scene.Counters!["Soupçons"].Should().Be(1);
+        outcome.Rejected.Should().ContainSingle(l => l.Contains("la règle vise Paul Delorme, pas Hugo"));
     }
 
     [Fact]

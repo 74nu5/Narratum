@@ -346,6 +346,7 @@ CE QUE L'AUTEUR SAIT ET QUE LA PAGE NE DIT PAS (pour reconnaître un mensonge ou
 Relis la DERNIÈRE PAGE passage par passage et relève chaque endroit où une règle peut jouer, même discrètement : une réponse évasive, un sujet détourné, une phrase interrompue ou un « je ne peux pas vous le dire » sont des esquives ; une affirmation que ce que sait l'auteur contredit est un mensonge. Ne relève rien que la page ne montre pas.
 « Counters » : pour chaque compteur, « Name » (son nom) et « Moments » : les passages de la page où sa règle peut jouer (5 au plus), chacun avec, dans cet ordre :
 - « Passage » : une phrase de la page, recopiée mot pour mot ;
+- « Who » : le personnage dont il s'agit (celui qui ment, esquive…), sous son nom de fiche ; une règle qui nomme un personnage ne vaut que pour lui ;
 - « Reason » : en quelques mots, ce que fait ce passage (esquive, mensonge, réponse franche…) ;
 - « Change » : ce que la règle donne pour ce passage (0 si elle ne vaut pas).
 Le code fait le compte. Aucun passage si la règle ne joue nulle part.

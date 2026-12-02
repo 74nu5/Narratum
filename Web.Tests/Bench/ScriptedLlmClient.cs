@@ -111,7 +111,7 @@ public sealed class ScriptedLlmClient : ILlmClient, IStreamingLlmClient
         var value = int.Parse(written[^1].Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
         var before = this._counters.GetValueOrDefault(name);
         this._counters[name] = value;
-        return [new CounterReading(name, value == before ? [] : [new CounterMoment(this.FirstSentence, "selon le run figé", value - before)])];
+        return [new CounterReading(name, value == before ? [] : [new CounterMoment(this.FirstSentence, "Paul Delorme", "selon le run figé", value - before)])];
     }
 
     private void Record(LlmRequest request, string? structuredType)

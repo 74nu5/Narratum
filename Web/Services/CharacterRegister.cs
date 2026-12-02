@@ -1175,6 +1175,7 @@ public static class CharacterRegister
             }
 
             var moments = (reading.Moments ?? []).DistinctBy(m => Normalize(m.Passage ?? string.Empty)).ToList();
+            var aimed = NamedInRule(input.Register, counter.Rule).Select(c => c.Name).ToList();
             var total = 0;
             var counted = 0;
             var refused = 0;
@@ -1188,6 +1189,12 @@ public static class CharacterRegister
                 else if (!ProofHolds(moment.Passage, input.PageText))
                 {
                     rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : passage cité introuvable dans la page" + Quoted(moment.Passage));
+                    refused++;
+                }
+                else if (aimed.Count > 0 && (IndexOf(input.Register, moment.Who ?? string.Empty) is var who && (who < 0 || !aimed.Contains(input.Register[who].Name))))
+                {
+                    // The live bench of 02/12/2026: a rule about Delorme's lies counted Hélène's and Hugo's.
+                    rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : la règle vise {string.Join(", ", aimed)}, pas {(string.IsNullOrWhiteSpace(moment.Who) ? "un personnage non nommé" : moment.Who.Trim())}" + Quoted(moment.Passage));
                     refused++;
                 }
                 else
@@ -1217,22 +1224,36 @@ public static class CharacterRegister
     }
 
     /// <summary>
+    /// The characters a counter's rule names, by their name or another name, word for word (« Maître
+    /// Delorme » is Paul Delorme; « Claire » alone is not « Claire Morel »): the rule counts for them only.
+    /// </summary>
+    public static IReadOnlyList<CharacterProfile> NamedInRule(IReadOnlyList<CharacterProfile> register, string? rule)
+    {
+        var text = Normalize(rule);
+        return text.Length == 0
+            ? []
+            : [.. register.Where(c => new[] { c.Name }.Concat(c.Aliases ?? []).Any(n => !string.IsNullOrWhiteSpace(n) && WholeWord(Normalize(n), text)))];
+    }
+
+    /// <summary>
     /// The passages the scene agent cited that are not in the page: a sign it described another page,
     /// or the one it expected. Seen on the live bench of 01/12/2026 (page 4): Claire at the reception
     /// with Inès, recorded twice as « bureau, Delorme et Hugo », backed by « Delorme consulte sa
-    /// montre » and « Claire reste assise dans le fauteuil », in no page.
+    /// montre » and « Claire reste assise dans le fauteuil », in no page. Only the place's passage:
+    /// the next run's time passages quoted the scene line (« lundi 16 novembre 2026, 9 h 30 ») or the
+    /// instructions, and the one-hour bound already guards the clock.
     /// </summary>
     public static IReadOnlyList<string> InventedPassages(SceneUpdate scene, string pageText)
-        => [.. new[] { scene.PlaceProof, scene.TimeProof }
-            .Where(p => !string.IsNullOrWhiteSpace(p) && !ProofHolds(p, pageText))
-            .Select(p => p!.Trim())
-            .Distinct(StringComparer.Ordinal)];
+        => string.IsNullOrWhiteSpace(scene.PlaceProof) || ProofHolds(scene.PlaceProof, pageText) ? [] : [scene.PlaceProof.Trim()];
+
+    // A voice that comes from elsewhere.
+    private const string RemoteVoice = "téléphone|interphone|combiné|à travers la porte|derrière la porte";
 
     // Someone leaves, or « je » goes elsewhere: who spoke before it was in another scene, or is gone
     // (the live bench of 01/12/2026: Hélène spoke and then left; Claire left Hugo for the reception).
     // « Il ne la quitte pas des yeux » and « il sort un dossier du tiroir » are no departure.
     private static readonly Regex Departure = new(
-        @"\b(?:quitt(?:e|es|ent|ons|ez)\b(?!\s+(?:pas\s+)?(?:des yeux|du regard))|s'en (?:va|vont)\b|m'en vais\b|(?:s'|m')enfui(?:t|s|ent)\b|(?:s'|m')éloign(?:e|ent)\b|repart(?:ent|s)?\b|(?:il|elle|ils|elles|je) (?:part|partent|pars)\b|(?:sort|sortent|sors) (?:du|de la|de l')(?!\s*(?:poche|sac|tiroir|serviette|mallette))|la porte se referme|referm\p{L}* la porte(?: \p{L}+)? derrière)",
+        @"\b(?:quitt(?:e|es|ent|ons|ez)\b(?!\s+(?:pas\s+)?(?:des yeux|du regard))|s'en (?:va|vont)\b|m'en vais\b|(?:s'|m')enfui(?:t|s|ent)\b|(?:s'|m')éloign(?:e|ent)\b|repart(?:ent|s)?\b|(?:il|elle|ils|elles|je) (?:part|partent|pars)\b|(?:sort|sortent|sors) (?:du|de la|de l')(?!\s*(?:poche|sac|tiroir|serviette|mallette))|la porte se referme|referm\p{L}* la porte(?: \p{L}+)? derrière|(?:se|me) dirig\p{L}* vers la porte|franchi\p{L}* la porte)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // What a character does when they are in the scene: an incise (« dit Delorme ») or a gesture
@@ -1250,18 +1271,28 @@ public static class CharacterRegister
     /// et Inès », and a night scene at the office as « appartement, Claire et Hélène ». A sentence
     /// heard on a phone, an intercom or through a door does not count; the played character neither;
     /// and only what follows the page's last departure counts (« Hélène prend son manteau et s'enfuit »).
+    /// In a page with a phone or an intercom, someone whose place is another one is heard, not there
+    /// (the live bench of 02/12/2026: Inès answered the intercom, which the page named only later).
     /// </summary>
+    /// <param name="place">The place the scene agent gave for the end of the page.</param>
     public static IReadOnlyList<string> SpeakersLeftOut(
-        IReadOnlyList<CharacterProfile> register, string pageText, IReadOnlyList<string>? present, string? played)
+        IReadOnlyList<CharacterProfile> register, string pageText, IReadOnlyList<string>? present, string? played, string? place = null)
     {
+        var remote = Regex.IsMatch(pageText, RemoteVoice, RegexOptions.IgnoreCase);
         var listed = (present ?? []).Select(n => IndexOf(register, n)).Where(i => i >= 0).Select(i => register[i].Name).ToHashSet(StringComparer.Ordinal);
         var all = Regex.Split(pageText, @"(?<=[.!?…»])\s+");
         var sentences = all.Skip(Array.FindLastIndex(all, Departure.IsMatch) + 1)
-            .Where(s => !Regex.IsMatch(s, @"téléphone|interphone|combiné|à travers la porte|derrière la porte", RegexOptions.IgnoreCase))
+            .Where(s => !Regex.IsMatch(s, RemoteVoice, RegexOptions.IgnoreCase))
             .ToList();
         var leftOut = new List<string>();
         foreach (var c in register.Where(c => !listed.Contains(c.Name) && !IsPlayed(c, played)))
         {
+            if (remote && !string.IsNullOrWhiteSpace(place) && !string.IsNullOrWhiteSpace(c.Place)
+                && !string.Equals(c.Place.Trim(), place.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var forms = new[] { c.Name }.Concat(c.Aliases ?? [])
                 .Where(f => !string.IsNullOrWhiteSpace(f) && f.Trim().Length >= 3)
                 .Select(f => Regex.Escape(f.Trim()))

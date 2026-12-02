@@ -642,7 +642,7 @@ public class GenerationService : IGenerationService
         var guardNotes = new StringBuilder();
         if (sceneUpdate is not null)
         {
-            var leftOut = CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played);
+            var leftOut = CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played, sceneUpdate.Place);
             var invented = CharacterRegister.InventedPassages(sceneUpdate, fullText);
             if (leftOut.Count > 0 || invented.Count > 0)
             {
@@ -653,7 +653,7 @@ public class GenerationService : IGenerationService
                     guardNotes.Append($"Scène : relevé refait, passage cité absent de la page : « {string.Join(" » ; « ", invented)} ».").Append('\n');
                 if (again is not null)
                     sceneUpdate = again;
-                if (CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played) is { Count: > 0 } still)
+                if (CharacterRegister.SpeakersLeftOut(register, fullText, sceneUpdate.Present, played, sceneUpdate.Place) is { Count: > 0 } still)
                     guardNotes.Append($"⚠ Scène : {string.Join(", ", still)} parle dans la page mais n'est toujours pas relevé présent.").Append('\n');
                 if (CharacterRegister.InventedPassages(sceneUpdate, fullText).Count > 0)
                     guardNotes.Append("⚠ Scène : la réponse cite encore un passage absent de la page.").Append('\n');
@@ -666,11 +666,15 @@ public class GenerationService : IGenerationService
         if (world?.Dynamics is { NamedCounters.Count: > 0 } dynamics)
         {
             var values = sceneBefore.CounterValues(dynamics).ToDictionary(v => v.Name, v => v.Value);
+            // What the author knows of the characters the rules name (of those in the scene when the
+            // rules name nobody): Hélène's secret made her lies count for a rule about Delorme's.
+            var aimed = dynamics.NamedCounters.SelectMany(c => CharacterRegister.NamedInRule(register, c.Rule)).DistinctBy(c => c.Name).ToList();
+            var known = (aimed.Count > 0 ? aimed : inScene).Where(c => !string.IsNullOrWhiteSpace(c.Secret));
             var counterReport = await GenerateAnalysisAsync<CounterReport>(
                 "Compteurs", "analyste/compteurs",
                 AnalystPrompts.Request(pageContext, "Compteurs", AnalystPrompts.Counters(
                     dynamics.NamedCounters.Select(c => (c, values[c.Name])),
-                    inScene.Where(c => !string.IsNullOrWhiteSpace(c.Secret)).Select(c => (c.Name, c.Secret!)))),
+                    known.Select(c => (c.Name, c.Secret!)))),
                 analyst, characterUsage, ct);
             counterReadings = counterReport?.Counters;
         }

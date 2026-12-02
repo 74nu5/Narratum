@@ -52,8 +52,22 @@ public sealed class SceneGuardTests
         CharacterRegister.SpeakersLeftOut(Register, Leaves, ["Claire Morel"], "Claire Morel").Should().BeEmpty();
         CharacterRegister.SpeakersLeftOut(Register, Goes, ["Claire Morel"], "Claire Morel").Should().BeEmpty();
         CharacterRegister.SpeakersLeftOut(Register, Arrives, ["Claire Morel"], "Claire Morel").Should().Equal("Inès Barre");
+        CharacterRegister.SpeakersLeftOut(Register, "Hugo se lève, maladroit. « Oui, père », murmure-t-il avant de se diriger vers la porte capitonnée.", ["Claire Morel"], "Claire Morel")
+            .Should().BeEmpty();
         CharacterRegister.SpeakersLeftOut(Register, "Delorme ne la quitte pas des yeux. « Vraiment ? » dit Hugo. Hugo sort un dossier du tiroir.", ["Claire Morel"], "Claire Morel")
             .Should().Equal("Hugo Delorme");
+    }
+
+    [Fact]
+    public void InAPageWithAnIntercom_WhoseUsualPlaceIsAnother_IsHeardNotThere()
+    {
+        // The live bench of 02/12/2026 (page 9): Inès answered the intercom, which the page named later.
+        var register = Register.Select(c => c.Name == "Inès Barre" ? c with { Place = "Accueil du cabinet" } : c).ToList();
+        const string Page = "« Maître Delorme n'a pas téléphoné », dit Inès. Je lâche l'interphone.";
+
+        CharacterRegister.SpeakersLeftOut(register, Page, ["Claire Morel"], "Claire Morel", "Bureau de Maître Delorme").Should().BeEmpty();
+        CharacterRegister.SpeakersLeftOut(register, "« Bonjour », dit Inès.", ["Claire Morel"], "Claire Morel", "Bureau de Maître Delorme")
+            .Should().Equal(["Inès Barre"], "without a phone or an intercom, she is there");
     }
 
     [Fact]
@@ -64,7 +78,9 @@ public sealed class SceneGuardTests
             TimeProof: "Delorme consulte sa montre : « Dix heures. »",
             PlaceProof: "Hugo se raidit près de la bibliothèque.");
 
-        CharacterRegister.InventedPassages(invented, OfficeTalk).Should().Equal("Delorme consulte sa montre : « Dix heures. »");
+        CharacterRegister.InventedPassages(invented, OfficeTalk).Should().BeEmpty("the place's passage is in the page; the time's is bound by the hour rule");
+        CharacterRegister.InventedPassages(invented with { PlaceProof = "Claire reste assise dans le fauteuil." }, OfficeTalk)
+            .Should().Equal("Claire reste assise dans le fauteuil.");
         CharacterRegister.InventedPassages(new SceneUpdate(15, "minute", null, []), OfficeTalk).Should().BeEmpty("no passage, nothing invented");
 
         var reminded = AnalystPrompts.Scene("lieu : Bureau", "jours", false, ["Claire Morel"], [], null, ["Delorme consulte sa montre"]);
@@ -103,7 +119,7 @@ public sealed class SceneGuardTests
             .And.Contain("CE QUE L'AUTEUR SAIT ET QUE LA PAGE NE DIT PAS (pour reconnaître un mensonge ou une esquive ; tu ne le cites jamais) :")
             .And.Contain("- Paul Delorme : Il a fait disparaître le testament.")
             .And.Contain("une réponse évasive, un sujet détourné, une phrase interrompue ou un « je ne peux pas vous le dire » sont des esquives")
-            .And.Contain("- « Passage » : une phrase de la page, recopiée mot pour mot ;\n- « Reason »")
+            .And.Contain("- « Passage » : une phrase de la page, recopiée mot pour mot ;\n- « Who » : le personnage dont il s'agit")
             .And.Contain("Le code fait le compte.");
     }
 }
