@@ -512,6 +512,7 @@ Relis la DERNIÈRE PAGE passage par passage et relève chaque endroit où une r�
 - « Who » : le personnage dont il s'agit (celui qui ment, esquive…), sous son nom de fiche ; une règle qui nomme un personnage ne vaut que pour lui ;
 - « Reason » : en quelques mots, ce que fait ce passage (esquive, mensonge, réponse franche…) ;
 - « Change » : ce que la règle donne pour ce passage (0 si elle ne vaut pas).
+- « Question » (écrite en premier) : si la règle porte sur des réponses (« une question de Claire »), la question à laquelle ce passage répond, recopiée mot pour mot de la page ; un passage qui ne répond à aucune question de la page ne compte pas ; vide si la règle ne parle pas de question.
 Le code fait le compte. Aucun passage si la règle ne joue nulle part.
 
 IMPORTANT : rédige ta réponse EXCLUSIVEMENT en français, quelle que soit la langue des instructions ou du contexte ci-dessus.

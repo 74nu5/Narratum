@@ -84,7 +84,7 @@ public sealed class StoryDynamicsTests
             new("Hugo Delorme", "", "", "", [], Aliases: ["Hugo"]),
             new("Claire Morel", "", "", "", [], Aliases: ["Maître Morel"]),
         ];
-        var rule = new StoryCounter("Soupçons", 0, "+1 chaque fois que Maître Delorme ment ou esquive une question de Claire.", OnlyUp: true);
+        var rule = new StoryCounter("Soupçons", 0, "+1 chaque fois que Maître Delorme ment à Claire.", OnlyUp: true);
         var outcome = CharacterRegister.Apply(
             new RegisterInput(register, new SceneState(0, "Bureau", []), SceneSettings.Default, 3, Page, [], [], [], Counters: [rule]),
             null,
@@ -93,6 +93,36 @@ public sealed class StoryDynamicsTests
         CharacterRegister.NamedInRule(register, rule.Rule).Select(c => c.Name).Should().Equal("Paul Delorme");
         outcome.Scene.Counters!["Soupçons"].Should().Be(1);
         outcome.Rejected.Should().ContainSingle(l => l.Contains("la règle vise Paul Delorme, pas Hugo"));
+    }
+
+    [Fact]
+    public void ARuleAboutAnswers_CountsAPassageOnlyWithItsQuestion()
+    {
+        // The live bench of 02/12/2026: « Soupçons » reached 12 on sentences that answered nothing.
+        const string Talk = "« Où est le testament ? » demande Claire. « Je ne sais pas », répond Delorme. « Je compte sur vous », ajoute-t-il. Il sourit.";
+        var rule = new StoryCounter("Soupçons", 0, "+1 chaque fois que Delorme ment ou esquive une question de Claire.", OnlyUp: true);
+        var outcome = CharacterRegister.Apply(
+            new RegisterInput([], new SceneState(0, "Bureau", []), SceneSettings.Default, 3, Talk, [], [], [], Counters: [rule]),
+            null,
+            [new CounterReading("Soupçons", [
+                new CounterMoment("« Je ne sais pas », répond Delorme.", null, "esquive", 1, Question: "« Où est le testament ? » demande Claire."),
+                new CounterMoment("« Je compte sur vous », ajoute-t-il.", null, "ment", 1),
+                new CounterMoment("Il sourit.", null, "ment", 1, Question: "« Qui a la clé ? »"),
+            ])]);
+
+        CharacterRegister.AboutAnswers(rule.Rule).Should().BeTrue();
+        CharacterRegister.AboutAnswers("+1 quand Delorme ment").Should().BeFalse();
+        outcome.Scene.Counters!["Soupçons"].Should().Be(1);
+        outcome.Rejected.Should().Contain(l => l.Contains("aucune question n'est citée"))
+            .And.Contain(l => l.Contains("la question citée est introuvable dans la page"));
+    }
+
+    [Fact]
+    public void TheCountersAgent_WritesTheQuestionFirst()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new CounterMoment("p", "w", "r", 1, "q"));
+
+        json.IndexOf("Question", StringComparison.Ordinal).Should().BeLessThan(json.IndexOf("Passage", StringComparison.Ordinal));
     }
 
     [Fact]

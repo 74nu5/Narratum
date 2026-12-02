@@ -703,6 +703,17 @@ public class GenerationService : IGenerationService
                 world?.Dynamics?.NamedCounters),
             report,
             counterReadings);
+
+        // A jump the page did not take, by the scene the code keeps: the consistency agent's verdict
+        // can be lenient (live bench of 02/12/2026), this one is not.
+        if (directive is not null
+            && plan.Jumped
+            && directive.JumpNotTaken((await GetPageSceneAsync(slotName, latestPage.PageIndex, ct))?.Place, outcome.Scene.Place) is { } notTaken)
+        {
+            directive = directive with { Check = notTaken };
+            await _storyRepository.SavePageDirectivePlanAsync(slotName, newPageIndex, directive.SerializePlan(), ct);
+            notes.Append("⚠ Consigne : ").Append(notTaken.Note).Append('\n');
+        }
         characterTimer.Stop();
         traces.Add(new AgentTraceInfo(
             "Personnages", "Scène et personnages : propositions vérifiées par le code",

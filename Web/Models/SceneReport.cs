@@ -53,12 +53,18 @@ public sealed record CounterReport(IReadOnlyList<CounterReading>? Counters);
 /// <param name="Moments">Each passage, its reading and what the rule gives for it.</param>
 public sealed record CounterReading(string Name, IReadOnlyList<CounterMoment>? Moments);
 
-/// <summary>A passage of the page where a counter's rule may apply, in the order the model writes it: passage, who, reason, verdict.</summary>
+/// <summary>A passage of the page where a counter's rule may apply, in the order the model writes it: question, passage, who, reason, verdict.</summary>
+/// <param name="Question">For a rule about answers (« une question de Claire »), the question this passage answers, word for word; written first.</param>
 /// <param name="Passage">The passage, word for word.</param>
 /// <param name="Who">The character it is about (who lies, who evades…): a rule that names a character only counts for them.</param>
 /// <param name="Reason">In a few words, what it does (an evasion, a lie, a straight answer…).</param>
 /// <param name="Change">What the rule gives for it (0 when it does not apply).</param>
-public sealed record CounterMoment(string? Passage, string? Who, string? Reason, int Change);
+public sealed record CounterMoment(
+    string? Passage,
+    string? Who,
+    string? Reason,
+    int Change,
+    [property: JsonPropertyOrder(-1)] string? Question = null);
 
 /// <summary>The characters agent's answer: what the page changes for the characters, without the scene.</summary>
 /// <param name="Updates">Changes to characters already in the register.</param>

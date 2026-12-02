@@ -95,6 +95,27 @@ public sealed record AuthorDirective(string Text, DirectiveKind Kind = Directive
             ? null
             : new AuthorDirective(text.Trim(), kind, kind == DirectiveKind.Saut && jump is { IsEmpty: false } ? jump : null);
 
+    /// <summary>
+    /// The code's verdict on a jump the page did not take: the page ends where the story was before
+    /// the jump, not where the jump took it. Seen on the live bench of 02/12/2026 (page 5): « le soir,
+    /// chez Claire » written as the office scene going on, and the consistency agent said « suivie ».
+    /// A page that starts where it was sent and then moves on is not caught.
+    /// </summary>
+    /// <param name="placeBefore">Where the previous page ended.</param>
+    /// <param name="placeAfter">Where this page ends, as the scene was recorded.</param>
+    public DirectiveCheck? JumpNotTaken(string? placeBefore, string? placeAfter)
+    {
+        var target = this.Jump?.Place?.Trim();
+        return this.Kind == DirectiveKind.Saut
+            && !string.IsNullOrEmpty(target)
+            && !string.IsNullOrWhiteSpace(placeBefore)
+            && !string.IsNullOrWhiteSpace(placeAfter)
+            && string.Equals(placeAfter.Trim(), placeBefore.Trim(), StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(placeAfter.Trim(), target, StringComparison.OrdinalIgnoreCase)
+            ? new DirectiveCheck(DirectiveVerdict.NonSuivie, $"la page finit à « {placeAfter.Trim()} », là où était l'histoire avant le saut, et non à « {target} » (relevé du code)")
+            : null;
+    }
+
     /// <summary>The kind and the jump, as the page stores them next to the text (the text has its own column).</summary>
     public string SerializePlan() => JsonSerializer.Serialize(new StoredPlan(this.Kind, this.Jump, this.Check), Json);
 

@@ -1176,6 +1176,7 @@ public static class CharacterRegister
 
             var moments = (reading.Moments ?? []).DistinctBy(m => Normalize(m.Passage ?? string.Empty)).ToList();
             var aimed = NamedInRule(input.Register, counter.Rule).Select(c => c.Name).ToList();
+            var answers = AboutAnswers(counter.Rule);
             var total = 0;
             var counted = 0;
             var refused = 0;
@@ -1195,6 +1196,13 @@ public static class CharacterRegister
                 {
                     // The live bench of 02/12/2026: a rule about Delorme's lies counted Hélène's and Hugo's.
                     rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : la règle vise {string.Join(", ", aimed)}, pas {(string.IsNullOrWhiteSpace(moment.Who) ? "un personnage non nommé" : moment.Who.Trim())}" + Quoted(moment.Passage));
+                    refused++;
+                }
+                else if (answers && !ProofHolds(moment.Question, input.PageText))
+                {
+                    // The live bench of 02/12/2026: « Soupçons » reached 12 on « Je compte sur vous pour
+                    // m'épauler », which answered no question; the rule counts evasive answers.
+                    rejected.Add($"{counter.Name} {Signed(moment.Change)} rejeté : la règle porte sur une réponse, et {(string.IsNullOrWhiteSpace(moment.Question) ? "aucune question n'est citée" : "la question citée est introuvable dans la page" + Quoted(moment.Question))}" + Quoted(moment.Passage));
                     refused++;
                 }
                 else
@@ -1222,6 +1230,9 @@ public static class CharacterRegister
 
         return values;
     }
+
+    /// <summary>Whether a counter's rule is about answers (« esquive une question de Claire »): each passage then needs its question.</summary>
+    public static bool AboutAnswers(string? rule) => Regex.IsMatch(Fold(rule ?? string.Empty), @"\bquestions?\b");
 
     /// <summary>
     /// The characters a counter's rule names, by their name or another name, word for word (« Maître

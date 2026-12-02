@@ -274,4 +274,18 @@ public sealed class PagePlanTests
             ["rappelNotes"] = NarratorNotes.Reminder,
             ["francais"] = AnalystPrompts.FrenchOnly,
         });
+
+    [Fact]
+    public void AJumpThePageDidNotTake_IsNotFollowed_ByTheCode()
+    {
+        // The live bench of 02/12/2026 (page 5): « le soir, chez Claire » written as the office scene going on.
+        var jump = AuthorDirective.From("Le soir même, chez Claire.", DirectiveKind.Saut, new SceneJump(600, "Appartement de Claire"))!;
+
+        var check = jump.JumpNotTaken("Bureau de Maître Delorme", "bureau de maître delorme");
+        check!.Verdict.Should().Be(DirectiveVerdict.NonSuivie);
+        check.Note.Should().Contain("et non à « Appartement de Claire » (relevé du code)");
+        jump.JumpNotTaken("Bureau de Maître Delorme", "Appartement de Claire").Should().BeNull();
+        jump.JumpNotTaken("Bureau de Maître Delorme", "Accueil du cabinet").Should().BeNull("it may have started there and moved on");
+        AuthorDirective.From("Claire parle à Hélène.", DirectiveKind.Sujet)!.JumpNotTaken("Bureau", "Bureau").Should().BeNull();
+    }
 }
