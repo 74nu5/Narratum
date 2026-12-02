@@ -394,8 +394,8 @@ public static class CharacterRegister
     /// two sentences after she had taken her gloves off.
     /// </summary>
     /// <param name="lastPage">The page just before the one being written: facts and evolutions older than <see cref="RecentPages"/> are left out.</param>
-    /// <param name="directiveGiven">Whether the author gave a directive for this page: a secret told « on directive » is sent only then.</param>
-    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters, int? lastPage = null, bool directiveGiven = true)
+    /// <param name="revealAllowed">Whether the page's directive allows a reveal: a secret told « on directive » is sent only then.</param>
+    public static string? DescribeForNarrator(IReadOnlyList<CharacterProfile> characters, int? lastPage = null, bool revealAllowed = true)
     {
         if (characters.Count == 0)
             return null;
@@ -414,9 +414,11 @@ public static class CharacterRegister
                 ["evolution"] = RecentEvolution(c, lastPage),
                 ["faits"] = PromptTemplates.List(RecentFacts(c, lastPage), f => f),
                 // A locked secret is never sent: nothing of it can leak (P3, C10). Nor one told « on
-                // directive » on a page without one: seen on the live bench of 01/12/2026, the mother
-                // named the father on the page before the one whose directive asked for it.
-                ["secret"] = c.SecretPolicy == SecretPolicy.Verrouille || (c.SecretPolicy == SecretPolicy.SurConsigne && !directiveGiven)
+                // directive » unless the page's directive allows a reveal: seen on the live benches of
+                // 01/12 and 02/12/2026, the mother named the father on the page before the one whose
+                // directive asked for it — the first time without a directive, the second with one
+                // that only had her come by.
+                ["secret"] = c.SecretPolicy == SecretPolicy.Verrouille || (c.SecretPolicy == SecretPolicy.SurConsigne && !revealAllowed)
                     ? string.Empty
                     : PromptTemplates.Trimmed(c.Secret),
                 ["politique"] = c.SecretPolicy.ToString(),

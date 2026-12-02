@@ -323,7 +323,8 @@
         ],
         "NoArrival": true
       },
-      "DirectiveKind": "Sujet"
+      "DirectiveKind": "Sujet",
+      "AllowsReveal": true
     },
     {
       "Index": 7,

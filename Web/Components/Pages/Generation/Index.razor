@@ -368,6 +368,13 @@
                     {
                         <div class="composer-warning">⚠ @directiveWarning</div>
                     }
+                    @if (!string.IsNullOrWhiteSpace(_authorDirective))
+                    {
+                        <label class="composer-keep" title="Les secrets marqués « quand une consigne le demande » ne sont transmis au narrateur que si cette case est cochée">
+                            <input type="checkbox" @bind="_allowsReveal" style="accent-color:var(--accent)" />
+                            Cette consigne autorise une révélation de secret
+                        </label>
+                    }
                     @if (_directiveKind == DirectiveKind.Contexte)
                     {
                         <label class="composer-keep">
@@ -779,7 +786,8 @@
                 _sampling.ToOverride(),
                 directive?.Text,
                 directive?.Kind ?? DirectiveKind.Evenement,
-                directive?.Jump);
+                directive?.Jump,
+                directive?.AllowsReveal ?? false);
         }
         finally
         {
@@ -976,6 +984,7 @@
         => ExpertMode.IsExpertModeEnabled ? _characters : [.. _characters.Where(c => c.Met || !c.FromUniverse)];
     private string _authorDirective = string.Empty;
     private bool _keepDirective;
+    private bool _allowsReveal;
     private DirectiveKind _directiveKind = DirectiveKind.Evenement;
     private AuthorDirective? _currentPageDirectiveInfo;
     private DateTime? _jumpDate;
@@ -1037,7 +1046,7 @@
     }
 
     /// <summary>The directive as the composer holds it, or null.</summary>
-    private AuthorDirective? ComposedDirective() => AuthorDirective.From(_authorDirective, _directiveKind, ComposedJump());
+    private AuthorDirective? ComposedDirective() => AuthorDirective.From(_authorDirective, _directiveKind, ComposedJump(), _allowsReveal);
 
     /// <summary>What the page's plan would warn about, shown before the page is written.</summary>
     private string? DirectiveWarning
@@ -1825,7 +1834,7 @@
             var pageSettings = ExpertMode.IsExpertModeEnabled ? _sampling.ToOverride() : null;
             await foreach (var chunk in GenService.GenerateNextPageStreamingAsync(
                 SlotName, intent, _selectedModel, imageModel, pageSettings, notice => _notice = notice, AnalystOrNull, OnProgress,
-                directive?.Text, directive?.Kind ?? DirectiveKind.Evenement, directive?.Jump))
+                directive?.Text, directive?.Kind ?? DirectiveKind.Evenement, directive?.Jump, directive?.AllowsReveal ?? false))
             {
                 _currentNarrative += chunk;
 
@@ -1856,6 +1865,7 @@
             {
                 _authorDirective = string.Empty;
                 _directiveKind = DirectiveKind.Evenement;
+                _allowsReveal = false;
             }
             await LoadPageHistory();    // Refresh timeline
             if (_pageHistory.Any())

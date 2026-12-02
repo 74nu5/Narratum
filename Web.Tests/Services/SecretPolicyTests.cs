@@ -23,20 +23,24 @@ public sealed class SecretPolicyTests
 
     [Theory]
     [InlineData(SecretPolicy.ParIndices, "à faire sentir par des indices seulement")]
-    [InlineData(SecretPolicy.SurConsigne, "à révéler seulement si la consigne de l'auteur pour cette page le demande")]
+    [InlineData(SecretPolicy.SurConsigne, "la consigne de l'auteur pour cette page permet de le révéler : seulement ce qu'elle dit")]
     [InlineData(SecretPolicy.Revele, "déjà su du lecteur")]
     public void EachPolicy_HasItsWording(SecretPolicy policy, string wording)
         => Narrator(policy).Should().Contain(wording).And.Contain(Secret).And.NotContain("à ne pas révéler");
 
     [Fact]
-    public void ASecretOnDirective_IsNotSent_OnAPageWithoutADirective()
+    public void ASecretOnDirective_IsSentOnly_WhenTheDirectiveAllowsAReveal()
     {
-        // The live bench of 01/12/2026: the mother named the father on page 5, whose directive only had
-        // her come by; the directive that asked for it (« sans dire son nom ») was page 6's.
-        CharacterRegister.DescribeForNarrator([new CharacterProfile("Hélène Morel", "", "", "", [], Secret: Secret, SecretPolicy: SecretPolicy.SurConsigne)], directiveGiven: false)
+        // The live benches of 01/12 and 02/12/2026: the mother named the father on page 5, whose directive
+        // only had her come by; the directive that asked for it (« sans dire son nom ») was page 6's.
+        CharacterRegister.DescribeForNarrator([new CharacterProfile("Hélène Morel", "", "", "", [], Secret: Secret, SecretPolicy: SecretPolicy.SurConsigne)], revealAllowed: false)
             .Should().NotContain("Vasseur").And.NotContain("secret");
-        CharacterRegister.DescribeForNarrator([new CharacterProfile("Hélène Morel", "", "", "", [], Secret: Secret, SecretPolicy: SecretPolicy.ParIndices)], directiveGiven: false)
+        CharacterRegister.DescribeForNarrator([new CharacterProfile("Hélène Morel", "", "", "", [], Secret: Secret, SecretPolicy: SecretPolicy.ParIndices)], revealAllowed: false)
             .Should().Contain(Secret, "a secret given by clues is sent on every page");
+
+        var directive = AuthorDirective.From("Hélène avoue.", DirectiveKind.Sujet, allowsReveal: true)!;
+        AuthorDirective.Load(directive.Text, directive.SerializePlan())!.AllowsReveal.Should().BeTrue("the box is stored with the page");
+        AuthorDirective.From("Hélène arrive.")!.SerializePlan().Should().NotContain("AllowsReveal", "an unticked box stores nothing");
     }
 
     [Fact]

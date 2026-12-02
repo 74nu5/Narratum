@@ -337,6 +337,7 @@ public class GenerationService : IGenerationService
         string? authorDirective = null,
         DirectiveKind directiveKind = DirectiveKind.Evenement,
         SceneJump? sceneJump = null,
+        bool allowsReveal = false,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         void Started(string step) => onProgress?.Invoke(new GenerationProgress(step));
@@ -380,7 +381,7 @@ public class GenerationService : IGenerationService
         // Agent traces are captured for Expert mode; the user only ever sees the Narrator's prose.
         var traces = new List<AgentTraceInfo>();
 
-        var directive = AuthorDirective.From(authorDirective, directiveKind, sceneJump);
+        var directive = AuthorDirective.From(authorDirective, directiveKind, sceneJump, allowsReveal);
         var start = await StartOfPageAsync(slotName, latestPage, intentDescription, directive, ct);
         var (world, sceneSettings, register, sceneBefore, plan, sceneLine) = start;
         traces.Add(new AgentTraceInfo("Plan de page", "Décidé par le code avant la page", plan.Describe(sceneSettings), 0));
@@ -897,6 +898,7 @@ public class GenerationService : IGenerationService
         string? authorDirective = null,
         DirectiveKind directiveKind = DirectiveKind.Evenement,
         SceneJump? sceneJump = null,
+        bool allowsReveal = false,
         CancellationToken ct = default)
     {
         if (await _storyRepository.LoadLatestPageAsync(slotName, ct) is not Result<Core.PageSnapshot>.Success loaded)
@@ -905,7 +907,7 @@ public class GenerationService : IGenerationService
         var latestPage = loaded.Value;
         var chosenModel = _modelSelector.NormalizeOrDefault(model);
         var intent = string.IsNullOrWhiteSpace(intentDescription) ? AutoContinueIntent : intentDescription.Trim();
-        var directive = AuthorDirective.From(authorDirective, directiveKind, sceneJump);
+        var directive = AuthorDirective.From(authorDirective, directiveKind, sceneJump, allowsReveal);
         var start = await StartOfPageAsync(slotName, latestPage, intent, directive, ct);
 
         // The memory as it stands: a summary still to catch up is written at generation time, by an
@@ -1002,7 +1004,7 @@ public class GenerationService : IGenerationService
             ["memoire"] = MemoryMarker,
             ["scene"] = sceneLine ?? string.Empty,
             ["sceneAuDebut"] = plan.Jumped,
-            ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters, latestPage.PageIndex, !string.IsNullOrWhiteSpace(directive?.Text)) ?? string.Empty,
+            ["personnages"] = CharacterRegister.DescribeForNarrator(sceneCharacters, latestPage.PageIndex, directive?.AllowsReveal == true) ?? string.Empty,
             ["idees"] = ideasSection,
             ["continuer"] = continues,
             ["pagePrecedente"] = latestPage.PageIndex,

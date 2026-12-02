@@ -77,7 +77,7 @@ public static class BenchRunner
                 var streamed = new StringBuilder();
                 await foreach (var chunk in generation.GenerateNextPageStreamingAsync(
                     slot, intent, model, authorDirective: page.Directive,
-                    directiveKind: page.DirectiveKind ?? DirectiveKind.Evenement, sceneJump: Jump(page, settings), ct: ct))
+                    directiveKind: page.DirectiveKind ?? DirectiveKind.Evenement, sceneJump: Jump(page, settings), allowsReveal: page.AllowsReveal, ct: ct))
                     streamed.Append(chunk);
 
                 var loaded = await generation.LoadPageAsync(slot, page.Index, ct);

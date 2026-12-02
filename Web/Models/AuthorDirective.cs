@@ -85,15 +85,20 @@ public sealed record DirectiveCheck(DirectiveVerdict Verdict, string? Note = nul
 
 /// <summary>The author's hidden directive for a page: its text, its kind and, for a jump, where it lands.</summary>
 /// <param name="Check">Once the page is written, whether it did what the directive asked.</param>
-public sealed record AuthorDirective(string Text, DirectiveKind Kind = DirectiveKind.Evenement, SceneJump? Jump = null, DirectiveCheck? Check = null)
+/// <param name="AllowsReveal">
+/// The author ticked « cette consigne autorise une révélation »: only then does the narrator get the
+/// secrets told « on directive ». Seen on the live bench of 02/12/2026: given a directive that only had
+/// the mother come by, the narrator had her name the father.
+/// </param>
+public sealed record AuthorDirective(string Text, DirectiveKind Kind = DirectiveKind.Evenement, SceneJump? Jump = null, DirectiveCheck? Check = null, bool AllowsReveal = false)
 {
     private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     /// <summary>A directive, or null when the text is blank.</summary>
-    public static AuthorDirective? From(string? text, DirectiveKind kind = DirectiveKind.Evenement, SceneJump? jump = null)
+    public static AuthorDirective? From(string? text, DirectiveKind kind = DirectiveKind.Evenement, SceneJump? jump = null, bool allowsReveal = false)
         => string.IsNullOrWhiteSpace(text)
             ? null
-            : new AuthorDirective(text.Trim(), kind, kind == DirectiveKind.Saut && jump is { IsEmpty: false } ? jump : null);
+            : new AuthorDirective(text.Trim(), kind, kind == DirectiveKind.Saut && jump is { IsEmpty: false } ? jump : null, AllowsReveal: allowsReveal);
 
     /// <summary>
     /// The code's verdict on a jump the page did not take: the page ends where the story was before
@@ -117,7 +122,7 @@ public sealed record AuthorDirective(string Text, DirectiveKind Kind = Directive
     }
 
     /// <summary>The kind and the jump, as the page stores them next to the text (the text has its own column).</summary>
-    public string SerializePlan() => JsonSerializer.Serialize(new StoredPlan(this.Kind, this.Jump, this.Check), Json);
+    public string SerializePlan() => JsonSerializer.Serialize(new StoredPlan(this.Kind, this.Jump, this.Check, this.AllowsReveal), Json);
 
     /// <summary>A stored directive: the text of its page, and its kind and jump (an older page has none: an event).</summary>
     public static AuthorDirective? Load(string? text, string? serializedPlan)
@@ -138,7 +143,7 @@ public sealed record AuthorDirective(string Text, DirectiveKind Kind = Directive
             }
         }
 
-        return From(text, plan?.Kind ?? DirectiveKind.Evenement, plan?.Jump) is { } directive
+        return From(text, plan?.Kind ?? DirectiveKind.Evenement, plan?.Jump, plan?.AllowsReveal ?? false) is { } directive
             ? directive with { Check = plan?.Check }
             : null;
     }
@@ -152,5 +157,9 @@ public sealed record AuthorDirective(string Text, DirectiveKind Kind = Directive
         _ => "Événement",
     };
 
-    private sealed record StoredPlan(DirectiveKind Kind, SceneJump? Jump, DirectiveCheck? Check = null);
+    private sealed record StoredPlan(
+        DirectiveKind Kind,
+        SceneJump? Jump,
+        DirectiveCheck? Check = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AllowsReveal = false);
 }

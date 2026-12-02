@@ -52,6 +52,7 @@ public interface IGenerationService
     /// beside the player's action and stored with the page; null for none.</param>
     /// <param name="directiveKind">What kind of directive it is (étape 2): an event, the page's subject, a jump or a lasting context.</param>
     /// <param name="sceneJump">For a jump: where and when the page starts; applied to the scene before the page.</param>
+    /// <param name="allowsReveal">The directive allows a reveal: only then are secrets told « on directive » sent to the narrator.</param>
     /// <param name="ct">Cancellation token</param>
     IAsyncEnumerable<string> GenerateNextPageStreamingAsync(
         string slotName,
@@ -65,6 +66,7 @@ public interface IGenerationService
         string? authorDirective = null,
         DirectiveKind directiveKind = DirectiveKind.Evenement,
         SceneJump? sceneJump = null,
+        bool allowsReveal = false,
         CancellationToken ct = default);
 
     /// <summary>
@@ -79,6 +81,7 @@ public interface IGenerationService
         string? authorDirective = null,
         DirectiveKind directiveKind = DirectiveKind.Evenement,
         SceneJump? sceneJump = null,
+        bool allowsReveal = false,
         CancellationToken ct = default);
 
     /// <summary>The scene at the end of a page (lot 7), or null when none was stored.</summary>
